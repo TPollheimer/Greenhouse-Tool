@@ -14,7 +14,7 @@ Plus Fabric API and Java 25. Skyblocker provides the plot preview, the crop icon
 
 ## Using it
 
-Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght` (`/ghl` works too). The ⚙ button opens the settings.
+Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`. The ⚙ button opens the settings.
 
 **Flows tab** – the community flows from greenhouse.skyshards.com, ranked like on the site:
 

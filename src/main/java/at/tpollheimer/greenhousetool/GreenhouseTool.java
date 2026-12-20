@@ -141,7 +141,6 @@ public class GreenhouseTool implements ClientModInitializer {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			dispatcher.register(commands("ght"));
 			dispatcher.register(commands("greenhousetool"));
-			dispatcher.register(commands("ghl")); // easy to mistype ght as ghl
 		});
 
 		LOGGER.info("Greenhouse Tool loaded for Minecraft {} (Skyblocker {}), theme {}", Platform.MC_VERSION, isSkyblockerLoaded() ? "found" : "missing", Themes.current().id);
