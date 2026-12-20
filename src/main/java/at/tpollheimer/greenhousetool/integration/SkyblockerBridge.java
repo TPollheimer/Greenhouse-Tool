@@ -142,11 +142,11 @@ public final class SkyblockerBridge {
 			case "ethereal_vine" -> Items.VINE;
 			case "helianthus" -> Items.SUNFLOWER;
 			default -> switch (GameData.rarity(itemId)) {
-				case COMMON -> Items.LIME_DYE;
-				case UNCOMMON -> Items.GREEN_DYE;
-				case RARE -> Items.LIGHT_BLUE_DYE;
-				case EPIC -> Items.PURPLE_DYE;
-				case LEGENDARY -> Items.ORANGE_DYE;
+				case COMMON -> Items.IRON_NUGGET;
+				case UNCOMMON -> Items.EMERALD;
+				case RARE -> Items.LAPIS_LAZULI;
+				case EPIC -> Items.AMETHYST_SHARD;
+				case LEGENDARY -> Items.GOLD_INGOT;
 				default -> Items.PAPER;
 			};
 		};
