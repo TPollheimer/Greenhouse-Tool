@@ -25,6 +25,23 @@ jobs:
       - name: Build
         run: ./gradlew build --stacktrace
 
+      # Mixin accessors are only checked when the game starts; check their targets against the real game jar here
+      - name: Check mixin targets exist in Minecraft
+        run: |
+          JAR=""
+          for j in $(find ~/.gradle .gradle -name "*.jar" -path "*minecraft*" 2>/dev/null); do
+            if unzip -l "$j" 2>/dev/null | grep -q " net/minecraft/client/Minecraft.class$"; then JAR="$j"; break; fi
+          done
+          echo "Minecraft jar: $JAR"
+          test -n "$JAR"
+          javap -p -cp "$JAR" net.minecraft.client.Minecraft > minecraft-members.txt
+          fail=0
+          for f in services user profileFuture userApiService userPropertiesFuture remoteFriendListUpdateHandler playerSocialManager telemetryManager profileKeyPairManager reportingContext; do
+            if grep -qE " ${f};$" minecraft-members.txt; then echo "ok   field $f"; else echo "MISSING field $f"; fail=1; fi
+          done
+          grep -E "createUserApiService|Minecraft\(net.minecraft.client.main.GameConfig\)" minecraft-members.txt || fail=1
+          exit $fail
+
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
