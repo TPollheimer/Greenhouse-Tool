@@ -39,7 +39,7 @@ class GearRulesTest {
 		best("Blastberry", "Newton Nether Wart Hoe", "turbo_coco");
 		best("Snoozling", "Eclipse Hoe", "turbo_cane", "turbo_cactus");
 		best("Thunderling", "Wild Rose Hoe", "turbo_melon", "turbo_cactus");
-		assertEquals(24, RULES.best.size());
+		assertEquals(27, RULES.best.size());
 	}
 
 	@Test
