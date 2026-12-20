@@ -20,6 +20,8 @@ public final class ModConfig {
 	public int every = 1;
 	public int plotsFilter = 0;
 	public String sort = "coins";
+	/** Theme id: glass, ledger, lab, or one of your own in config/greenhouse-tool/themes. */
+	public String theme = "glass";
 
 	// Tracker
 	/** The flow you're running (shown on the HUD and compared against). */

@@ -1,0 +1,72 @@
+{
+ "id": "test",
+ "title": "Two-step test",
+ "description": "**Bold** and a [link](https://x.y).\n- first\n- second",
+ "author": {
+  "name": "Tester"
+ },
+ "payload": {
+  "kind": "skyshards-greenhouse-flows",
+  "version": 2,
+  "plots": [
+   {
+    "id": 1,
+    "flow": {
+     "loop": true,
+     "startIndex": 0,
+     "steps": [
+      {
+       "id": "step-1",
+       "label": "Grow",
+       "layout": {
+        "code": "M9IxrMmtSXR0hKMkJAQByLIQ4SQ4hS7r6IhqAkIWAA"
+       },
+       "exits": [
+        {
+         "when": [
+          {
+           "kind": "mutationHarvested",
+           "mutationId": "scourroot",
+           "count": 4
+          }
+         ]
+        }
+       ],
+       "ui": {
+        "x": 0,
+        "y": 0,
+        "note": "Water every login"
+       }
+      },
+      {
+       "id": "step-2",
+       "label": "",
+       "layout": {
+        "code": "M9IxrMmtSXR0hKMkJAQByLIQ4SQ4hS7r6IhqAkIWAA"
+       },
+       "exits": [
+        {
+         "when": [
+          {
+           "kind": "cycles",
+           "n": 3
+          },
+          {
+           "kind": "inventoryAtLeast",
+           "item": "wheat",
+           "qty": 64
+          }
+         ],
+         "match": "any"
+        }
+       ]
+      }
+     ]
+    },
+    "script": {
+     "source": "// =====\n// Break the Chloronite next to a Glasscorn.\n//\n// Then water.\nconst x = 1;\n// not part of the notes"
+    }
+   }
+  ]
+ }
+}

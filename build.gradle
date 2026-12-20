@@ -1,68 +1,113 @@
+// Multi-version build: every project in versions/<mc> compiles the shared code in src/ together with its own
+// version-specific compat classes (versions/<mc>/src/main/java) against that Minecraft version.
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
 }
 
-version = "${project.mod_version}+${project.minecraft_version}"
-group = project.maven_group
+subprojects {
+	apply plugin: 'net.fabricmc.fabric-loom'
 
-base {
-	archivesName = project.archives_base_name
-}
+	version = "${rootProject.mod_version}+${project.minecraft_version}"
+	group = rootProject.maven_group
 
-repositories {
-	mavenCentral()
+	base {
+		archivesName = rootProject.archives_base_name
+	}
 
-	// Skyblocker is published on Modrinth
-	exclusiveContent {
-		forRepository {
-			maven {
-				name = 'Modrinth'
-				url = 'https://api.modrinth.com/maven'
+	repositories {
+		mavenCentral()
+		exclusiveContent {
+			forRepository {
+				maven {
+					name = 'Modrinth'
+					url = 'https://api.modrinth.com/maven'
+				}
+			}
+			filter {
+				includeGroup 'maven.modrinth'
 			}
 		}
-		filter {
-			includeGroup 'maven.modrinth'
+	}
+
+	sourceSets {
+		main {
+			java.srcDirs = [rootProject.file('src/main/java'), project.file('src/main/java')]
+			resources.srcDirs = [rootProject.file('src/main/resources')]
+		}
+		test {
+			java.srcDirs = [rootProject.file('src/test/java')]
+			resources.srcDirs = [rootProject.file('src/test/resources')]
 		}
 	}
-}
 
-dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-
-	// Only compiled against: the player installs Skyblocker themselves (it is a required dependency in fabric.mod.json)
-	compileOnly("maven.modrinth:skyblocker-liap:${project.skyblocker_version}") {
-		transitive = false
+	// In-game tests: start the real client, open every screen in every theme and save screenshots
+	fabricApi {
+		configureTests {
+			createSourceSet = true
+			modId = 'greenhouse-tool-test'
+			enableGameTests = false
+			eula = true
+		}
 	}
-}
-
-processResources {
-	inputs.property 'version', project.version
-	inputs.property 'minecraft_version', project.minecraft_version
-	inputs.property 'loader_version', project.loader_version
-
-	filesMatching('fabric.mod.json') {
-		expand 'version': project.version,
-				'minecraft_version': project.minecraft_version,
-				'loader_version': project.loader_version
+	sourceSets.named('gametest') {
+		java.srcDirs = [rootProject.file('src/gametest/java')]
+		resources.srcDirs = [rootProject.file('src/gametest/resources')]
 	}
-}
 
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
-	it.options.encoding = 'UTF-8'
-}
+	dependencies {
+		minecraft "com.mojang:minecraft:${project.minecraft_version}"
+		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-java {
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
-	withSourcesJar()
-}
+		// Skyblocker: compiled against here, installed by the player (required in fabric.mod.json)
+		compileOnly("maven.modrinth:skyblocker-liap:${project.skyblocker_version}") {
+			transitive = false
+		}
+		// ...and loaded in the in-game tests, with the Kotlin runtime it needs
+		localRuntime("maven.modrinth:skyblocker-liap:${project.skyblocker_version}") {
+			transitive = false
+		}
+		localRuntime "net.fabricmc:fabric-language-kotlin:${project.flk_version}"
 
-jar {
-	inputs.property 'archivesName', project.base.archivesName
-	from('LICENSE') {
-		rename { "${it}_${inputs.properties.archivesName}" }
+		testImplementation platform('org.junit:junit-bom:5.11.4')
+		testImplementation 'org.junit.jupiter:junit-jupiter'
+		testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	}
+
+	test {
+		useJUnitPlatform()
+		testLogging {
+			events 'passed', 'skipped', 'failed'
+			exceptionFormat 'full'
+		}
+	}
+
+	processResources {
+		def props = [
+				version             : project.version,
+				minecraft_dependency: project.minecraft_dependency,
+				loader_version      : project.loader_version,
+				skyblocker_dependency: project.skyblocker_dependency
+		]
+		inputs.properties props
+		filesMatching('fabric.mod.json') {
+			expand props
+		}
+	}
+
+	tasks.withType(JavaCompile).configureEach {
+		it.options.release = 25
+		it.options.encoding = 'UTF-8'
+	}
+
+	java {
+		sourceCompatibility = JavaVersion.VERSION_25
+		targetCompatibility = JavaVersion.VERSION_25
+	}
+
+	jar {
+		from(rootProject.file('LICENSE')) {
+			rename { "${it}_greenhouse-tool" }
+		}
 	}
 }

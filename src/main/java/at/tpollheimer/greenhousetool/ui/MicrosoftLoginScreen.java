@@ -1,32 +1,27 @@
 package at.tpollheimer.greenhousetool.ui;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Util;
 
 import at.tpollheimer.greenhousetool.accounts.AccountStore;
 import at.tpollheimer.greenhousetool.accounts.MicrosoftAuth;
 import at.tpollheimer.greenhousetool.accounts.SessionSwitcher;
+import at.tpollheimer.greenhousetool.compat.BaseScreen;
+import at.tpollheimer.greenhousetool.compat.Gfx;
+import at.tpollheimer.greenhousetool.compat.Platform;
+import at.tpollheimer.greenhousetool.theme.Theme;
 
-/**
- * Microsoft sign-in with a device code: open microsoft.com/link in your browser, enter the code, sign in.
- * The game never sees your password.
- */
-public class MicrosoftLoginScreen extends Screen {
+/** Microsoft sign-in with a device code: open microsoft.com/link, enter the code, sign in. The game never sees your password. */
+public class MicrosoftLoginScreen extends BaseScreen {
 	private final AccountsScreen parent;
-	private final List<Ui.Hit> hits = new ArrayList<>();
+	private final Hits hits = new Hits();
 	private volatile boolean cancelled;
 	private volatile MicrosoftAuth.DeviceCode code;
 	private volatile String status = "Asking Microsoft for a code…";
-	private volatile int statusColor = Ui.DIM;
+	private volatile int statusKind;
 	private volatile boolean finished;
 
 	public MicrosoftLoginScreen(AccountsScreen parent) {
@@ -54,11 +49,11 @@ public class MicrosoftLoginScreen extends Screen {
 				account.accessExpiresAt = login.expiresAt();
 				AccountStore.put(account);
 				status = "Added " + login.name() + ".";
-				statusColor = Ui.GREEN_TEXT;
+				statusKind = 1;
 				finished = true;
 			} catch (Exception e) {
 				status = "Sign-in failed: " + AccountsScreen.message(e);
-				statusColor = Ui.RED;
+				statusKind = 3;
 				finished = true;
 			}
 		}, SessionSwitcher.EXECUTOR);
@@ -67,69 +62,55 @@ public class MicrosoftLoginScreen extends Screen {
 	@Override
 	public void onClose() {
 		cancelled = true;
-		Minecraft.getInstance().gui.setScreen(parent);
+		Platform.setScreen(parent);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-		hits.clear();
-		int w = Math.min(360, width - 20);
-		int x0 = (width - w) / 2, x1 = x0 + w;
-		int h = 150;
-		int y0 = (height - h) / 2, y1 = y0 + h;
-		Ui.panel(g, x0, y0, x1, y1);
-		g.text(font, "Add Microsoft account", x0 + 8, y0 + 7, 0xFFFFFFFF, true);
-		int y = y0 + 24;
+	protected void draw(Gfx g, int mx, int my, float delta) {
+		hits.begin();
+		Painter p = new Painter(g, hits, mx, my);
+		Theme t = p.t;
+		p.backdrop(width, height);
+		int w = Math.min(360, width - 24), h = 160;
+		int x0 = (width - w) / 2, x1 = x0 + w, y0 = (height - h) / 2, y1 = y0 + h;
+		if (t.hasFrame) p.frame(x0 - 8, y0 - 8, x1 + 8, y1 + 8);
+		p.panel(t.panel, x0, y0, x1, y1);
+		p.title("ADD ACCOUNT", x0 + 10, y0 + 8);
+		int y = y0 + 28;
 		MicrosoftAuth.DeviceCode c = code;
 		if (c != null && !finished) {
-			g.text(font, "1. Open " + c.verificationUri(), x0 + 10, y, Ui.TEXT, false);
+			g.text("1. Open " + c.verificationUri(), x0 + 12, y, t.text, false);
 			y += 12;
-			g.text(font, "2. Enter this code and sign in:", x0 + 10, y, Ui.TEXT, false);
+			g.text("2. Enter this code and sign in:", x0 + 12, y, t.text, false);
 			y += 14;
-			g.pose().pushMatrix();
-			g.pose().translate((x0 + x1) / 2f - font.width(c.userCode()), y);
-			g.pose().scale(2f, 2f);
-			g.text(font, c.userCode(), 0, 0, Ui.GOLD, true);
-			g.pose().popMatrix();
+			g.push();
+			g.translate((x0 + x1) / 2f - g.width(c.userCode()), y);
+			g.scale(2f);
+			g.text(c.userCode(), 0, 0, t.coins, t.textShadow);
+			g.pop();
 			y += 24;
 		}
-		for (FormattedCharSequence line : Ui.wrap(font, status, w - 20)) {
-			g.text(font, line, x0 + 10, y, statusColor, false);
+		int color = statusKind == 1 ? t.good : statusKind == 3 ? t.bad : t.textSecondary;
+		for (FormattedCharSequence line : g.wrap(status, w - 24)) {
+			g.text(line, x0 + 12, y, color, false);
 			y += 10;
 		}
-
-		int by = y1 - 20;
-		int bx = x0 + 8;
+		int by = y1 - 22, bx = x0 + 10;
 		if (c != null && !finished) {
-			bx += Ui.button(g, font, hits, bx, by, 70, "Open link", Ui.GREEN, true, mx, my, () -> Util.getPlatform().openUri(c.verificationUri()), "Opens the Microsoft page in your browser") + 4;
-			Ui.button(g, font, hits, bx, by, 70, "Copy code", Ui.TEXT, true, mx, my, () -> Minecraft.getInstance().keyboardHandler.setClipboard(c.userCode()), null);
+			bx += p.button(bx, by, 70, "Open link", t.accentPrimary, true, true, () -> Platform.openUri(c.verificationUri()), "Opens the Microsoft page in your browser") + 4;
+			p.button(bx, by, 70, "Copy code", t.text, false, true, () -> Platform.copy(c.userCode()), null);
 		}
-		Ui.button(g, font, hits, x1 - 8 - 60, by, 60, finished ? "Back" : "Cancel", Ui.TEXT, true, mx, my, this::onClose, null);
-
-		super.extractRenderState(g, mx, my, delta);
-		for (Ui.Hit hit : hits) {
-			if (hit.tooltip() != null && hit.contains(mx, my)) {
-				g.setComponentTooltipForNextFrame(font, hit.tooltip(), mx, my);
-				break;
-			}
-		}
+		p.button(x1 - 10 - 60, by, 60, finished ? "Back" : "Cancel", t.text, false, true, this::onClose, null);
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-		if (click.button() == 0) {
-			for (Ui.Hit hit : new ArrayList<>(hits)) {
-				if (hit.action() != null && hit.contains(click.x(), click.y())) {
-					hit.action().run();
-					return true;
-				}
-			}
-		}
-		return super.mouseClicked(click, doubled);
+	protected void drawOverlay(Gfx g, int mx, int my, float delta) {
+		List<Component> tip = hits.tooltipAt(mx, my);
+		if (tip != null) g.tooltip(tip, mx, my);
 	}
 
 	@Override
-	public boolean isPauseScreen() {
-		return false;
+	protected boolean click(double x, double y, int button) {
+		return button == 0 && hits.click(x, y);
 	}
 }

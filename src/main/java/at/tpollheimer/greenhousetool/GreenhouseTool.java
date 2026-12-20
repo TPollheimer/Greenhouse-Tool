@@ -1,6 +1,7 @@
 package at.tpollheimer.greenhousetool;
 
 import java.nio.file.Path;
+import java.util.function.BooleanSupplier;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.Command;
@@ -16,43 +17,41 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
-import at.tpollheimer.greenhousetool.accounts.SessionSwitcher;
-import at.tpollheimer.greenhousetool.ui.AccountsScreen;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.client.player.ClientPlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 
+import at.tpollheimer.greenhousetool.accounts.SessionSwitcher;
+import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.data.GameData;
+import at.tpollheimer.greenhousetool.theme.Theme;
+import at.tpollheimer.greenhousetool.theme.Themes;
 import at.tpollheimer.greenhousetool.tracker.HarvestTracker;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
 import at.tpollheimer.greenhousetool.tracker.TrackerHud;
+import at.tpollheimer.greenhousetool.ui.AccountsScreen;
 import at.tpollheimer.greenhousetool.ui.GreenhouseScreen;
 import at.tpollheimer.greenhousetool.util.Fmt;
 
 public class GreenhouseTool implements ClientModInitializer {
 	public static final String MOD_ID = "greenhouse-tool";
+	public static final String NAMESPACE = "greenhouse_tool";
 	public static final Logger LOGGER = LoggerFactory.getLogger("Greenhouse Tool");
 
-	private static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("greenhouse_tool", "main"));
-	private static KeyMapping openKey;
+	private static BooleanSupplier openKey;
 	private static Screen pendingScreen;
 	private static Boolean skyblockerLoaded;
 
@@ -61,16 +60,18 @@ public class GreenhouseTool implements ClientModInitializer {
 		ModConfig.load();
 		GameData.load();
 		TrackerData.load();
+		Themes.load(configDir().resolve("themes"));
+		if (!Themes.select(ModConfig.get().theme)) ModConfig.get().theme = Themes.current().id;
 
-		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.greenhouse_tool.open", InputConstants.KEY_J, KEY_CATEGORY));
+		openKey = Platform.registerKey(NAMESPACE, "key.greenhouse_tool.open", InputConstants.KEY_J);
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (pendingScreen != null) {
-				client.gui.setScreen(pendingScreen);
+				Platform.setScreen(pendingScreen);
 				pendingScreen = null;
 			}
-			while (openKey.consumeClick()) {
-				if (client.gui.screen() == null) client.gui.setScreen(new GreenhouseScreen(GreenhouseScreen.Tab.FLOWS));
+			while (openKey.getAsBoolean()) {
+				if (Platform.screen() == null) Platform.setScreen(new GreenhouseScreen(GreenhouseScreen.Tab.FLOWS));
 			}
 			HarvestTracker.tick();
 		});
@@ -103,28 +104,44 @@ public class GreenhouseTool implements ClientModInitializer {
 			if (!(screen instanceof TitleScreen) && !(screen instanceof JoinMultiplayerScreen)) return;
 			String label = "Accounts: " + client.getUser().getName();
 			int w = Math.min(160, client.font.width(label) + 16);
-			Screens.getWidgets(screen).add(Button.builder(Component.literal(label), b -> client.gui.setScreen(new AccountsScreen(screen)))
-					.bounds(4, 4, w, 20).build());
+			Screens.getWidgets(screen).add(Button.builder(Component.literal(label), b -> Platform.setScreen(new AccountsScreen(screen))).bounds(4, 4, w, 20).build());
 		});
 
-		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath("greenhouse_tool", "tracker"), TrackerHud::render);
+		Platform.registerHud(NAMESPACE, "tracker", TrackerHud::render);
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			dispatcher.register(commands("ght"));
 			dispatcher.register(commands("greenhousetool"));
 		});
 
-		LOGGER.info("Greenhouse Tool loaded (Skyblocker {})", isSkyblockerLoaded() ? "found" : "missing");
+		LOGGER.info("Greenhouse Tool loaded for Minecraft {} (Skyblocker {}), theme {}", Platform.MC_VERSION, isSkyblockerLoaded() ? "found" : "missing", Themes.current().id);
 	}
 
 	private static LiteralArgumentBuilder<FabricClientCommandSource> commands(String name) {
 		return ClientCommands.literal(name)
-				.executes(ctx -> open(GreenhouseScreen.Tab.FLOWS))
-				.then(ClientCommands.literal("tracker").executes(ctx -> open(GreenhouseScreen.Tab.TRACKER)))
-				.then(ClientCommands.literal("accounts").executes(ctx -> {
-					pendingScreen = new AccountsScreen(null);
-					return Command.SINGLE_SUCCESS;
-				}))
+				.executes(ctx -> open(new GreenhouseScreen(GreenhouseScreen.Tab.FLOWS)))
+				.then(ClientCommands.literal("tracker").executes(ctx -> open(new GreenhouseScreen(GreenhouseScreen.Tab.TRACKER))))
+				.then(ClientCommands.literal("accounts").executes(ctx -> open(new AccountsScreen(null))))
+				.then(ClientCommands.literal("theme")
+						.executes(ctx -> {
+							StringBuilder sb = new StringBuilder("Themes: ");
+							for (Theme t : Themes.all()) sb.append(t.id.equals(Themes.current().id) ? "§a" : "§7").append(t.id).append(" §8(").append(t.name).append(")§7  ");
+							feedback(ctx.getSource(), sb.toString());
+							return Command.SINGLE_SUCCESS;
+						})
+						.then(ClientCommands.argument("id", StringArgumentType.word())
+								.suggests((ctx, b) -> SharedSuggestionProvider.suggest(Themes.all().stream().map(t -> t.id), b))
+								.executes(ctx -> {
+									String id = StringArgumentType.getString(ctx, "id");
+									if (!Themes.select(id)) {
+										feedback(ctx.getSource(), "§cNo theme called " + id + ". Run /" + name + " theme to list them.");
+										return 0;
+									}
+									ModConfig.get().theme = id;
+									ModConfig.save();
+									feedback(ctx.getSource(), "Theme set to " + Themes.current().name + ".");
+									return Command.SINGLE_SUCCESS;
+								})))
 				.then(ClientCommands.literal("every")
 						.then(ClientCommands.argument("cycles", IntegerArgumentType.integer(1, 12)).executes(ctx -> {
 							int every = IntegerArgumentType.getInteger(ctx, "cycles");
@@ -174,13 +191,9 @@ public class GreenhouseTool implements ClientModInitializer {
 						})));
 	}
 
-	public static void openAccounts(Screen parent) {
-		Minecraft.getInstance().gui.setScreen(new AccountsScreen(parent));
-	}
-
-	private static int open(GreenhouseScreen.Tab tab) {
-		// a command closes the chat screen right after it runs, so open on the next tick
-		pendingScreen = new GreenhouseScreen(tab);
+	/** A command closes the chat screen right after it runs, so screens open on the next tick. */
+	private static int open(Screen screen) {
+		pendingScreen = screen;
 		return Command.SINGLE_SUCCESS;
 	}
 
@@ -199,9 +212,5 @@ public class GreenhouseTool implements ClientModInitializer {
 
 	public static String version() {
 		return FabricLoader.getInstance().getModContainer(MOD_ID).map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("dev");
-	}
-
-	static Minecraft client() {
-		return Minecraft.getInstance();
 	}
 }

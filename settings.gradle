@@ -10,3 +10,9 @@ pluginManagement {
 }
 
 rootProject.name = 'greenhouse-tool'
+
+// Every folder in versions/ is one Minecraft version, built from the shared src/ plus its own compat classes.
+file('versions').eachDir { dir ->
+	include(dir.name)
+	project(":${dir.name}").projectDir = dir
+}

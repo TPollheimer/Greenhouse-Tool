@@ -70,6 +70,13 @@ public final class GameData {
 	}
 
 	public static void load() {
+		loadBundled();
+		loadNpcOverrides(GreenhouseTool.configDir().resolve("npc_prices.json"));
+	}
+
+	/** Just the data inside the jar (no player overrides). Used by tests. */
+	public static synchronized void loadBundled() {
+		if (!ITEMS.isEmpty()) return;
 		try (InputStream in = GameData.class.getResourceAsStream("/greenhouse-tool/gamedata.json")) {
 			if (in == null) throw new IllegalStateException("gamedata.json missing from the jar");
 			JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -83,12 +90,10 @@ public final class GameData {
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.error("Failed to load game data", e);
 		}
-		loadNpcOverrides();
 	}
 
 	/** Writes the default NPC price table once so players can edit it, then reads it back. */
-	private static void loadNpcOverrides() {
-		Path file = GreenhouseTool.configDir().resolve("npc_prices.json");
+	private static void loadNpcOverrides(Path file) {
 		Gson gson = new GsonBuilder().setPrettyPrinting().create();
 		try {
 			if (!Files.exists(file)) {

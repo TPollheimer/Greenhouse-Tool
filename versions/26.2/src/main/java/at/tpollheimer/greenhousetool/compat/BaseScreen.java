@@ -1,0 +1,78 @@
+package at.tpollheimer.greenhousetool.compat;
+
+import com.mojang.blaze3d.platform.InputConstants;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+/**
+ * Base for the mod's screens, so they never touch Minecraft's version-specific screen hooks directly.
+ * Minecraft 26.2: extractRenderState / MouseButtonEvent / KeyEvent.
+ */
+public abstract class BaseScreen extends Screen {
+	public static final int KEY_UP = InputConstants.KEY_UP;
+	public static final int KEY_DOWN = InputConstants.KEY_DOWN;
+	public static final int KEY_ESCAPE = InputConstants.KEY_ESCAPE;
+
+	protected BaseScreen(Component title) {
+		super(title);
+	}
+
+	/** Draws below the vanilla widgets (text boxes). */
+	protected abstract void draw(Gfx g, int mouseX, int mouseY, float delta);
+
+	/** Draws above the vanilla widgets (tooltips, toasts). */
+	protected void drawOverlay(Gfx g, int mouseX, int mouseY, float delta) {
+	}
+
+	protected boolean click(double x, double y, int button) {
+		return false;
+	}
+
+	protected boolean scroll(double x, double y, double amount) {
+		return false;
+	}
+
+	protected boolean key(int keyCode) {
+		return false;
+	}
+
+	@Override
+	public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+		Gfx g = new Gfx(graphics);
+		draw(g, mouseX, mouseY, delta);
+		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		drawOverlay(g, mouseX, mouseY, delta);
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+		if (click(event.x(), event.y(), event.button())) return true;
+		return super.mouseClicked(event, doubled);
+	}
+
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (scroll(x, y, scrollY)) return true;
+		return super.mouseScrolled(x, y, scrollX, scrollY);
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (key(event.key())) return true;
+		return super.keyPressed(event);
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+
+	/** True while a text box on this screen has keyboard focus. */
+	protected boolean typing() {
+		return getFocused() instanceof net.minecraft.client.gui.components.EditBox box && box.isFocused();
+	}
+}

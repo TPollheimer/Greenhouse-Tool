@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import at.tpollheimer.greenhousetool.GreenhouseTool;
+import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.data.GameData;
 
 /**
@@ -58,7 +59,7 @@ public final class SkyblockerBridge {
 	/** Copies the Designer link and asks Skyblocker to preview it on the greenhouse you're standing in. */
 	public static void previewOnPlot(String designerLink) {
 		if (CLIENT.player == null || designerLink == null) return;
-		CLIENT.keyboardHandler.setClipboard(designerLink);
+		Platform.copy(designerLink);
 		runCommand("skyblocker garden greenhouse paste");
 	}
 
@@ -81,7 +82,7 @@ public final class SkyblockerBridge {
 			CLIENT.player.sendSystemMessage(Component.literal("[Greenhouse Tool] Skyblocker isn't installed, so the plot preview isn't available.").withStyle(ChatFormatting.RED));
 			return;
 		}
-		CLIENT.player.connection.sendCommand(command);
+		Platform.runCommand(command);
 	}
 
 	// ---- Location -----------------------------------------------------------------------------------------------

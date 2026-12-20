@@ -11,18 +11,17 @@ import java.util.regex.Pattern;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.phys.AABB;
 
+import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.data.GameData;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
@@ -42,7 +41,6 @@ import at.tpollheimer.greenhousetool.util.Fmt;
 public final class HarvestTracker {
 	private static final Minecraft CLIENT = Minecraft.getInstance();
 	private static final long SESSION_TIMEOUT_MS = 40_000;
-	private static final Pattern SACK_CHANGE = Pattern.compile("([+-])([\\d,]+) (.+?) \\((.+?)\\)");
 	private static final Pattern NEXT_STAGE = Pattern.compile("Next Stage: ((?:\\d+[dhms] ?)+)");
 
 	private static TrackerData.Session open;
@@ -129,17 +127,7 @@ public final class HarvestTracker {
 		if (plain == null || !plain.startsWith("[Sacks]")) return;
 		StringBuilder hovers = new StringBuilder();
 		collectHoverText(message, hovers, 0);
-		Matcher m = SACK_CHANGE.matcher(ChatFormatting.stripFormatting(hovers.toString()));
-		while (m.find()) {
-			if (!"+".equals(m.group(1))) continue;
-			double count;
-			try {
-				count = Double.parseDouble(m.group(2).replace(",", ""));
-			} catch (NumberFormatException e) {
-				continue;
-			}
-			open.items.merge(GameData.idFromDisplayName(m.group(3)), count, Double::sum);
-		}
+		SackParser.added(hovers.toString()).forEach((id, n) -> open.items.merge(id, n, Double::sum));
 	}
 
 	private static void collectHoverText(Component c, StringBuilder out, int depth) {
@@ -216,7 +204,7 @@ public final class HarvestTracker {
 	// ---- Growth timer ------------------------------------------------------------------------------------------
 
 	private static void readGrowthTimer() {
-		if (!(CLIENT.gui.screen() instanceof AbstractContainerScreen<?> screen)) return;
+		if (!(Platform.screen() instanceof AbstractContainerScreen<?> screen)) return;
 		if (!screen.getTitle().getString().contains("Crop Diagnostics")) return;
 		List<Slot> slots = screen.getMenu().slots;
 		for (Slot slot : slots) {
@@ -279,6 +267,6 @@ public final class HarvestTracker {
 		if (CLIENT.player == null) return;
 		CLIENT.player.sendSystemMessage(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
 				.append(Component.literal("Time to harvest your greenhouse!").withStyle(ChatFormatting.GREEN)));
-		CLIENT.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0f, 1.0f));
+		Platform.pling();
 	}
 }

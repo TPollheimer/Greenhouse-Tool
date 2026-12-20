@@ -6,43 +6,41 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.mojang.blaze3d.platform.InputConstants;
-
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 import at.tpollheimer.greenhousetool.api.FlowDetail;
 import at.tpollheimer.greenhousetool.api.FlowEntry;
 import at.tpollheimer.greenhousetool.api.SkyShardsApi;
+import at.tpollheimer.greenhousetool.compat.BaseScreen;
+import at.tpollheimer.greenhousetool.compat.Gfx;
+import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.data.GameData;
 import at.tpollheimer.greenhousetool.data.Layout;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
+import at.tpollheimer.greenhousetool.theme.Theme;
+import at.tpollheimer.greenhousetool.theme.Themes;
 import at.tpollheimer.greenhousetool.tracker.HarvestTracker;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
 import at.tpollheimer.greenhousetool.util.Fmt;
 
 /**
  * The in-game Greenhouse window: SkyShards flow rankings on the left, the selected flow's guide on the right
- * (with per-plot steps, a layout picture and the Skyblocker plot preview), and a Tracker tab for your harvests.
+ * (stats, plot picture, steps, Skyblocker preview), and a Tracker tab for your harvests. Drawn in the current theme.
  */
-public class GreenhouseScreen extends Screen {
+public class GreenhouseScreen extends BaseScreen {
 	public enum Tab { FLOWS, TRACKER }
 
 	private static final int ROW_H = 14;
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM. HH:mm");
 
-	// state kept across resizes (init() runs again on resize)
 	private Tab tab;
 	private List<FlowEntry> entries = new ArrayList<>();
 	private List<FlowEntry> visible = new ArrayList<>();
@@ -51,22 +49,16 @@ public class GreenhouseScreen extends Screen {
 	private FlowEntry selected;
 	private FlowDetail detail;
 	private String detailStatus;
-	private int selectedPlot;
-	private int selectedStep;
-	private double listScroll;
-	private double detailScroll;
-	private int detailContentHeight;
-	private double trackerScroll;
+	private int selectedPlot, selectedStep;
+	private double listScroll, detailScroll, trackerScroll;
 	private int selectedSession = -1;
 	private String search = "";
 	private String toast;
-	private long toastUntil;
-	private long resetArmedUntil;
+	private long toastUntil, resetArmedUntil;
 
-	// layout, computed in init()
 	private int lx0, ly0, lx1, ly1, rx0, rx1, listTop, detailBottom;
 	private EditBox searchBox;
-	private final List<Ui.Hit> hits = new ArrayList<>();
+	private final Hits hits = new Hits();
 
 	public GreenhouseScreen(Tab tab) {
 		super(Component.literal("Greenhouse Tool"));
@@ -74,24 +66,28 @@ public class GreenhouseScreen extends Screen {
 		reload(false);
 	}
 
-	@Override
-	public boolean isPauseScreen() {
-		return false;
+	/** For tests: true once the rankings and the selected flow's guide have loaded (or failed). */
+	public boolean settled() {
+		return status == null && (selected == null || detail != null || detailStatus != null && !detailStatus.startsWith("Loading"));
+	}
+
+	public boolean hasRows() {
+		return !visible.isEmpty();
 	}
 
 	@Override
 	protected void init() {
-		int m = 8;
+		int m = Themes.current().hasFrame ? 14 : 8;
 		lx0 = m;
 		ly0 = m;
 		ly1 = height - m;
-		lx1 = Math.max(260, (int) (width * 0.55));
-		rx0 = lx1 + 6;
+		lx1 = Math.max(280, (int) (width * 0.55));
+		rx0 = lx1 + (Themes.current().hasFrame ? 3 : 6);
 		rx1 = width - m;
 		listTop = ly0 + 58;
-		detailBottom = ly1 - 38;
+		detailBottom = ly1 - 40;
 
-		searchBox = new EditBox(font, lx1 - 108, ly0 + 40, 100, 12, Component.literal("Search"));
+		searchBox = new EditBox(font, lx1 - 112, ly0 + 40, 104, 12, Component.literal("Search"));
 		searchBox.setHint(Component.literal("Search flows, crops…"));
 		searchBox.setMaxLength(64);
 		searchBox.setValue(search);
@@ -110,7 +106,7 @@ public class GreenhouseScreen extends Screen {
 		ModConfig cfg = ModConfig.get();
 		int token = ++requestToken;
 		status = "Loading the rankings…";
-		SkyShardsApi.list(cfg.board, cfg.kit, cfg.every, cfg.plotsFilter, force).whenComplete((list, err) -> minecraft().execute(() -> {
+		SkyShardsApi.list(cfg.board, cfg.kit, cfg.every, cfg.plotsFilter, force).whenComplete((list, err) -> Minecraft.getInstance().execute(() -> {
 			if (token != requestToken) return;
 			if (err != null) {
 				status = "Couldn't reach api.skyshards.com: " + rootMessage(err);
@@ -121,16 +117,10 @@ public class GreenhouseScreen extends Screen {
 			}
 			applyFilter();
 			if (selected != null) {
-				FlowEntry again = null;
-				for (FlowEntry e : entries) if (e.id.equals(selected.id)) again = e;
-				if (again != null) selected = again;
+				for (FlowEntry e : entries) if (e.id.equals(selected.id)) selected = e;
 			}
 			if (selected == null && !visible.isEmpty()) select(visible.getFirst());
 		}));
-	}
-
-	private net.minecraft.client.Minecraft minecraft() {
-		return net.minecraft.client.Minecraft.getInstance();
 	}
 
 	private static String rootMessage(Throwable t) {
@@ -152,7 +142,8 @@ public class GreenhouseScreen extends Screen {
 	}
 
 	private void select(FlowEntry e) {
-		if (e == null || (selected != null && selected.id.equals(e.id) && detail != null)) {
+		if (e == null) return;
+		if (selected != null && selected.id.equals(e.id) && detail != null) {
 			selected = e;
 			return;
 		}
@@ -163,7 +154,7 @@ public class GreenhouseScreen extends Screen {
 		selectedStep = 0;
 		detailStatus = "Loading the guide…";
 		String id = e.id;
-		SkyShardsApi.detail(id).whenComplete((d, err) -> minecraft().execute(() -> {
+		SkyShardsApi.detail(id).whenComplete((d, err) -> Minecraft.getInstance().execute(() -> {
 			if (selected == null || !selected.id.equals(id)) return;
 			if (err != null) {
 				detailStatus = "Couldn't load the guide: " + rootMessage(err);
@@ -171,8 +162,6 @@ public class GreenhouseScreen extends Screen {
 			}
 			detail = d;
 			detailStatus = null;
-			selectedPlot = 0;
-			selectedStep = 0;
 			if (!d.plots.isEmpty()) selectedStep = Math.max(0, Math.min(d.plots.getFirst().startIndex, d.plots.getFirst().steps.size() - 1));
 		}));
 	}
@@ -183,107 +172,127 @@ public class GreenhouseScreen extends Screen {
 		reload(false);
 	}
 
+	private void stepEvery(int dir) {
+		int[] values = ModConfig.EVERY_VALUES;
+		int idx = 0;
+		for (int i = 0; i < values.length; i++) if (values[i] == ModConfig.get().every) idx = i;
+		setEvery(values[Math.max(0, Math.min(values.length - 1, idx + dir))]);
+	}
+
 	private void showToast(String text) {
 		toast = text;
 		toastUntil = System.currentTimeMillis() + 2500;
 	}
 
-	// ---- Rendering ---------------------------------------------------------------------------------------------
+	private void cycleTheme() {
+		Theme next = Themes.next();
+		Themes.select(next.id);
+		ModConfig.get().theme = next.id;
+		ModConfig.save();
+		rebuildWidgets();
+		showToast("Theme: " + next.name);
+	}
+
+	// ---- Drawing -----------------------------------------------------------------------------------------------
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		hits.clear();
-		Ui.panel(g, lx0, ly0, lx1, ly1);
-		Ui.panel(g, rx0, ly0, rx1, ly1);
-		drawHeader(g, mouseX, mouseY);
+	protected void draw(Gfx g, int mx, int my, float delta) {
+		hits.begin();
+		Painter p = new Painter(g, hits, mx, my);
+		Theme t = p.t;
+		p.backdrop(width, height);
+		if (t.hasFrame) p.frame(lx0 - 8, ly0 - 8, rx1 + 8, ly1 + 8);
+		p.panel(t.panel, lx0, ly0, lx1, ly1);
+		p.panel(t.panel2, rx0, ly0, rx1, ly1);
+		header(p);
 		if (tab == Tab.FLOWS) {
-			drawFilters(g, mouseX, mouseY);
-			drawList(g, mouseX, mouseY);
-			drawDetail(g, mouseX, mouseY);
+			filters(p);
+			list(p);
+			detail(p);
 		} else {
-			drawSessions(g, mouseX, mouseY);
-			drawTrackerSummary(g, mouseX, mouseY);
+			sessions(p);
+			trackerSummary(p);
 		}
 		searchBox.visible = tab == Tab.FLOWS;
-		super.extractRenderState(g, mouseX, mouseY, delta);
+		searchBox.setTextColor(t.text);
+	}
 
+	@Override
+	protected void drawOverlay(Gfx g, int mx, int my, float delta) {
+		Theme t = Themes.current();
 		if (toast != null && System.currentTimeMillis() < toastUntil) {
-			int w = font.width(toast) + 12;
-			int x = (width - w) / 2, y = height - 24;
-			g.fill(x, y, x + w, y + 14, 0xF0102010);
-			Ui.border(g, x, y, x + w, y + 14, Ui.GREEN);
-			g.text(font, toast, x + 6, y + 3, Ui.GREEN_TEXT, false);
+			int w = g.width(toast) + 12, x = (width - w) / 2, y = height - 24;
+			g.fill(x, y, x + w, y + 14, Painter.alpha(t.hudFill, 0xF0));
+			new Painter(g, new Hits(), mx, my).border(x, y, x + w, y + 14, t.accentPrimary);
+			g.text(toast, x + 6, y + 3, t.hudAccent, false);
 		}
-		for (Ui.Hit hit : hits) {
-			if (hit.tooltip() != null && hit.contains(mouseX, mouseY)) {
-				g.setComponentTooltipForNextFrame(font, hit.tooltip(), mouseX, mouseY);
-				break;
-			}
-		}
+		List<Component> tip = hits.tooltipAt(mx, my);
+		if (tip != null) g.tooltip(tip, mx, my);
 	}
 
-	private void drawHeader(GuiGraphicsExtractor g, int mx, int my) {
-		g.text(font, tab == Tab.FLOWS ? "Leaderboard" : "Harvest tracker", lx0 + 6, ly0 + 5, 0xFFFFFFFF, true);
-		String sub = tab == Tab.FLOWS ? "Community flows from greenhouse.skyshards.com, valued at NPC prices" : "Your logged greenhouse harvests";
-		g.text(font, Ui.clip(font, sub, lx1 - lx0 - 120), lx0 + 6, ly0 + 16, Ui.FAINT, false);
-		int x = lx1 - 6 - font.width("Tracker") - 8;
-		Ui.chip(g, font, hits, x, ly0 + 5, "Tracker", tab == Tab.TRACKER, Ui.GREEN_TEXT, mx, my, () -> switchTab(Tab.TRACKER));
-		x -= font.width("Flows") + 8 + 4;
-		Ui.chip(g, font, hits, x, ly0 + 5, "Flows", tab == Tab.FLOWS, Ui.GREEN_TEXT, mx, my, () -> switchTab(Tab.FLOWS));
+	private void header(Painter p) {
+		Theme t = p.t;
+		p.title(tab == Tab.FLOWS ? t.title : t.titleTracker, lx0 + 8, ly0 + 7);
+		String sub = tab == Tab.FLOWS ? t.subtitle : "your logged harvests";
+		int titleW = p.g.width(tab == Tab.FLOWS ? t.title : t.titleTracker) + 16;
+		int x = lx1 - 8;
+		x -= p.g.width(t.chipLabel("◐ " + t.name)) + 8;
+		p.chip(x, ly0 + 6, "◐ " + t.name, false, t.accentPrimary, this::cycleTheme);
+		x -= p.g.width(t.chipLabel("Tracker")) + 8 + 3;
+		p.chip(x, ly0 + 6, "Tracker", tab == Tab.TRACKER, t.accentBoard, () -> switchTab(Tab.TRACKER));
+		x -= p.g.width(t.chipLabel("Flows")) + 8 + 3;
+		p.chip(x, ly0 + 6, "Flows", tab == Tab.FLOWS, t.accentBoard, () -> switchTab(Tab.FLOWS));
+		p.g.text(p.g.clip(sub, x - lx0 - 16 - titleW), lx0 + 8 + titleW, ly0 + 8, t.textFaint, false);
 	}
 
-	private void switchTab(Tab t) {
-		tab = t;
-		searchBox.visible = t == Tab.FLOWS;
-		if (t != Tab.FLOWS) searchBox.setFocused(false);
+	private void switchTab(Tab tab) {
+		this.tab = tab;
+		searchBox.visible = tab == Tab.FLOWS;
+		if (tab != Tab.FLOWS) searchBox.setFocused(false);
 	}
 
-	private void drawFilters(GuiGraphicsExtractor g, int mx, int my) {
+	private void filters(Painter p) {
 		ModConfig cfg = ModConfig.get();
-		int y = ly0 + 26;
-		int x = lx0 + 6;
-		x += Ui.chip(g, font, hits, x, y, "Ironman", "ironman".equals(cfg.board), Ui.GREEN_TEXT, mx, my, () -> setBoard("ironman")) + 2;
-		x += Ui.chip(g, font, hits, x, y, "Normal", "normal".equals(cfg.board), Ui.GREEN_TEXT, mx, my, () -> setBoard("normal")) + 8;
-		x += Ui.chip(g, font, hits, x, y, "Coins", "coins".equals(cfg.sort), Ui.GOLD, mx, my, () -> setSort("coins")) + 2;
-		x += Ui.chip(g, font, hits, x, y, "Uptime", "uptime".equals(cfg.sort), Ui.GOLD, mx, my, () -> setSort("uptime")) + 2;
-		x += Ui.chip(g, font, hits, x, y, "Effort", "effort".equals(cfg.sort), Ui.GOLD, mx, my, () -> setSort("effort")) + 2;
-		x += Ui.chip(g, font, hits, x, y, "Likes", "likes".equals(cfg.sort), Ui.GOLD, mx, my, () -> setSort("likes")) + 8;
-		for (int p = 0; p <= 3; p++) {
-			int plots = p;
-			String label = p == 0 ? "Any" : p + (p == 1 ? " plot" : " plots");
-			if (x + font.width(label) + 8 > lx1 - 70) break;
-			x += Ui.chip(g, font, hits, x, y, label, cfg.plotsFilter == p, Ui.BLUE, mx, my, () -> {
+		Theme t = p.t;
+		int y = ly0 + 24, x = lx0 + 8;
+		x += p.chip(x, y, "Ironman", "ironman".equals(cfg.board), t.accentBoard, () -> setBoard("ironman")) + 2;
+		x += p.chip(x, y, "Normal", "normal".equals(cfg.board), t.accentBoard, () -> setBoard("normal")) + 6;
+		for (String[] s : new String[][]{{"coins", "Coins"}, {"uptime", "Uptime"}, {"effort", "Effort"}, {"likes", "Likes"}}) {
+			x += p.chip(x, y, s[1], s[0].equals(cfg.sort), t.accentSort, () -> setSort(s[0])) + 2;
+		}
+		x += 4;
+		int right = lx1 - 8;
+		int everyW = p.g.width("every " + cfg.every) + 40;
+		for (int n = 0; n <= 3; n++) {
+			int plots = n;
+			String label = n == 0 ? "Any" : n + (n == 1 ? " plot" : " plots");
+			if (x + p.g.width(t.chipLabel(label)) + 8 > right - everyW - 4) break;
+			x += p.chip(x, y, label, cfg.plotsFilter == n, t.accentPlots, () -> {
 				cfg.plotsFilter = plots;
 				ModConfig.save();
 				reload(false);
 			}) + 2;
 		}
-
-		// Every N [-][+]  (right aligned)
-		int right = lx1 - 6;
-		Ui.chip(g, font, hits, right - 14, y, "+", false, Ui.TEXT, mx, my, () -> stepEvery(1));
-		String everyLabel = "Every " + cfg.every;
-		int ex = right - 14 - 4 - font.width(everyLabel);
-		g.text(font, everyLabel, ex, y + 2, 0xFFFFFFFF, false);
-		Ui.chip(g, font, hits, ex - 4 - 14, y, "-", false, Ui.TEXT, mx, my, () -> stepEvery(-1));
-		hits.add(new Ui.Hit(ex, y, font.width(everyLabel), 12, null, List.of(
-				Component.literal("Login frequency in growth cycles"),
+		p.chip(right - 12, y, "+", false, t.text, () -> stepEvery(1));
+		String every = "every " + cfg.every;
+		int ex = right - 16 - p.g.width(every);
+		p.g.text(every, ex, y + 2, t.text, false);
+		p.chip(ex - 16, y, "-", false, t.text, () -> stepEvery(-1));
+		hits.add(ex, y, p.g.width(every), 12, null, List.of(
+				Component.literal("Growth cycles between your logins"),
 				Component.literal("§7Every 1 = you harvest every cycle (~" + Math.round(cfg.cycleMinutes) + " min)."),
-				Component.literal("§7Coins/day are SkyShards' simulation at this frequency."))));
+				Component.literal("§7Coins/day are SkyShards' simulation at this frequency.")));
 
-		// second row: starting items toggle, refresh, status
-		int y2 = ly0 + 40;
-		int x2 = lx0 + 6;
+		int y2 = ly0 + 40, x2 = lx0 + 8;
 		if ("ironman".equals(cfg.board)) {
-			x2 += Ui.chip(g, font, hits, x2, y2, (cfg.kit ? "☑" : "☐") + " I have the starting items", cfg.kit, Ui.GREEN_TEXT, mx, my, () -> {
+			x2 += p.chip(x2, y2, (cfg.kit ? "☑ " : "☐ ") + "Have starting items", cfg.kit, t.accentBoard, () -> {
 				cfg.kit = !cfg.kit;
 				ModConfig.save();
 				reload(false);
-			}) + 4;
+			}) + 3;
 		}
-		x2 += Ui.chip(g, font, hits, x2, y2, "⟳ Refresh", false, Ui.TEXT, mx, my, () -> reload(true)) + 6;
-		String count = status == null ? visible.size() + " flows" : "";
-		g.text(font, count, x2, y2 + 2, Ui.FAINT, false);
+		x2 += p.chip(x2, y2, "⟳", false, t.text, () -> reload(true)) + 6;
+		if (status == null) p.g.text(visible.size() + " flows", x2, y2 + 2, t.textFaint, false);
 	}
 
 	private void setBoard(String board) {
@@ -298,309 +307,295 @@ public class GreenhouseScreen extends Screen {
 		applyFilter();
 	}
 
-	private void stepEvery(int dir) {
-		int[] values = ModConfig.EVERY_VALUES;
-		int idx = 0;
-		for (int i = 0; i < values.length; i++) if (values[i] == ModConfig.get().every) idx = i;
-		idx = Math.max(0, Math.min(values.length - 1, idx + dir));
-		setEvery(values[idx]);
+	private int coinsRight() {
+		return lx1 - 8;
 	}
 
-	private void drawList(GuiGraphicsExtractor g, int mx, int my) {
-		int x0 = lx0 + 3, x1 = lx1 - 3, y0 = listTop, y1 = ly1 - 3;
-		g.fill(x0, y0 - 2, x1, y0 - 1, Ui.PANEL_BORDER);
+	private void list(Painter p) {
+		Theme t = p.t;
+		Gfx g = p.g;
+		int x0 = lx0 + 4, x1 = lx1 - 4, y0 = listTop, y1 = ly1 - 4;
+		int perRight = coinsRight() - 44, upRight = perRight - 46;
+		int upWidth = t.uptimeStyle == Theme.UptimeStyle.BAR ? 64 : 30;
+		g.fill(x0, y0 - 12, x1, y0 - 11, Painter.alpha(t.chipBorder, 0x80));
+		p.label("#", x0 + 4, y0 - 9);
+		p.label("Flow", x0 + 40, y0 - 9);
+		String upL = t.label("Uptime"), tgL = t.label("Target"), cL = t.label("Coins/d");
+		g.text(upL, upRight - g.width(upL), y0 - 9, t.label, false);
+		g.text(tgL, perRight - g.width(tgL), y0 - 9, t.label, false);
+		g.text(cL, coinsRight() - g.width(cL), y0 - 9, t.label, false);
 		if (status != null) {
-			for (FormattedCharSequence line : Ui.wrap(font, status, x1 - x0 - 12)) {
-				g.text(font, line, x0 + 6, y0 + 6, Ui.DIM, false);
-				y0 += 10;
+			int yy = y0 + 6;
+			for (FormattedCharSequence line : g.wrap(status, x1 - x0 - 12)) {
+				g.text(line, x0 + 6, yy, t.textSecondary, false);
+				yy += 10;
 			}
 			return;
 		}
 		if (visible.isEmpty()) {
-			g.text(font, "No flows match.", x0 + 6, y0 + 6, Ui.DIM, false);
+			g.text("No flows match.", x0 + 6, y0 + 6, t.textSecondary, false);
 			return;
 		}
-		int maxScroll = Math.max(0, visible.size() * ROW_H - (y1 - y0));
-		listScroll = Math.max(0, Math.min(listScroll, maxScroll));
-		g.enableScissor(x0, y0, x1, y1);
+		double max = Math.max(0, visible.size() * ROW_H - (y1 - y0));
+		listScroll = Math.max(0, Math.min(listScroll, max));
+		g.scissor(x0 - 1, y0, x1 + 1, y1);
 		int first = (int) (listScroll / ROW_H);
+		boolean mouseIn = p.my >= y0 && p.my < y1;
 		for (int i = first; i < visible.size(); i++) {
 			int ry = y0 + i * ROW_H - (int) listScroll;
 			if (ry > y1) break;
-			drawRow(g, visible.get(i), i, x0, ry, x1, mx, my, my >= y0 && my < y1);
-		}
-		g.disableScissor();
-		if (maxScroll > 0) {
-			int trackH = y1 - y0;
-			int barH = Math.max(12, trackH * trackH / (trackH + maxScroll));
-			int barY = y0 + (int) ((trackH - barH) * (listScroll / maxScroll));
-			g.fill(x1 - 2, barY, x1, barY + barH, 0x80FFFFFF);
-		}
-	}
-
-	private void drawRow(GuiGraphicsExtractor g, FlowEntry e, int index, int x0, int y, int x1, int mx, int my, boolean mouseInList) {
-		boolean isSelected = selected != null && selected.id.equals(e.id);
-		boolean hover = mouseInList && mx >= x0 && mx < x1 && my >= y && my < y + ROW_H;
-		if (isSelected) {
-			g.fill(x0, y, x1, y + ROW_H - 1, 0x3032A852);
-			Ui.border(g, x0, y, x1, y + ROW_H - 1, Ui.GREEN);
-		} else if (hover) g.fill(x0, y, x1, y + ROW_H - 1, Ui.ROW_HOVER);
-		else if (index % 2 == 1) g.fill(x0, y, x1, y + ROW_H - 1, 0x18FFFFFF);
-
-		int rank = index + 1;
-		int rankColor = rank == 1 ? 0xFFFFD700 : rank == 2 ? 0xFFC0C0C0 : rank == 3 ? 0xFFCD7F32 : Ui.DIM;
-		g.text(font, "#" + rank, x0 + 3, y + 3, rankColor, false);
-		int ix = x0 + 26;
-		Ui.item(g, SkyblockerBridge.icon(e.mainTarget), ix, y + 1, 11);
-
-		int coinsRight = x1 - 5;
-		int perDayRight = coinsRight - 44;
-		int uptimeRight = perDayRight - 48;
-		String coins = e.verified() ? Fmt.coins(e.coinsPerDay) : "—";
-		Ui.rightText(g, font, coins, coinsRight, y + 3, Ui.GOLD);
-		if (e.verified() && e.mainTarget != null) Ui.rightText(g, font, Fmt.amount(e.mainTargetPerDay) + "/d", perDayRight, y + 3, Ui.TEXT);
-		if (e.verified()) {
-			int c = e.uptime >= 0.9 ? Ui.GREEN_TEXT : e.uptime >= 0.5 ? 0xFFFFFF55 : 0xFFFF7755;
-			Ui.rightText(g, font, Fmt.percent(e.uptime), uptimeRight, y + 3, c);
-		}
-
-		int titleX = ix + 14;
-		int titleW = uptimeRight - 30 - titleX;
-		int color = GameData.rarity(e.mainTarget).color;
-		g.text(font, Ui.clip(font, e.title, titleW), titleX, y + 3, color, false);
-
-		if (hover) {
-			List<Component> tip = new ArrayList<>();
-			tip.add(Component.literal(e.title));
-			tip.add(Component.literal("§7by " + e.author + " · ♥ " + e.likes + " · " + e.plots + " plots"));
+			FlowEntry e = visible.get(i);
+			boolean sel = selected != null && selected.id.equals(e.id);
+			boolean hover = mouseIn && p.hover(x0, ry, x1 - x0, ROW_H);
+			p.row(x0, ry, x1, ROW_H, i, sel, hover);
+			int rank = i + 1;
+			g.text(t.rank(rank), x0 + 4, ry + 3, t.rankColorFor(rank), t.textShadow);
+			int nx = x0 + 28;
+			String rarity = rarityName(e.mainTarget);
+			int color = t.rarityColor(rarity);
+			nx += p.marker(nx, ry + 3, color);
+			SkyblockerBridge.icon(e.mainTarget);
+			g.item(SkyblockerBridge.icon(e.mainTarget), nx, ry + 1, 11);
+			nx += 14;
+			g.text(g.clip(e.title, upRight - upWidth - 6 - nx), nx, ry + 3, color, t.textShadow);
 			if (e.verified()) {
-				tip.add(Component.literal("§6" + Fmt.coins(e.coinsPerDay) + " coins/day §7at every " + ModConfig.get().every));
-				tip.add(Component.literal("§7Uptime " + Fmt.percent(e.uptime) + " · Effort " + Fmt.amount(e.effortAvg) + " actions/login"));
-			} else tip.add(Component.literal("§cNot verified at this frequency yet"));
-			if (!e.excerpt.isBlank()) {
-				String ex = Fmt.plainMarkdown(e.excerpt).replace('\n', ' ');
-				if (ex.length() > 160) ex = ex.substring(0, 157) + "…";
-				tip.add(Component.literal("§8" + ex));
+				p.uptime(upRight, ry + 3, upWidth, e.uptime);
+				if (e.mainTarget != null) p.rightText(Fmt.amount(e.mainTargetPerDay) + "/d", perRight, ry + 3, t.textSecondary);
+				p.rightText(Fmt.coins(e.coinsPerDay), coinsRight(), ry + 3, t.coins);
+			} else p.rightText("—", coinsRight(), ry + 3, t.textFaint);
+			List<Component> tip = null;
+			if (hover) {
+				tip = new ArrayList<>();
+				tip.add(Component.literal(e.title));
+				tip.add(Component.literal("§7by " + e.author + " · ♥ " + e.likes + " · " + e.plots + " plots"));
+				if (e.verified()) tip.add(Component.literal("§6" + Fmt.coins(e.coinsPerDay) + " coins/day §7at every " + ModConfig.get().every));
+				else tip.add(Component.literal("§cNot verified at this frequency yet"));
+				if (!e.excerpt.isBlank()) {
+					String ex = Fmt.plainMarkdown(e.excerpt).replace('\n', ' ');
+					tip.add(Component.literal("§8" + (ex.length() > 160 ? ex.substring(0, 157) + "…" : ex)));
+				}
 			}
-			hits.add(new Ui.Hit(x0, y, x1 - x0, ROW_H, () -> select(e), tip));
-		} else hits.add(new Ui.Hit(x0, Math.max(y, listTop), x1 - x0, Math.max(0, Math.min(ROW_H, y + ROW_H - listTop)), () -> select(e), null));
+			int hy = Math.max(ry, y0), hh = Math.min(ry + ROW_H, y1) - hy;
+			hits.add(x0, hy, x1 - x0, hh, () -> select(e), tip);
+		}
+		g.endScissor();
+		p.scrollbar(x1 - 2, y0, y1, listScroll, max);
 	}
 
-	// ---- Detail / guide ----------------------------------------------------------------------------------------
+	private static String rarityName(String itemId) {
+		GameData.Rarity r = GameData.rarity(itemId);
+		return r == GameData.Rarity.NONE ? null : r.name();
+	}
 
-	private void drawDetail(GuiGraphicsExtractor g, int mx, int my) {
-		int x0 = rx0 + 6, x1 = rx1 - 6, top = ly0 + 5, bottom = detailBottom;
+	// ---- Detail ------------------------------------------------------------------------------------------------
+
+	private void detail(Painter p) {
+		Theme t = p.t;
+		Gfx g = p.g;
+		int x0 = rx0 + 8, x1 = rx1 - 8, top = ly0 + 6, bottom = detailBottom;
 		if (selected == null) {
-			g.text(font, "Pick a flow on the left.", x0, top + 2, Ui.DIM, false);
+			g.text(status == null ? "Pick a flow on the left." : "", x0, top + 4, t.textSecondary, false);
+			buttons(p);
 			return;
 		}
 		FlowEntry e = selected;
 		int w = x1 - x0;
-		boolean inside = mx >= rx0 && mx < rx1 && my >= top && my < bottom;
-		g.enableScissor(rx0 + 1, top, rx1 - 1, bottom);
-		int y = top - (int) detailScroll;
-		int startY = y;
+		boolean inside = p.mx >= rx0 && p.mx < rx1 && p.my >= top && p.my < bottom;
+		g.scissor(rx0 + 1, top, rx1 - 1, bottom);
+		int y = top - (int) detailScroll, startY = y;
+		ModConfig cfg = ModConfig.get();
 
-		// title
-		Ui.item(g, SkyblockerBridge.icon(e.mainTarget), x0, y, 14);
-		g.text(font, Ui.clip(font, "#" + (visible.indexOf(e) + 1) + "  " + e.title, w - 18), x0 + 18, y + 3, GameData.rarity(e.mainTarget).color, true);
-		y += 17;
-		g.text(font, Ui.clip(font, "by " + e.author + "  ·  ♥ " + e.likes + "  ·  " + e.plots + (e.plots == 1 ? " plot" : " plots") + (e.scripted ? "  ·  scripted" : ""), w), x0, y, Ui.DIM, false);
+		// header: marker, title, big coins
+		String coins = e.verified() ? Fmt.coins(e.coinsPerDay) : "—";
+		int coinsW = (int) (g.width(coins) * 1.5f);
+		int color = t.rarityColor(rarityName(e.mainTarget));
+		int tx = x0 + p.marker(x0, y + 4, color);
+		g.item(SkyblockerBridge.icon(e.mainTarget), tx, y + 1, 14);
+		tx += 17;
+		g.text(g.clip(e.title, x1 - coinsW - 8 - tx), tx, y + 4, color, t.textShadow);
+		g.push();
+		g.translate(x1 - coinsW, y);
+		g.scale(1.5f);
+		g.text(coins, 0, 0, t.coins, t.textShadow);
+		g.pop();
+		y += 15;
+		String by = "#" + (visible.indexOf(e) + 1) + " · by " + e.author + " · ♥ " + e.likes + " · " + e.plots + (e.plots == 1 ? " plot" : " plots");
+		g.text(g.clip(by, w - 70), x0, y, t.textFaint, false);
+		p.rightText("coins/day", x1, y, t.textFaint);
 		y += 13;
+		if (t.stamp && e.verified()) p.stamp(x1 - 64, y - 4, "VERIFIED", "every " + cfg.every);
 
-		// numbers
-		if (!e.verified()) {
-			g.text(font, "Not verified at every " + ModConfig.get().every + " yet.", x0, y, Ui.RED, false);
-			y += 12;
+		// stat tiles
+		if (e.verified()) {
+			int tw = (w - 8) / 3;
+			String target = e.mainTarget == null ? "Target" : GameData.name(e.mainTarget);
+			p.tile(x0, y, x0 + tw, y + 25, "Uptime", Fmt.percent(e.uptime), p.uptimeColor(e.uptime));
+			p.tile(x0 + tw + 4, y, x0 + 2 * tw + 4, y + 25, target, Fmt.amount(e.mainTargetPerDay) + " / day", color);
+			p.tile(x0 + 2 * tw + 8, y, x1, y + 25, "Effort", Fmt.amount(e.effortAvg) + " / login", t.text);
+			y += 31;
 		} else {
-			g.text(font, Fmt.coins(e.coinsPerDay) + " coins/day", x0, y, Ui.GOLD, true);
-			g.text(font, " at every " + ModConfig.get().every + " (" + ModConfig.get().board + ", NPC prices)", x0 + font.width(Fmt.coins(e.coinsPerDay) + " coins/day"), y, Ui.FAINT, false);
-			y += 11;
-			g.text(font, "Uptime " + Fmt.percent(e.uptime) + "  ·  Effort " + Fmt.amount(e.effortAvg) + " actions/login", x0, y, Ui.DIM, false);
-			y += 13;
+			g.text("Not verified at every " + cfg.every + " yet.", x0, y, t.bad, false);
+			y += 12;
 		}
 
-		// coins at each frequency
+		// guide: grid + steps
+		y = guide(p, x0, x1, y, inside);
+
+		// chart
 		if (!e.curve.isEmpty()) {
-			g.text(font, "Coins/day by login frequency:", x0, y, Ui.FAINT, false);
+			y += 4;
+			p.label("Coins/day by login frequency", x0, y);
 			y += 10;
-			int cx = x0;
+			List<Painter.Point> points = new ArrayList<>();
+			List<Integer> evs = new ArrayList<>();
 			for (int every : ModConfig.EVERY_VALUES) {
 				double c = e.coinsAtEvery(every);
 				if (c < 0) continue;
-				String label = every + ": " + Fmt.coins(c);
-				int cw = font.width(label) + 8;
-				if (cx + cw > x1) {
-					cx = x0;
-					y += 14;
-				}
-				boolean active = ModConfig.get().every == every;
-				int ev = every;
-				if (inside) Ui.chip(g, font, hits, cx, y, label, active, Ui.GOLD, mx, my, () -> setEvery(ev));
-				else Ui.chip(g, font, hits, cx, y, label, active, Ui.GOLD, mx, my, null);
-				cx += cw + 2;
+				points.add(new Painter.Point(String.valueOf(every), c, Fmt.coins(c), every == cfg.every));
+				evs.add(every);
 			}
-			y += 16;
+			p.chart(x0, y, w, 62, points, inside ? i -> setEvery(evs.get(i)) : null);
+			y += 66;
 		}
 
-		// targets & inputs
-		if (!e.targets.isEmpty()) {
-			g.text(font, "Grows:", x0, y + 3, Ui.FAINT, false);
-			int cx = x0 + font.width("Grows: ");
-			for (String t : e.targets) {
-				String label = GameData.name(t) + (e.produced != null && e.produced.containsKey(t) ? " " + Fmt.amount(e.produced.get(t)) + "/d" : "");
-				int iw = 12 + font.width(label) + 8;
-				if (cx + iw > x1) {
-					cx = x0 + font.width("Grows: ");
-					y += 13;
-				}
-				Ui.item(g, SkyblockerBridge.icon(t), cx, y + 1, 10);
-				g.text(font, label, cx + 12, y + 3, GameData.rarity(t).color, false);
-				cx += iw;
-			}
-			y += 14;
-		}
-		if (!e.inputs.isEmpty()) y = drawItemLine(g, "Uses:", e.inputs.stream().map(GameData::name).toList(), x0, x1, y);
+		// what it uses
+		if (!e.inputs.isEmpty()) y = itemLine(p, "Uses", e.inputs.stream().map(GameData::name).toList(), x0, x1, y);
 		if (!e.startingItems.isEmpty()) {
 			List<String> kit = new ArrayList<>();
 			e.startingItems.forEach((k, v) -> kit.add(Math.round(v) + " " + GameData.name(k)));
-			y = drawItemLine(g, "Start with:", kit, x0, x1, y);
+			y = itemLine(p, "Start with", kit, x0, x1, y);
 		}
-
-		// description
-		y += 4;
-		if (detail == null) {
-			g.text(font, detailStatus == null ? "" : detailStatus, x0, y, Ui.DIM, false);
-			y += 12;
-		} else {
+		if (detail != null) {
 			String desc = Fmt.plainMarkdown(detail.description).strip();
 			if (!desc.isEmpty()) {
-				for (FormattedCharSequence line : Ui.wrap(font, desc, w)) {
-					g.text(font, line, x0, y, Ui.TEXT, false);
+				y += 4;
+				p.label("Notes", x0, y);
+				y += 10;
+				for (FormattedCharSequence line : g.wrap(desc, w)) {
+					g.text(line, x0, y, t.text, false);
 					y += 10;
 				}
-				y += 4;
 			}
-			y = drawGuide(g, x0, x1, y, mx, my, inside);
-		}
-		detailContentHeight = y - startY + 6;
-		g.disableScissor();
-
-		int maxScroll = Math.max(0, detailContentHeight - (bottom - top));
-		detailScroll = Math.max(0, Math.min(detailScroll, maxScroll));
-		if (maxScroll > 0) {
-			int trackH = bottom - top;
-			int barH = Math.max(12, trackH * trackH / (trackH + maxScroll));
-			int barY = top + (int) ((trackH - barH) * (detailScroll / maxScroll));
-			g.fill(rx1 - 3, barY, rx1 - 1, barY + barH, 0x80FFFFFF);
+			y = scriptNotes(p, x0, x1, y);
+		} else if (detailStatus != null) {
+			g.text(detailStatus, x0, y + 2, t.textSecondary, false);
+			y += 14;
 		}
 
-		drawDetailButtons(g, mx, my);
+		int contentH = y - startY + 6;
+		g.endScissor();
+		double max = Math.max(0, contentH - (bottom - top));
+		detailScroll = Math.max(0, Math.min(detailScroll, max));
+		p.scrollbar(rx1 - 4, top, bottom, detailScroll, max);
+		buttons(p);
 	}
 
-	private int drawItemLine(GuiGraphicsExtractor g, String label, List<String> parts, int x0, int x1, int y) {
-		String text = label + " " + String.join(", ", parts);
-		for (FormattedCharSequence line : Ui.wrap(font, text, x1 - x0)) {
-			g.text(font, line, x0, y, Ui.DIM, false);
+	private int itemLine(Painter p, String label, List<String> parts, int x0, int x1, int y) {
+		String text = p.t.label(label) + "  " + String.join(", ", parts);
+		for (FormattedCharSequence line : p.g.wrap(text, x1 - x0)) {
+			p.g.text(line, x0, y, p.t.textSecondary, false);
 			y += 10;
 		}
 		return y + 2;
 	}
 
-	private int drawGuide(GuiGraphicsExtractor g, int x0, int x1, int y, int mx, int my, boolean inside) {
-		if (detail.plots.isEmpty()) return y;
-		g.fill(x0, y, x1, y + 1, Ui.PANEL_BORDER);
-		y += 5;
-		g.text(font, "Guide", x0, y, 0xFFFFFFFF, true);
-		y += 13;
+	private int guide(Painter p, int x0, int x1, int y, boolean inside) {
+		Theme t = p.t;
+		Gfx g = p.g;
+		if (detail == null || detail.plots.isEmpty()) return y;
+		if (selectedPlot >= detail.plots.size()) selectedPlot = 0;
+		FlowDetail.PlotFlow plot = detail.plots.get(selectedPlot);
+		if (plot.steps.isEmpty()) return y;
+		if (selectedStep >= plot.steps.size()) selectedStep = 0;
+		FlowDetail.Step step = plot.steps.get(selectedStep);
 
-		// plot tabs
-		int cx = x0;
-		boolean allSame = plotsIdentical();
+		int cell = Math.max(8, Math.min(13, (x1 - x0) / 24));
+		int gw = cell * Layout.SIZE + 4;
+		int infoX = x0 + gw + 8;
+		boolean side = x1 - infoX >= 110;
+		int gy = y;
+		if (step.layout != null) drawLayout(p, step.layout, x0 + 2, gy + 2, cell, inside);
+		else g.text("No picture", x0, gy + 4, t.textFaint, false);
+
+		int iy = side ? y : y + gw + 4;
+		int ix = side ? infoX : x0;
+		int cx = ix;
 		for (int i = 0; i < detail.plots.size(); i++) {
 			int idx = i;
-			String label = "Plot " + detail.plots.get(i).id;
-			cx += Ui.chip(g, font, hits, cx, y, label, selectedPlot == i, Ui.BLUE, mx, my, inside ? () -> {
+			cx += p.chip(cx, iy, "Plot " + detail.plots.get(i).id, selectedPlot == i, t.accentPlots, inside ? () -> {
 				selectedPlot = idx;
 				FlowDetail.PlotFlow pf = detail.plots.get(idx);
 				selectedStep = pf.steps.isEmpty() ? 0 : Math.max(0, Math.min(pf.startIndex, pf.steps.size() - 1));
 			} : null) + 2;
 		}
-		if (allSame && detail.plots.size() > 1) g.text(font, "all plots run the same flow", cx + 4, y + 2, Ui.FAINT, false);
-		y += 16;
-
-		if (selectedPlot >= detail.plots.size()) selectedPlot = 0;
-		FlowDetail.PlotFlow plot = detail.plots.get(selectedPlot);
-		if (plot.steps.isEmpty()) return y;
-		if (selectedStep >= plot.steps.size()) selectedStep = 0;
-
-		// steps
-		if (plot.steps.size() > 1 || plot.loop) {
-			g.text(font, plot.steps.size() + " steps" + (plot.loop ? ", loops back to the start" : ""), x0, y, Ui.FAINT, false);
-			y += 11;
+		iy += 15;
+		if (plotsIdentical()) {
+			g.text(t.label("same on every plot"), ix, iy, t.textFaint, false);
+			iy += 10;
 		}
 		for (int i = 0; i < plot.steps.size(); i++) {
-			FlowDetail.Step step = plot.steps.get(i);
 			boolean sel = i == selectedStep;
-			int rowY = y;
-			boolean hover = inside && mx >= x0 && mx < x1 && my >= rowY && my < rowY + 12;
-			if (sel) g.fill(x0, rowY, x1, rowY + 12, 0x3032A852);
-			else if (hover) g.fill(x0, rowY, x1, rowY + 12, Ui.ROW_HOVER);
-			String label = (i + 1) + ". " + step.title(i) + (i == plot.startIndex && plot.steps.size() > 1 ? "  (start)" : "");
-			g.text(font, Ui.clip(font, label, x1 - x0 - 6), x0 + 3, rowY + 2, sel ? Ui.GREEN_TEXT : Ui.TEXT, false);
+			int rowY = iy;
+			boolean hover = inside && p.hover(ix, rowY, x1 - ix, 11);
+			if (sel) g.fill(ix, rowY - 1, x1, rowY + 10, Painter.alpha(t.accentPrimary, 0x30));
+			else if (hover) g.fill(ix, rowY - 1, x1, rowY + 10, t.rowHover);
+			String label = (i + 1) + ". " + plot.steps.get(i).title(i);
+			g.text(g.clip(label, x1 - ix - 4), ix + 2, rowY, sel ? t.accentPrimary : t.text, false);
 			int idx = i;
-			if (inside) hits.add(new Ui.Hit(x0, rowY, x1 - x0, 12, () -> selectedStep = idx, null));
-			y += 12;
+			if (inside) hits.add(ix, rowY - 1, x1 - ix, 11, () -> selectedStep = idx, null);
+			iy += 11;
 		}
-		y += 4;
-
-		FlowDetail.Step step = plot.steps.get(selectedStep);
+		iy += 3;
+		if (step.layout != null) {
+			iy = counts(p, "Spawns", step.layout.counts(true), ix, x1, iy);
+			iy = counts(p, "Place", step.layout.counts(false), ix, x1, iy);
+		}
+		y = Math.max(side ? gy + gw : iy, iy) + 4;
+		if (!side) y = iy + 2;
 		if (step.note != null && !step.note.isBlank()) {
-			for (FormattedCharSequence line : Ui.wrap(font, step.note, x1 - x0)) {
-				g.text(font, line, x0, y, 0xFFFFFF99, false);
+			for (FormattedCharSequence line : g.wrap(step.note, x1 - x0)) {
+				g.text(line, x0, y, t.warn, false);
 				y += 10;
 			}
-			y += 2;
 		}
 		for (String exit : step.exits) {
-			for (FormattedCharSequence line : Ui.wrap(font, exit, x1 - x0 - 6)) {
-				g.text(font, line, x0 + 6, y, Ui.DIM, false);
+			for (FormattedCharSequence line : g.wrap("→ " + exit, x1 - x0)) {
+				g.text(line, x0, y, t.textSecondary, false);
 				y += 10;
 			}
 		}
-		y += 4;
+		return y + 2;
+	}
 
-		// layout picture
-		if (step.layout != null) {
-			int cell = Math.max(8, Math.min(16, (x1 - x0) / Layout.SIZE));
-			int gw = cell * Layout.SIZE;
-			int gx = x0 + (x1 - x0 - gw) / 2;
-			drawLayout(g, step.layout, gx, y, cell, mx, my, inside);
-			y += gw + 4;
-			y = drawCounts(g, "Place:", step.layout.counts(false), x0, x1, y);
-			y = drawCounts(g, "Spawns:", step.layout.counts(true), x0, x1, y);
-			g.text(font, "North is up. Stand on the plot, then press Show on plot.", x0, y, Ui.FAINT, false);
-			y += 12;
-		} else {
-			g.text(font, "No picture for this step.", x0, y, Ui.FAINT, false);
-			y += 12;
+	private int counts(Painter p, String label, Map<String, Integer> counts, int x0, int x1, int y) {
+		if (counts.isEmpty()) return y;
+		p.label(label, x0, y);
+		y += 10;
+		for (Map.Entry<String, Integer> e : counts.entrySet()) {
+			p.g.item(SkyblockerBridge.icon(e.getKey()), x0, y - 1, 9);
+			String s = e.getValue() + "× " + GameData.name(e.getKey());
+			p.g.text(p.g.clip(s, x1 - x0 - 12), x0 + 11, y, p.t.rarityColor(rarityName(e.getKey())), false);
+			y += 10;
 		}
+		return y + 2;
+	}
 
-		// script notes
+	private int scriptNotes(Painter p, int x0, int x1, int y) {
+		if (detail.plots.isEmpty()) return y;
+		FlowDetail.PlotFlow plot = detail.plots.get(Math.min(selectedPlot, detail.plots.size() - 1));
 		List<String> notes = !plot.scriptNotes.isEmpty() ? plot.scriptNotes : detail.scriptNotes;
-		if (!notes.isEmpty()) {
-			y += 4;
-			g.text(font, "Author's script notes", x0, y, 0xFFFFFFFF, false);
-			y += 11;
-			for (String note : notes) {
-				if (note.isBlank()) {
-					y += 5;
-					continue;
-				}
-				for (FormattedCharSequence line : Ui.wrap(font, note, x1 - x0)) {
-					g.text(font, line, x0, y, Ui.FAINT, false);
-					y += 10;
-				}
+		if (notes.isEmpty()) return y;
+		y += 4;
+		p.label("Author's script notes", x0, y);
+		y += 10;
+		for (String note : notes) {
+			if (note.isBlank()) {
+				y += 4;
+				continue;
+			}
+			for (FormattedCharSequence line : p.g.wrap(note, x1 - x0)) {
+				p.g.text(line, x0, y, p.t.textFaint, false);
+				y += 10;
 			}
 		}
 		return y;
@@ -609,64 +604,64 @@ public class GreenhouseScreen extends Screen {
 	private boolean plotsIdentical() {
 		if (detail == null || detail.plots.size() < 2) return false;
 		List<String> first = codes(detail.plots.getFirst());
-		for (FlowDetail.PlotFlow p : detail.plots) if (!codes(p).equals(first)) return false;
+		for (FlowDetail.PlotFlow pf : detail.plots) if (!codes(pf).equals(first)) return false;
 		return true;
 	}
 
-	private static List<String> codes(FlowDetail.PlotFlow p) {
+	private static List<String> codes(FlowDetail.PlotFlow pf) {
 		List<String> out = new ArrayList<>();
-		for (FlowDetail.Step s : p.steps) out.add(s.code == null ? "" : s.code);
+		for (FlowDetail.Step s : pf.steps) out.add(s.code == null ? "" : s.code);
 		return out;
 	}
 
-	private void drawLayout(GuiGraphicsExtractor g, Layout layout, int gx, int gy, int cell, int mx, int my, boolean inside) {
+	private void drawLayout(Painter p, Layout layout, int gx, int gy, int cell, boolean inside) {
+		Theme t = p.t;
+		Gfx g = p.g;
 		int size = cell * Layout.SIZE;
-		g.fill(gx - 1, gy - 1, gx + size + 1, gy + size + 1, 0xFF0A0C0F);
+		g.fill(gx - 2, gy - 2, gx + size + 2, gy + size + 2, t.gridFrame);
 		for (int r = 0; r < Layout.SIZE; r++) {
 			for (int c = 0; c < Layout.SIZE; c++) {
-				g.fill(gx + c * cell, gy + r * cell, gx + (c + 1) * cell - 1, gy + (r + 1) * cell - 1, (r + c) % 2 == 0 ? 0xFF1C2228 : 0xFF181D22);
+				g.fill(gx + c * cell, gy + r * cell, gx + (c + 1) * cell - 1, gy + (r + 1) * cell - 1, (r + c) % 2 == 0 ? t.gridCellA : t.gridCellB);
 			}
 		}
-		for (Layout.Placement p : layout.placements()) {
-			int px = gx + p.col() * cell, py = gy + p.row() * cell;
-			int span = Math.min(p.size(), Layout.SIZE - Math.max(p.row(), p.col())) * cell - 1;
-			int iconSize = Math.max(6, span - 2);
-			if (p.target()) {
-				int color = GameData.rarity(p.itemId()).color;
-				g.fill(px, py, px + span, py + span, (color & 0x00FFFFFF) | 0x28000000);
-				Ui.item(g, SkyblockerBridge.icon(p.itemId()), px + 1, py + 1, iconSize);
-				g.fill(px, py, px + span, py + span, 0x70000000);
-				Ui.border(g, px, py, px + span, py + span, color);
+		if ((t.gridRuled >>> 24) != 0) {
+			for (int i = 0; i <= Layout.SIZE; i++) {
+				g.fill(gx + i * cell - 1, gy - 1, gx + i * cell, gy + size, t.gridRuled);
+				g.fill(gx - 1, gy + i * cell - 1, gx + size, gy + i * cell, t.gridRuled);
+			}
+		}
+		for (Layout.Placement pl : layout.placements()) {
+			int px = gx + pl.col() * cell, py = gy + pl.row() * cell;
+			int span = Math.min(pl.size(), Layout.SIZE - Math.max(pl.row(), pl.col())) * cell - 1;
+			int color = t.rarityColor(rarityName(pl.itemId()));
+			if (pl.target()) {
+				switch (t.gridTarget) {
+					case GLOW -> {
+						g.fill(px - 1, py - 1, px + span + 1, py + span + 1, Painter.alpha(color, 0x40));
+						g.fill(px, py, px + span, py + span, Painter.alpha(color, 0x30));
+						p.border(px, py, px + span, py + span, color);
+					}
+					case INSET -> {
+						g.fill(px, py, px + span, py + span, color);
+						p.border(px + 1, py + 1, px + span - 1, py + span - 1, t.gridCellA);
+					}
+					case OUTLINE -> {
+						g.fill(px, py, px + span, py + span, Painter.alpha(color, 0x18));
+						p.border(px, py, px + span, py + span, color);
+						p.border(px - 1, py - 1, px + span + 1, py + span + 1, Painter.alpha(color, 0x50));
+					}
+				}
 			} else {
-				Ui.item(g, SkyblockerBridge.icon(p.itemId()), px + 1, py + 1, iconSize);
+				g.item(SkyblockerBridge.icon(pl.itemId()), px, py, Math.max(6, span));
 			}
-			if (inside && mx >= px && mx < px + span && my >= py && my < py + span) {
+			if (inside && p.hover(px, py, span, span)) {
 				g.fill(px, py, px + span, py + span, 0x40FFFFFF);
-				hits.add(new Ui.Hit(px, py, span, span, null, List.of(
-						Component.literal(GameData.name(p.itemId())),
-						Component.literal(p.target() ? "§7Leave empty: spawns here" : "§7Place here"),
-						Component.literal("§8row " + (p.row() + 1) + ", column " + (p.col() + 1)))));
+				hits.add(px, py, span, span, null, List.of(
+						Component.literal(GameData.name(pl.itemId())),
+						Component.literal(pl.target() ? "§7Leave empty: spawns here" : "§7Place here"),
+						Component.literal("§8row " + (pl.row() + 1) + ", column " + (pl.col() + 1))));
 			}
 		}
-	}
-
-	private int drawCounts(GuiGraphicsExtractor g, String label, Map<String, Integer> counts, int x0, int x1, int y) {
-		if (counts.isEmpty()) return y;
-		g.text(font, label, x0, y + 2, Ui.FAINT, false);
-		int start = x0 + font.width(label) + 4;
-		int cx = start;
-		for (Map.Entry<String, Integer> e : counts.entrySet()) {
-			String text = e.getValue() + "× " + GameData.name(e.getKey());
-			int iw = 11 + font.width(text) + 8;
-			if (cx + iw > x1 && cx > start) {
-				cx = start;
-				y += 12;
-			}
-			Ui.item(g, SkyblockerBridge.icon(e.getKey()), cx, y, 10);
-			g.text(font, text, cx + 11, y + 2, GameData.rarity(e.getKey()).color, false);
-			cx += iw;
-		}
-		return y + 13;
 	}
 
 	private FlowDetail.Step currentStep() {
@@ -676,59 +671,63 @@ public class GreenhouseScreen extends Screen {
 		return plot.steps.get(Math.min(selectedStep, plot.steps.size() - 1));
 	}
 
-	private void drawDetailButtons(GuiGraphicsExtractor g, int mx, int my) {
-		int x = rx0 + 6;
-		int y = detailBottom + 4;
-		g.fill(rx0 + 1, detailBottom, rx1 - 1, detailBottom + 1, Ui.PANEL_BORDER);
+	private void buttons(Painter p) {
+		Theme t = p.t;
+		int x = rx0 + 8, y = detailBottom + 4;
+		p.g.fill(rx0 + 2, detailBottom, rx1 - 2, detailBottom + 1, Painter.alpha(t.chipBorder, 0x80));
 		FlowDetail.Step step = currentStep();
 		boolean canPaste = step != null && step.code != null;
-		x += Ui.button(g, font, hits, x, y, 80, "Show on plot", Ui.GREEN, canPaste, mx, my, () -> {
+		x += p.button(x, y, 76, "Show on plot", t.accentPrimary, true, canPaste, () -> {
 			String link = step.designerLink();
 			onClose();
 			SkyblockerBridge.previewOnPlot(link);
-		}, "Stand on your greenhouse plot. Skyblocker draws this step's layout there (/skyblocker garden greenhouse paste).") + 3;
-		x += Ui.button(g, font, hits, x, y, 16, "⟲", Ui.TEXT, true, mx, my, () -> SkyblockerBridge.rotate(true), "Rotate the preview left") + 2;
-		x += Ui.button(g, font, hits, x, y, 16, "⟳", Ui.TEXT, true, mx, my, () -> SkyblockerBridge.rotate(false), "Rotate the preview right") + 2;
-		x += Ui.button(g, font, hits, x, y, 16, "⇋", Ui.TEXT, true, mx, my, SkyblockerBridge::mirror, "Mirror the preview") + 2;
-		Ui.button(g, font, hits, x, y, 16, "✕", Ui.RED, true, mx, my, SkyblockerBridge::clearPreview, "Remove the preview");
+		}, "Stand on your greenhouse plot: Skyblocker draws this step's layout there.") + 3;
+		x += p.button(x, y, 16, "⟲", t.text, false, true, () -> SkyblockerBridge.rotate(true), "Rotate the preview left") + 2;
+		x += p.button(x, y, 16, "⟳", t.text, false, true, () -> SkyblockerBridge.rotate(false), "Rotate the preview right") + 2;
+		x += p.button(x, y, 16, "⇋", t.text, false, true, SkyblockerBridge::mirror, "Mirror the preview") + 2;
+		p.button(x, y, 16, "✕", t.accentDanger, false, true, SkyblockerBridge::clearPreview, "Remove the preview");
 
-		int y2 = y + 17;
-		int x2 = rx0 + 6;
-		x2 += Ui.button(g, font, hits, x2, y2, 60, "Copy link", Ui.TEXT, selected != null, mx, my, () -> {
-			minecraft().keyboardHandler.setClipboard(selected.siteLink());
+		int y2 = y + 18, x2 = rx0 + 8;
+		x2 += p.button(x2, y2, 54, "Copy link", t.text, false, selected != null, () -> {
+			Platform.copy(selected.siteLink());
 			showToast("Copied " + selected.siteLink());
-		}, "Copies the flow's page on greenhouse.skyshards.com") + 3;
-		x2 += Ui.button(g, font, hits, x2, y2, 60, "Copy layout", Ui.TEXT, canPaste, mx, my, () -> {
-			minecraft().keyboardHandler.setClipboard(step.designerLink());
+		}, "The flow's page on greenhouse.skyshards.com") + 3;
+		p.button(x2, y2, 54, "Copy layout", t.text, false, canPaste, () -> {
+			Platform.copy(step.designerLink());
 			showToast("Copied this step's Designer link");
-		}, "Copies this step's SkyShards Designer link") + 3;
+		}, "This step's SkyShards Designer link");
 		boolean tracking = selected != null && selected.id.equals(ModConfig.get().activeFlowId);
-		Ui.button(g, font, hits, x2, y2, 70, tracking ? "✔ Tracking" : "Track this flow", Ui.GOLD, selected != null, mx, my, () -> {
+		String label = tracking ? "✔ Tracking" : "Track this flow";
+		int tw = Math.max(70, p.g.width(t.chipLabel(label)) + 12);
+		p.button(rx1 - 8 - tw, y2, tw, label, t.accentGold, true, selected != null, () -> {
 			ModConfig cfg = ModConfig.get();
 			cfg.activeFlowId = selected.id;
 			cfg.activeFlowTitle = selected.title;
 			cfg.activeFlowExpected = selected.coinsPerDay;
 			ModConfig.save();
 			showToast("Tracking " + selected.title + " at every " + cfg.every);
-		}, "Shows this flow on the HUD and compares your harvests with its expected coins/day");
+		}, "Shows this flow on the HUD and compares your harvests with it");
 	}
 
-	// ---- Tracker tab -------------------------------------------------------------------------------------------
+	// ---- Tracker -----------------------------------------------------------------------------------------------
 
-	private void drawSessions(GuiGraphicsExtractor g, int mx, int my) {
+	private void sessions(Painter p) {
+		Theme t = p.t;
+		Gfx g = p.g;
 		List<TrackerData.Session> sessions = TrackerData.get().sessions;
-		int x0 = lx0 + 3, x1 = lx1 - 3, y0 = ly0 + 30, y1 = ly1 - 3;
-		g.fill(x0, y0 - 2, x1, y0 - 1, Ui.PANEL_BORDER);
+		int x0 = lx0 + 4, x1 = lx1 - 4, y0 = ly0 + 34, y1 = ly1 - 4;
+		g.fill(x0, y0 - 4, x1, y0 - 3, Painter.alpha(t.chipBorder, 0x80));
 		if (sessions.isEmpty()) {
-			for (FormattedCharSequence line : Ui.wrap(font, "No harvests logged yet. Harvest your greenhouse and the tracker picks it up: it watches what you break on a greenhouse plot and the items and [Sacks] messages that follow.", x1 - x0 - 12)) {
-				g.text(font, line, x0 + 6, y0 + 6, Ui.DIM, false);
-				y0 += 10;
+			int yy = y0 + 6;
+			for (FormattedCharSequence line : g.wrap("No harvests logged yet. Harvest your greenhouse and the tracker picks it up: it watches what you break on a greenhouse plot and the items and [Sacks] messages that follow.", x1 - x0 - 12)) {
+				g.text(line, x0 + 6, yy, t.textSecondary, false);
+				yy += 10;
 			}
 			return;
 		}
-		int maxScroll = Math.max(0, sessions.size() * ROW_H - (y1 - y0));
-		trackerScroll = Math.max(0, Math.min(trackerScroll, maxScroll));
-		g.enableScissor(x0, y0, x1, y1);
+		double max = Math.max(0, sessions.size() * ROW_H - (y1 - y0));
+		trackerScroll = Math.max(0, Math.min(trackerScroll, max));
+		g.scissor(x0 - 1, y0, x1 + 1, y1);
 		LocalDate today = LocalDate.now();
 		for (int n = 0; n < sessions.size(); n++) {
 			int i = sessions.size() - 1 - n;
@@ -736,27 +735,22 @@ public class GreenhouseScreen extends Screen {
 			int ry = y0 + n * ROW_H - (int) trackerScroll;
 			if (ry + ROW_H < y0) continue;
 			if (ry > y1) break;
-			boolean sel = selectedSession == i;
-			boolean hover = mx >= x0 && mx < x1 && my >= ry && my < ry + ROW_H && my >= y0 && my < y1;
-			if (sel) {
-				g.fill(x0, ry, x1, ry + ROW_H - 1, 0x3032A852);
-				Ui.border(g, x0, ry, x1, ry + ROW_H - 1, Ui.GREEN);
-			} else if (hover) g.fill(x0, ry, x1, ry + ROW_H - 1, Ui.ROW_HOVER);
-			LocalDate d = Instant.ofEpochMilli(s.start).atZone(ZoneId.systemDefault()).toLocalDate();
-			String when = d.equals(today) ? "Today " + TIME.format(Instant.ofEpochMilli(s.start).atZone(ZoneId.systemDefault()))
-					: DATE.format(Instant.ofEpochMilli(s.start).atZone(ZoneId.systemDefault()));
-			g.text(font, when, x0 + 4, ry + 3, Ui.TEXT, false);
+			boolean hover = p.my >= y0 && p.my < y1 && p.hover(x0, ry, x1 - x0, ROW_H);
+			p.row(x0, ry, x1, ROW_H, n, selectedSession == i, hover);
+			var when = Instant.ofEpochMilli(s.start).atZone(ZoneId.systemDefault());
+			g.text(when.toLocalDate().equals(today) ? "Today " + TIME.format(when) : DATE.format(when), x0 + 5, ry + 3, t.text, t.textShadow);
 			String top = topItem(s);
 			if (top != null) {
-				Ui.item(g, SkyblockerBridge.icon(top), x0 + 84, ry + 1, 11);
-				g.text(font, Ui.clip(font, GameData.name(top), x1 - x0 - 200), x0 + 98, ry + 3, Ui.DIM, false);
+				g.item(SkyblockerBridge.icon(top), x0 + 86, ry + 1, 11);
+				g.text(g.clip(GameData.name(top), x1 - x0 - 210), x0 + 100, ry + 3, t.textSecondary, false);
 			}
-			Ui.rightText(g, font, s.cells + " plants", x1 - 56, ry + 3, Ui.FAINT);
-			Ui.rightText(g, font, Fmt.coins(s.value()), x1 - 5, ry + 3, Ui.GOLD);
+			p.rightText(s.cells + " plants", x1 - 56, ry + 3, t.textFaint);
+			p.rightText(Fmt.coins(s.value()), x1 - 5, ry + 3, t.coins);
 			int idx = i;
-			if (ry >= y0 && ry + ROW_H <= y1) hits.add(new Ui.Hit(x0, ry, x1 - x0, ROW_H, () -> selectedSession = selectedSession == idx ? -1 : idx, null));
+			hits.add(x0, Math.max(ry, y0), x1 - x0, Math.min(ry + ROW_H, y1) - Math.max(ry, y0), () -> selectedSession = selectedSession == idx ? -1 : idx, null);
 		}
-		g.disableScissor();
+		g.endScissor();
+		p.scrollbar(x1 - 2, y0, y1, trackerScroll, max);
 	}
 
 	private static String topItem(TrackerData.Session s) {
@@ -772,52 +766,42 @@ public class GreenhouseScreen extends Screen {
 		return best;
 	}
 
-	private void drawTrackerSummary(GuiGraphicsExtractor g, int mx, int my) {
+	private void trackerSummary(Painter p) {
+		Theme t = p.t;
+		Gfx g = p.g;
 		ModConfig cfg = ModConfig.get();
 		TrackerData data = TrackerData.get();
 		long now = System.currentTimeMillis();
-		int x0 = rx0 + 6, x1 = rx1 - 6, y = ly0 + 6;
+		int x0 = rx0 + 8, x1 = rx1 - 8, y = ly0 + 8, w = x1 - x0;
 
 		long stage = HarvestTracker.nextStageAt(now);
 		long harvest = HarvestTracker.nextHarvestAt();
-		y = stat(g, x0, x1, y, "Next growth stage", stage < 0 ? "open Plant Diagnostics once" : Fmt.duration(stage - now), stage < 0 ? Ui.FAINT : 0xFFFFFF55);
-		y = stat(g, x0, x1, y, "Next harvest", harvest < 0 ? "after your first harvest" : harvest <= now ? "READY" : Fmt.duration(harvest - now) + " (" + TIME.format(Instant.ofEpochMilli(harvest).atZone(ZoneId.systemDefault())) + ")", harvest > 0 && harvest <= now ? Ui.GREEN_TEXT : 0xFFFFFF55);
-
-		// every stepper
-		g.text(font, "Harvest every", x0, y + 2, Ui.DIM, false);
-		int ex = x1;
-		ex -= Ui.chip(g, font, hits, ex - 14, y, "+", false, Ui.TEXT, mx, my, () -> stepEveryTracker(1));
-		String ev = cfg.every + (cfg.every == 1 ? " cycle" : " cycles") + " (" + Fmt.duration(cfg.every * cfg.cycleMillis()) + ")";
-		Ui.rightText(g, font, ev, ex - 4, y + 2, 0xFFFFFFFF);
-		Ui.chip(g, font, hits, ex - 8 - font.width(ev) - 14, y, "-", false, Ui.TEXT, mx, my, () -> stepEveryTracker(-1));
-		y += 16;
-		y = stat(g, x0, x1, y, "Growth cycle", Fmt.duration(cfg.cycleMillis()) + "  (/ght cycle <time>)", Ui.FAINT);
-
-		y += 4;
-		g.fill(x0, y, x1, y + 1, Ui.PANEL_BORDER);
-		y += 6;
 		long dayStart = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
-		y = stat(g, x0, x1, y, "Today", Fmt.coins(data.valueSince(dayStart)) + "  (" + data.countSince(dayStart) + " harvests)", Ui.GOLD);
-		y = stat(g, x0, x1, y, "Last 24h", Fmt.coins(data.valueSince(now - 86_400_000L)), Ui.GOLD);
 		double avg7 = data.perDay(7, now);
-		y = stat(g, x0, x1, y, "Profit per day (7d)", Fmt.coins(avg7), Ui.GOLD);
-		y = stat(g, x0, x1, y, "All time", Fmt.coins(data.totalValue()) + "  (" + data.sessions.size() + " harvests)", Ui.GOLD);
-		if (!data.sessions.isEmpty()) y = stat(g, x0, x1, y, "Per harvest", Fmt.coins(data.totalValue() / data.sessions.size()), Ui.GOLD);
-		TrackerData.Session last = data.last();
-		if (last != null) y = stat(g, x0, x1, y, "Last harvest", Fmt.duration(now - last.end) + " ago", Ui.DIM);
+		int tw = (w - 4) / 2;
+		p.tile(x0, y, x0 + tw, y + 25, "Next stage", stage < 0 ? "open Diagnostics" : Fmt.duration(stage - now), stage < 0 ? t.textFaint : t.warn);
+		p.tile(x0 + tw + 4, y, x1, y + 25, "Next harvest", harvest < 0 ? "after 1st harvest" : harvest <= now ? "READY" : Fmt.duration(harvest - now), harvest > 0 && harvest <= now ? t.good : t.warn);
+		y += 29;
+		p.tile(x0, y, x0 + tw, y + 25, "Today", Fmt.coins(data.valueSince(dayStart)) + " (" + data.countSince(dayStart) + ")", t.coins);
+		p.tile(x0 + tw + 4, y, x1, y + 25, "Per day (7d)", Fmt.coins(avg7), t.coins);
+		y += 31;
+
+		g.text("Harvest every", x0, y + 2, t.textSecondary, false);
+		p.chip(x1 - 12, y, "+", false, t.text, () -> stepEvery(1));
+		String ev = cfg.every + (cfg.every == 1 ? " cycle" : " cycles") + " (" + Fmt.duration(cfg.every * cfg.cycleMillis()) + ")";
+		p.rightText(ev, x1 - 16, y + 2, t.text);
+		p.chip(x1 - 16 - g.width(ev) - 16, y, "-", false, t.text, () -> stepEvery(-1));
+		y += 15;
+		y = stat(p, x0, x1, y, "Growth cycle", Fmt.duration(cfg.cycleMillis()) + " (/ght cycle)", t.textFaint);
+		y = stat(p, x0, x1, y, "Last 24h", Fmt.coins(data.valueSince(now - 86_400_000L)), t.coins);
+		y = stat(p, x0, x1, y, "All time", Fmt.coins(data.totalValue()) + " (" + data.sessions.size() + " harvests)", t.coins);
+		if (!data.sessions.isEmpty()) y = stat(p, x0, x1, y, "Per harvest", Fmt.coins(data.totalValue() / data.sessions.size()), t.coins);
 		if (cfg.activeFlowTitle != null) {
-			y += 2;
-			y = stat(g, x0, x1, y, "Running", Ui.clip(font, cfg.activeFlowTitle, (x1 - x0) / 2), 0xFFFFFFFF);
-			if (cfg.activeFlowExpected > 0) {
-				String vs = Fmt.coins(cfg.activeFlowExpected) + "/d" + (avg7 > 0 ? "  (you: " + Math.round(100 * avg7 / cfg.activeFlowExpected) + "%)" : "");
-				y = stat(g, x0, x1, y, "SkyShards expects", vs, Ui.DIM);
-			}
+			y = stat(p, x0, x1, y, "Running", cfg.activeFlowTitle, t.text);
+			if (cfg.activeFlowExpected > 0) y = stat(p, x0, x1, y, "SkyShards expects", Fmt.coins(cfg.activeFlowExpected) + "/d" + (avg7 > 0 ? " (you: " + Math.round(100 * avg7 / cfg.activeFlowExpected) + "%)" : ""), t.textSecondary);
 		}
 
-		// items of the selected session, or of the last 7 days
 		y += 4;
-		g.fill(x0, y, x1, y + 1, Ui.PANEL_BORDER);
-		y += 6;
 		Map<String, Double> items;
 		String header;
 		if (selectedSession >= 0 && selectedSession < data.sessions.size()) {
@@ -827,41 +811,40 @@ public class GreenhouseScreen extends Screen {
 			items = data.itemsSince(now - 7 * 86_400_000L);
 			header = "Items, last 7 days";
 		}
-		g.text(font, header, x0, y, 0xFFFFFFFF, false);
-		y += 12;
+		p.label(header, x0, y);
+		y += 11;
 		List<Map.Entry<String, Double>> sorted = new ArrayList<>(items.entrySet());
 		sorted.sort((a, b) -> Double.compare(b.getValue() * GameData.npcPrice(b.getKey()), a.getValue() * GameData.npcPrice(a.getKey())));
 		int bottom = ly1 - 22;
-		for (Map.Entry<String, Double> e : sorted) {
+		for (int i = 0; i < sorted.size(); i++) {
+			Map.Entry<String, Double> e = sorted.get(i);
 			if (y > bottom - 12) {
-				g.text(font, "+" + (sorted.size() - sorted.indexOf(e)) + " more", x0, y, Ui.FAINT, false);
+				g.text("+" + (sorted.size() - i) + " more", x0, y, t.textFaint, false);
 				break;
 			}
-			Ui.item(g, SkyblockerBridge.icon(e.getKey()), x0, y, 10);
-			g.text(font, Ui.clip(font, Fmt.amount(e.getValue()) + "× " + GameData.name(e.getKey()), x1 - x0 - 60), x0 + 13, y + 1, GameData.rarity(e.getKey()).color, false);
-			double v = e.getValue() * GameData.npcPrice(e.getKey());
-			Ui.rightText(g, font, GameData.isPriced(e.getKey()) ? Fmt.coins(v) : "no NPC price", x1, y + 1, GameData.isPriced(e.getKey()) ? Ui.GOLD : Ui.FAINT);
-			y += 12;
+			g.item(SkyblockerBridge.icon(e.getKey()), x0, y - 1, 10);
+			g.text(g.clip(Fmt.amount(e.getValue()) + "× " + GameData.name(e.getKey()), w - 60), x0 + 13, y, t.rarityColor(rarityName(e.getKey())), false);
+			boolean priced = GameData.isPriced(e.getKey());
+			p.rightText(priced ? Fmt.coins(e.getValue() * GameData.npcPrice(e.getKey())) : "no NPC price", x1, y, priced ? t.coins : t.textFaint);
+			y += 11;
 		}
 
-		// settings
-		int by = ly1 - 18;
-		int bx = x0;
-		bx += Ui.chip(g, font, hits, bx, by, "HUD " + (cfg.hudEnabled ? "on" : "off"), cfg.hudEnabled, Ui.GREEN_TEXT, mx, my, () -> {
+		int by = ly1 - 18, bx = x0;
+		bx += p.chip(bx, by, "HUD " + (cfg.hudEnabled ? "on" : "off"), cfg.hudEnabled, t.accentBoard, () -> {
 			cfg.hudEnabled = !cfg.hudEnabled;
 			ModConfig.save();
 		}) + 3;
-		bx += Ui.chip(g, font, hits, bx, by, "Garden only", cfg.hudOnlyInGarden, Ui.GREEN_TEXT, mx, my, () -> {
+		bx += p.chip(bx, by, "Garden only", cfg.hudOnlyInGarden, t.accentBoard, () -> {
 			cfg.hudOnlyInGarden = !cfg.hudOnlyInGarden;
 			ModConfig.save();
 		}) + 3;
-		bx += Ui.chip(g, font, hits, bx, by, "Ready alert", cfg.alertWhenReady, Ui.GREEN_TEXT, mx, my, () -> {
+		p.chip(bx, by, "Ready alert", cfg.alertWhenReady, t.accentBoard, () -> {
 			cfg.alertWhenReady = !cfg.alertWhenReady;
 			ModConfig.save();
-		}) + 3;
+		});
 		boolean armed = System.currentTimeMillis() < resetArmedUntil;
-		String resetLabel = armed ? "Click again to delete" : "Reset";
-		Ui.chip(g, font, hits, x1 - font.width(resetLabel) - 8, by, resetLabel, armed, Ui.RED, mx, my, () -> {
+		String reset = armed ? "Click again" : "Reset";
+		p.chip(x1 - g.width(t.chipLabel(reset)) - 8, by, reset, armed, t.accentDanger, () -> {
 			if (System.currentTimeMillis() < resetArmedUntil) {
 				TrackerData.reset();
 				selectedSession = -1;
@@ -871,42 +854,28 @@ public class GreenhouseScreen extends Screen {
 		});
 	}
 
-	private void stepEveryTracker(int dir) {
-		int[] values = ModConfig.EVERY_VALUES;
-		int idx = 0;
-		for (int i = 0; i < values.length; i++) if (values[i] == ModConfig.get().every) idx = i;
-		idx = Math.max(0, Math.min(values.length - 1, idx + dir));
-		ModConfig.get().every = values[idx];
-		ModConfig.save();
-		reload(false);
-	}
-
-	private int stat(GuiGraphicsExtractor g, int x0, int x1, int y, String label, String value, int color) {
-		g.text(font, label, x0, y, Ui.DIM, false);
-		Ui.rightText(g, font, Ui.clip(font, value, x1 - x0 - font.width(label) - 8), x1, y, color);
+	private int stat(Painter p, int x0, int x1, int y, String label, String value, int color) {
+		p.g.text(label, x0, y, p.t.textSecondary, false);
+		p.rightText(p.g.clip(value, x1 - x0 - p.g.width(label) - 8), x1, y, color);
 		return y + 11;
 	}
 
 	// ---- Input -------------------------------------------------------------------------------------------------
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-		if (click.button() == 0) {
-			for (Ui.Hit hit : new ArrayList<>(hits)) {
-				if (hit.action() != null && hit.contains(click.x(), click.y())) {
-					if (searchBox != null && !searchBox.isMouseOver(click.x(), click.y())) searchBox.setFocused(false);
-					hit.action().run();
-					return true;
-				}
-			}
+	protected boolean click(double x, double y, int button) {
+		if (button != 0) return false;
+		if (hits.click(x, y)) {
+			if (searchBox != null && !searchBox.isMouseOver(x, y)) searchBox.setFocused(false);
+			return true;
 		}
-		return super.mouseClicked(click, doubled);
+		return false;
 	}
 
 	@Override
-	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		double step = scrollY * ROW_H * 3;
-		if (mouseX < lx1) {
+	protected boolean scroll(double x, double y, double amount) {
+		double step = amount * ROW_H * 3;
+		if (x < lx1) {
 			if (tab == Tab.FLOWS) listScroll -= step;
 			else trackerScroll -= step;
 		} else if (tab == Tab.FLOWS) detailScroll -= step;
@@ -914,19 +883,24 @@ public class GreenhouseScreen extends Screen {
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
-		if (tab == Tab.FLOWS && (searchBox == null || !searchBox.isFocused()) && !visible.isEmpty()) {
-			int key = event.key();
-			if (key == InputConstants.KEY_DOWN || key == InputConstants.KEY_UP) {
-				int idx = selected == null ? -1 : visible.indexOf(selected);
-				idx = Math.max(0, Math.min(visible.size() - 1, idx + (key == InputConstants.KEY_DOWN ? 1 : -1)));
-				select(visible.get(idx));
-				int listH = ly1 - 3 - listTop;
-				if (idx * ROW_H < listScroll) listScroll = idx * ROW_H;
-				if ((idx + 1) * ROW_H > listScroll + listH) listScroll = (idx + 1) * ROW_H - listH;
-				return true;
-			}
-		}
-		return super.keyPressed(event);
+	protected boolean key(int keyCode) {
+		if (tab != Tab.FLOWS || typing() || visible.isEmpty()) return false;
+		if (keyCode != KEY_DOWN && keyCode != KEY_UP) return false;
+		int idx = selected == null ? -1 : visible.indexOf(selected);
+		idx = Math.max(0, Math.min(visible.size() - 1, idx + (keyCode == KEY_DOWN ? 1 : -1)));
+		select(visible.get(idx));
+		int listH = ly1 - 4 - listTop;
+		if (idx * ROW_H < listScroll) listScroll = idx * ROW_H;
+		if ((idx + 1) * ROW_H > listScroll + listH) listScroll = (idx + 1) * ROW_H - listH;
+		return true;
+	}
+
+	/** For tests: picks a flow by its position in the list. */
+	public void selectIndex(int index) {
+		if (index >= 0 && index < visible.size()) select(visible.get(index));
+	}
+
+	public void showTab(Tab tab) {
+		switchTab(tab);
 	}
 }

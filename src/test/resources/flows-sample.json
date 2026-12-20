@@ -1,0 +1,82 @@
+{
+ "engineVersion": "f2281ad30d0e1347",
+ "entries": [
+  {
+   "id": "oJII7cKBzUUV",
+   "title": "Basic Scourroot",
+   "excerpt": "",
+   "author": {
+    "id": "712316060568649739",
+    "name": "MasterTinker777",
+    "avatar": null
+   },
+   "boards": [
+    "ironman",
+    "normal"
+   ],
+   "plots": 3,
+   "cycles": 2000,
+   "stale": false,
+   "estimated": false,
+   "cell": {
+    "uptime": 1,
+    "produced": {
+     "potato": 8361168.930119132,
+     "carrot": 10018246.920503685,
+     "scourroot": 1027.9383930698275,
+     "ethereal_vine": 439.85306615045357,
+     "fermento": 15.106664624995352,
+     "helianthus": 8.806924957420986
+    },
+    "consumed": {},
+    "effort": {
+     "sessions": 2500,
+     "avg": 98.8884,
+     "peak": 271
+    }
+   },
+   "spread": {
+    "seeds": 5,
+    "median": 44546313.73
+   },
+   "summary": {
+    "plots": [
+     {
+      "id": 1,
+      "steps": 1,
+      "thumb": "M9IxrMmtSXR0hKMkJAQByLIQ4SQ4hS7r6IhqAkIWAA",
+      "targets": {
+       "scourroot": 72
+      },
+      "placed": {},
+      "crops": {
+       "carrot": 16,
+       "potato": 12
+      }
+     }
+    ],
+    "targets": [
+     "scourroot"
+    ],
+    "inputs": [],
+    "steps": 3,
+    "scripted": false
+   },
+   "curve": {
+    "1": {
+     "produced": {
+      "potato": 8361168.930119132,
+      "carrot": 10018246.920503685
+     }
+    },
+    "12": {
+     "produced": {
+      "potato": 2156507.2710704226,
+      "carrot": 2651706.8478749576
+     }
+    }
+   },
+   "likes": 0
+  }
+ ]
+}

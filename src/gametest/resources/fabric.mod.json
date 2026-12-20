@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "greenhouse-tool-test",
+  "version": "1.0.0",
+  "name": "Greenhouse Tool in-game tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "at.tpollheimer.greenhousetool.gametest.ScreenshotTest"
+    ]
+  },
+  "depends": {
+    "greenhouse-tool": "*"
+  }
+}

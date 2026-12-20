@@ -3,63 +3,72 @@ package at.tpollheimer.greenhousetool.tracker;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 
+import at.tpollheimer.greenhousetool.compat.Gfx;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
+import at.tpollheimer.greenhousetool.theme.Theme;
+import at.tpollheimer.greenhousetool.theme.Themes;
 import at.tpollheimer.greenhousetool.util.Fmt;
 
-/** Small overlay: next growth stage, next harvest, today's and average profit. */
+/** Small overlay in the current theme: next growth stage, next harvest, today's and average profit. */
 public final class TrackerHud {
 	private TrackerHud() {
 	}
 
-	public static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	public static void render(Gfx g) {
 		Minecraft client = Minecraft.getInstance();
 		ModConfig cfg = ModConfig.get();
 		if (!cfg.hudEnabled || client.player == null) return;
 		if (cfg.hudOnlyInGarden && !SkyblockerBridge.isInGarden()) return;
-
-		List<String> lines = lines(System.currentTimeMillis());
-		Font font = client.font;
-		int w = 0;
-		for (String l : lines) w = Math.max(w, font.width(l));
-		int x = cfg.hudX, y = cfg.hudY;
-		int h = lines.size() * 10 + 4;
-		graphics.fill(x, y, x + w + 8, y + h, 0xA0101418);
-		graphics.fill(x, y, x + 1, y + h, 0xFF3FB950);
-		for (int i = 0; i < lines.size(); i++) graphics.text(font, lines.get(i), x + 5, y + 3 + i * 10, 0xFFFFFFFF, true);
+		draw(g, cfg.hudX, cfg.hudY, System.currentTimeMillis());
 	}
 
-	public static List<String> lines(long now) {
+	/** Draws the HUD box at x/y; returns its height. */
+	public static int draw(Gfx g, int x, int y, long now) {
+		Theme t = Themes.current();
+		List<Line> lines = lines(now, t);
+		int w = 0;
+		for (Line l : lines) w = Math.max(w, g.width(l.label) + (l.value.isEmpty() ? 0 : g.width(l.value) + 8));
+		w += 12;
+		int h = lines.size() * 10 + 5;
+		g.fill(x, y, x + w, y + h, t.hudFill);
+		g.fill(x, y, x + w, y + 1, t.hudBorder);
+		g.fill(x, y + h - 1, x + w, y + h, t.hudBorder);
+		g.fill(x + w - 1, y, x + w, y + h, t.hudBorder);
+		g.fill(x, y, x + 2, y + h, t.hudAccent);
+		for (int i = 0; i < lines.size(); i++) {
+			Line l = lines.get(i);
+			int ly = y + 3 + i * 10;
+			g.text(l.label, x + 6, ly, i == 0 ? t.hudAccent : t.textSecondary, t.textShadow);
+			if (!l.value.isEmpty()) g.text(l.value, x + w - 5 - g.width(l.value), ly, l.color, t.textShadow);
+		}
+		return h;
+	}
+
+	private record Line(String label, String value, int color) {
+	}
+
+	private static List<Line> lines(long now, Theme t) {
 		ModConfig cfg = ModConfig.get();
 		TrackerData data = TrackerData.get();
-		List<String> out = new ArrayList<>();
-		out.add("§2Greenhouse" + (cfg.activeFlowTitle != null ? " §7· §f" + cfg.activeFlowTitle : ""));
-
+		List<Line> out = new ArrayList<>();
+		out.add(new Line(t.label("Greenhouse") + (cfg.activeFlowTitle != null ? " · " + cfg.activeFlowTitle : ""), "", 0));
 		long stage = HarvestTracker.nextStageAt(now);
-		out.add("§7Next stage: " + (stage < 0 ? "§8open Plant Diagnostics" : "§e" + Fmt.duration(stage - now)));
-
+		out.add(new Line("Next stage", stage < 0 ? "open Diagnostics" : Fmt.duration(stage - now), stage < 0 ? t.textFaint : t.warn));
 		if (HarvestTracker.sessionOpen()) {
 			TrackerData.Session s = HarvestTracker.openSession();
-			out.add("§aHarvesting… §6" + Fmt.coins(s.value()) + " §7(" + s.cells + " plants)");
+			out.add(new Line("Harvesting… " + s.cells + " plants", Fmt.coins(s.value()), t.coins));
 		} else {
 			long harvest = HarvestTracker.nextHarvestAt();
-			String when;
-			if (harvest < 0) when = "§8after your first harvest";
-			else if (harvest <= now) when = "§a§lREADY";
-			else when = "§e" + Fmt.duration(harvest - now);
-			out.add("§7Next harvest: " + when + " §8(every " + cfg.every + ")");
+			String when = harvest < 0 ? "after 1st harvest" : harvest <= now ? "READY" : Fmt.duration(harvest - now);
+			out.add(new Line("Next harvest (every " + cfg.every + ")", when, harvest > 0 && harvest <= now ? t.good : t.warn));
 		}
-
 		long dayStart = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
-		double today = data.valueSince(dayStart);
-		double avg = data.perDay(7, now);
-		out.add("§7Today: §6" + Fmt.coins(today) + " §7· 7d: §6" + Fmt.coins(avg) + "§7/d");
-		if (cfg.activeFlowExpected > 0) out.add("§7Expected: §6" + Fmt.coins(cfg.activeFlowExpected) + "§7/d §8(SkyShards)");
+		out.add(new Line("Today", Fmt.coins(data.valueSince(dayStart)), t.coins));
+		out.add(new Line("Per day (7d)", Fmt.coins(data.perDay(7, now)), t.coins));
+		if (cfg.activeFlowExpected > 0) out.add(new Line("SkyShards expects", Fmt.coins(cfg.activeFlowExpected) + "/d", t.textSecondary));
 		return out;
 	}
 }
