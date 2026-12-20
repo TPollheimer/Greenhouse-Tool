@@ -1,0 +1,551 @@
+{
+ "palette": [
+  "wheat",
+  "potato",
+  "carrot",
+  "pumpkin",
+  "melon",
+  "cocoa_beans",
+  "sugar_cane",
+  "cactus",
+  "nether_wart",
+  "red_mushroom",
+  "brown_mushroom",
+  "moonflower",
+  "sunflower",
+  "wild_rose",
+  "fire",
+  "dead_plant",
+  "fermento",
+  "ashwreath",
+  "choconut",
+  "dustgrain",
+  "gloomgourd",
+  "lonelily",
+  "scourroot",
+  "shadevine",
+  "veilshroom",
+  "witherbloom",
+  "chocoberry",
+  "cindershade",
+  "coalroot",
+  "creambloom",
+  "duskbloom",
+  "thornshade",
+  "blastberry",
+  "cheesebite",
+  "chloronite",
+  "do_not_eat_shroom",
+  "fleshtrap",
+  "magic_jellybean",
+  "noctilume",
+  "snoozling",
+  "soggybud",
+  "chorus_fruit",
+  "plantboy_advance",
+  "puffercloud",
+  "shellfruit",
+  "startlevine",
+  "stoplight_petal",
+  "thunderling",
+  "turtlellini",
+  "zombud",
+  "all_in_aloe",
+  "devourer",
+  "glasscorn",
+  "godseed",
+  "jerryflower",
+  "phantomleaf",
+  "timestalk"
+ ],
+ "items": {
+  "wheat": {
+   "name": "Wheat",
+   "kind": "crop",
+   "size": 1,
+   "npc": 2.5
+  },
+  "potato": {
+   "name": "Potato",
+   "kind": "crop",
+   "size": 1,
+   "npc": 1.5
+  },
+  "carrot": {
+   "name": "Carrot",
+   "kind": "crop",
+   "size": 1,
+   "npc": 1.5
+  },
+  "pumpkin": {
+   "name": "Pumpkin",
+   "kind": "crop",
+   "size": 1,
+   "npc": 3
+  },
+  "melon": {
+   "name": "Melon",
+   "kind": "crop",
+   "size": 1,
+   "npc": 0.5
+  },
+  "cocoa_beans": {
+   "name": "Cocoa Beans",
+   "kind": "crop",
+   "size": 1,
+   "npc": 1
+  },
+  "sugar_cane": {
+   "name": "Sugar Cane",
+   "kind": "crop",
+   "size": 1,
+   "npc": 1.5
+  },
+  "cactus": {
+   "name": "Cactus",
+   "kind": "crop",
+   "size": 1,
+   "npc": 1.5
+  },
+  "nether_wart": {
+   "name": "Nether Wart",
+   "kind": "crop",
+   "size": 1,
+   "npc": 1.5
+  },
+  "red_mushroom": {
+   "name": "Red Mushroom",
+   "kind": "crop",
+   "size": 1,
+   "npc": 3.5
+  },
+  "brown_mushroom": {
+   "name": "Brown Mushroom",
+   "kind": "crop",
+   "size": 1,
+   "npc": 3.5
+  },
+  "moonflower": {
+   "name": "Moonflower",
+   "kind": "crop",
+   "size": 1,
+   "npc": 2
+  },
+  "sunflower": {
+   "name": "Sunflower",
+   "kind": "crop",
+   "size": 1,
+   "npc": 2
+  },
+  "wild_rose": {
+   "name": "Wild Rose",
+   "kind": "crop",
+   "size": 1,
+   "npc": 2
+  },
+  "fire": {
+   "name": "Fire",
+   "kind": "crop",
+   "size": 1,
+   "npc": 0
+  },
+  "dead_plant": {
+   "name": "Dead Plant",
+   "kind": "crop",
+   "size": 1,
+   "npc": 500
+  },
+  "fermento": {
+   "name": "Fermento",
+   "kind": "crop",
+   "size": 1,
+   "npc": 250000
+  },
+  "ashwreath": {
+   "name": "Ashwreath",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "common",
+   "npc": 0,
+   "stages": 0
+  },
+  "choconut": {
+   "name": "Choconut",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "common",
+   "npc": 0,
+   "stages": 0
+  },
+  "dustgrain": {
+   "name": "Dustgrain",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "common",
+   "npc": 0,
+   "stages": 0
+  },
+  "gloomgourd": {
+   "name": "Gloomgourd",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "common",
+   "npc": 0,
+   "stages": 0
+  },
+  "lonelily": {
+   "name": "Lonelily",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "common",
+   "npc": 0,
+   "stages": 0
+  },
+  "scourroot": {
+   "name": "Scourroot",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "common",
+   "npc": 0,
+   "stages": 0
+  },
+  "shadevine": {
+   "name": "Shadevine",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "common",
+   "npc": 0,
+   "stages": 0
+  },
+  "veilshroom": {
+   "name": "Veilshroom",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "common",
+   "npc": 0,
+   "stages": 0
+  },
+  "witherbloom": {
+   "name": "Witherbloom",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "common",
+   "npc": 0,
+   "stages": 0
+  },
+  "chocoberry": {
+   "name": "Chocoberry",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "uncommon",
+   "npc": 0,
+   "stages": 6
+  },
+  "cindershade": {
+   "name": "Cindershade",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "uncommon",
+   "npc": 0,
+   "stages": 8
+  },
+  "coalroot": {
+   "name": "Coalroot",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "uncommon",
+   "npc": 0,
+   "stages": 8
+  },
+  "creambloom": {
+   "name": "Creambloom",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "uncommon",
+   "npc": 0,
+   "stages": 6
+  },
+  "duskbloom": {
+   "name": "Duskbloom",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "uncommon",
+   "npc": 0,
+   "stages": 8
+  },
+  "thornshade": {
+   "name": "Thornshade",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "uncommon",
+   "npc": 0,
+   "stages": 8
+  },
+  "blastberry": {
+   "name": "Blastberry",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "rare",
+   "npc": 0,
+   "stages": 6
+  },
+  "cheesebite": {
+   "name": "Cheesebite",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "rare",
+   "npc": 0,
+   "stages": 10
+  },
+  "chloronite": {
+   "name": "Chloronite",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "rare",
+   "npc": 0,
+   "stages": 10
+  },
+  "do_not_eat_shroom": {
+   "name": "Do-not-eat-shroom",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "rare",
+   "npc": 0,
+   "stages": 8
+  },
+  "fleshtrap": {
+   "name": "Fleshtrap",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "rare",
+   "npc": 0,
+   "stages": 14
+  },
+  "magic_jellybean": {
+   "name": "Magic Jellybean",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "rare",
+   "npc": 0,
+   "stages": 120
+  },
+  "noctilume": {
+   "name": "Noctilume",
+   "kind": "mutation",
+   "size": 2,
+   "rarity": "rare",
+   "npc": 0,
+   "stages": 4
+  },
+  "snoozling": {
+   "name": "Snoozling",
+   "kind": "mutation",
+   "size": 3,
+   "rarity": "rare",
+   "npc": 0,
+   "stages": 20
+  },
+  "soggybud": {
+   "name": "Soggybud",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "rare",
+   "npc": 0,
+   "stages": 10
+  },
+  "chorus_fruit": {
+   "name": "Chorus Fruit",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "epic",
+   "npc": 0,
+   "stages": 12
+  },
+  "plantboy_advance": {
+   "name": "PlantBoy Advance",
+   "kind": "mutation",
+   "size": 2,
+   "rarity": "epic",
+   "npc": 0,
+   "stages": 12
+  },
+  "puffercloud": {
+   "name": "Puffercloud",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "epic",
+   "npc": 0,
+   "stages": 14
+  },
+  "shellfruit": {
+   "name": "Shellfruit",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "epic",
+   "npc": 0,
+   "stages": 0
+  },
+  "startlevine": {
+   "name": "Startlevine",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "epic",
+   "npc": 0,
+   "stages": 12
+  },
+  "stoplight_petal": {
+   "name": "Stoplight Petal",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "epic",
+   "npc": 0,
+   "stages": 12
+  },
+  "thunderling": {
+   "name": "Thunderling",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "epic",
+   "npc": 0,
+   "stages": 16
+  },
+  "turtlellini": {
+   "name": "Turtlellini",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "rare",
+   "npc": 0,
+   "stages": 0
+  },
+  "zombud": {
+   "name": "Zombud",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "epic",
+   "npc": 0,
+   "stages": 16
+  },
+  "all_in_aloe": {
+   "name": "All-in Aloe",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "legendary",
+   "npc": 0,
+   "stages": 27
+  },
+  "devourer": {
+   "name": "Devourer",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "legendary",
+   "npc": 0,
+   "stages": 16
+  },
+  "glasscorn": {
+   "name": "Glasscorn",
+   "kind": "mutation",
+   "size": 2,
+   "rarity": "legendary",
+   "npc": 0,
+   "stages": 8
+  },
+  "godseed": {
+   "name": "Godseed",
+   "kind": "mutation",
+   "size": 3,
+   "rarity": "legendary",
+   "npc": 0,
+   "stages": 40
+  },
+  "jerryflower": {
+   "name": "Jerryflower",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "legendary",
+   "npc": 0,
+   "stages": 10
+  },
+  "phantomleaf": {
+   "name": "Phantomleaf",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "legendary",
+   "npc": 0,
+   "stages": 15
+  },
+  "timestalk": {
+   "name": "Timestalk",
+   "kind": "mutation",
+   "size": 1,
+   "rarity": "legendary",
+   "npc": 0,
+   "stages": 14
+  },
+  "seeds": {
+   "name": "Seeds",
+   "kind": "item",
+   "size": 1,
+   "npc": 1
+  },
+  "cropie": {
+   "name": "Cropie",
+   "kind": "item",
+   "size": 1,
+   "npc": 25000
+  },
+  "squash": {
+   "name": "Squash",
+   "kind": "item",
+   "size": 1,
+   "npc": 75000
+  },
+  "helianthus": {
+   "name": "Helianthus",
+   "kind": "item",
+   "size": 1,
+   "npc": 500000
+  },
+  "ethereal_vine": {
+   "name": "Ethereal Vine",
+   "kind": "item",
+   "size": 1,
+   "npc": 20000
+  },
+  "overclocker_3000": {
+   "name": "Overclocker 3000",
+   "kind": "item",
+   "size": 1,
+   "npc": 250000
+  },
+  "burrowing_spores": {
+   "name": "Burrowing Spores",
+   "kind": "item",
+   "size": 1,
+   "npc": 1
+  },
+  "overgrown_grass": {
+   "name": "Overgrown Grass",
+   "kind": "item",
+   "size": 1,
+   "npc": 1
+  },
+  "evergreen_chip": {
+   "name": "Evergreen Chip",
+   "kind": "item",
+   "size": 1,
+   "npc": 150000
+  },
+  "synthesis_chip": {
+   "name": "Synthesis Chip",
+   "kind": "item",
+   "size": 1,
+   "npc": 150000
+  },
+  "iridium": {
+   "name": "Iridium",
+   "kind": "item",
+   "size": 1,
+   "npc": 0
+  }
+ }
+}

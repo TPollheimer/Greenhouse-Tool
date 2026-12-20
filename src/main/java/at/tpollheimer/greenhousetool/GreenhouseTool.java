@@ -1,0 +1,180 @@
+package at.tpollheimer.greenhousetool;
+
+import java.nio.file.Path;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.event.client.player.ClientPlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionResult;
+
+import at.tpollheimer.greenhousetool.config.ModConfig;
+import at.tpollheimer.greenhousetool.data.GameData;
+import at.tpollheimer.greenhousetool.tracker.HarvestTracker;
+import at.tpollheimer.greenhousetool.tracker.TrackerData;
+import at.tpollheimer.greenhousetool.tracker.TrackerHud;
+import at.tpollheimer.greenhousetool.ui.GreenhouseScreen;
+import at.tpollheimer.greenhousetool.util.Fmt;
+
+public class GreenhouseTool implements ClientModInitializer {
+	public static final String MOD_ID = "greenhouse-tool";
+	public static final Logger LOGGER = LoggerFactory.getLogger("Greenhouse Tool");
+
+	private static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("greenhouse_tool", "main"));
+	private static KeyMapping openKey;
+	private static Screen pendingScreen;
+	private static Boolean skyblockerLoaded;
+
+	@Override
+	public void onInitializeClient() {
+		ModConfig.load();
+		GameData.load();
+		TrackerData.load();
+
+		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.greenhouse_tool.open", InputConstants.KEY_J, KEY_CATEGORY));
+
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (pendingScreen != null) {
+				client.gui.setScreen(pendingScreen);
+				pendingScreen = null;
+			}
+			while (openKey.consumeClick()) {
+				if (client.gui.screen() == null) client.gui.setScreen(new GreenhouseScreen(GreenhouseScreen.Tab.FLOWS));
+			}
+			HarvestTracker.tick();
+		});
+
+		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
+			if (level.isClientSide()) HarvestTracker.onBlockAction(pos);
+			return InteractionResult.PASS;
+		});
+		AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+			if (level.isClientSide()) HarvestTracker.onEntityAction(entity);
+			return InteractionResult.PASS;
+		});
+		ClientPlayerBlockBreakEvents.AFTER.register((level, player, pos, state) -> HarvestTracker.onBlockAction(pos));
+		// MODIFY_GAME runs for every message, even ones another mod hides afterwards
+		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> {
+			if (!overlay) {
+				try {
+					HarvestTracker.onChat(message);
+				} catch (Exception e) {
+					LOGGER.warn("Couldn't read a chat message", e);
+				}
+			}
+			return message;
+		});
+
+		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath("greenhouse_tool", "tracker"), TrackerHud::render);
+
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+			dispatcher.register(commands("ght"));
+			dispatcher.register(commands("greenhousetool"));
+		});
+
+		LOGGER.info("Greenhouse Tool loaded (Skyblocker {})", isSkyblockerLoaded() ? "found" : "missing");
+	}
+
+	private static LiteralArgumentBuilder<FabricClientCommandSource> commands(String name) {
+		return ClientCommands.literal(name)
+				.executes(ctx -> open(GreenhouseScreen.Tab.FLOWS))
+				.then(ClientCommands.literal("tracker").executes(ctx -> open(GreenhouseScreen.Tab.TRACKER)))
+				.then(ClientCommands.literal("every")
+						.then(ClientCommands.argument("cycles", IntegerArgumentType.integer(1, 12)).executes(ctx -> {
+							int every = IntegerArgumentType.getInteger(ctx, "cycles");
+							int best = ModConfig.EVERY_VALUES[0];
+							for (int v : ModConfig.EVERY_VALUES) if (Math.abs(v - every) < Math.abs(best - every)) best = v;
+							ModConfig.get().every = best;
+							ModConfig.save();
+							feedback(ctx.getSource(), "Harvesting every " + best + " growth cycle" + (best == 1 ? "" : "s") + ".");
+							return Command.SINGLE_SUCCESS;
+						})))
+				.then(ClientCommands.literal("cycle")
+						.then(ClientCommands.argument("time", StringArgumentType.greedyString()).executes(ctx -> {
+							long ms = Fmt.parseDuration(StringArgumentType.getString(ctx, "time"));
+							if (ms < 600_000 || ms > 36_000_000) {
+								feedback(ctx.getSource(), "§cUse a time like 1h 44m 20s (the Next Stage timer right after a stage ticks), or minutes like 104.3.");
+								return 0;
+							}
+							ModConfig.get().cycleMinutes = ms / 60_000.0;
+							ModConfig.save();
+							feedback(ctx.getSource(), "Growth cycle set to " + Fmt.duration(ms) + ".");
+							return Command.SINGLE_SUCCESS;
+						})))
+				.then(ClientCommands.literal("hud")
+						.executes(ctx -> {
+							ModConfig.get().hudEnabled = !ModConfig.get().hudEnabled;
+							ModConfig.save();
+							feedback(ctx.getSource(), "HUD " + (ModConfig.get().hudEnabled ? "on" : "off") + ".");
+							return Command.SINGLE_SUCCESS;
+						})
+						.then(ClientCommands.argument("x", IntegerArgumentType.integer(0, 4000))
+								.then(ClientCommands.argument("y", IntegerArgumentType.integer(0, 4000)).executes(ctx -> {
+									ModConfig.get().hudX = IntegerArgumentType.getInteger(ctx, "x");
+									ModConfig.get().hudY = IntegerArgumentType.getInteger(ctx, "y");
+									ModConfig.save();
+									feedback(ctx.getSource(), "HUD moved.");
+									return Command.SINGLE_SUCCESS;
+								}))))
+				.then(ClientCommands.literal("reset")
+						.executes(ctx -> {
+							feedback(ctx.getSource(), "§eThis deletes your whole harvest history. Run §f/" + name + " reset confirm§e to do it.");
+							return Command.SINGLE_SUCCESS;
+						})
+						.then(ClientCommands.literal("confirm").executes(ctx -> {
+							TrackerData.reset();
+							feedback(ctx.getSource(), "Harvest history deleted.");
+							return Command.SINGLE_SUCCESS;
+						})));
+	}
+
+	private static int open(GreenhouseScreen.Tab tab) {
+		// a command closes the chat screen right after it runs, so open on the next tick
+		pendingScreen = new GreenhouseScreen(tab);
+		return Command.SINGLE_SUCCESS;
+	}
+
+	private static void feedback(FabricClientCommandSource source, String text) {
+		source.sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN).append(Component.literal(text).withStyle(ChatFormatting.GRAY)));
+	}
+
+	public static Path configDir() {
+		return FabricLoader.getInstance().getConfigDir().resolve(MOD_ID);
+	}
+
+	public static boolean isSkyblockerLoaded() {
+		if (skyblockerLoaded == null) skyblockerLoaded = FabricLoader.getInstance().isModLoaded("skyblocker");
+		return skyblockerLoaded;
+	}
+
+	public static String version() {
+		return FabricLoader.getInstance().getModContainer(MOD_ID).map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("dev");
+	}
+
+	static Minecraft client() {
+		return Minecraft.getInstance();
+	}
+}

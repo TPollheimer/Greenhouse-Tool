@@ -1,0 +1,154 @@
+package at.tpollheimer.greenhousetool.integration;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import at.tpollheimer.greenhousetool.GreenhouseTool;
+import at.tpollheimer.greenhousetool.data.GameData;
+
+/**
+ * Everything that touches Skyblocker lives here, so a Skyblocker update can only break one file.
+ * <ul>
+ *   <li>Plot preview: Skyblocker's {@code /skyblocker garden greenhouse paste} reads a SkyShards Designer link from the
+ *   clipboard and draws the layout as ghost crops on the greenhouse you stand in.</li>
+ *   <li>Crop icons: Skyblocker's greenhouse crop table has the player-head textures of every mutation.</li>
+ *   <li>Location: Skyblocker knows when you're in the Garden.</li>
+ * </ul>
+ */
+public final class SkyblockerBridge {
+	private static final Minecraft CLIENT = Minecraft.getInstance();
+	/** SkyShards palette order of mutations = Skyblocker's GreenhouseCrops ids 1..40. */
+	private static final String[] MUTATION_ORDER = {
+			"ashwreath", "choconut", "dustgrain", "gloomgourd", "lonelily", "scourroot", "shadevine", "veilshroom",
+			"witherbloom", "chocoberry", "cindershade", "coalroot", "creambloom", "duskbloom", "thornshade", "blastberry",
+			"cheesebite", "chloronite", "do_not_eat_shroom", "fleshtrap", "magic_jellybean", "noctilume", "snoozling", "soggybud",
+			"chorus_fruit", "plantboy_advance", "puffercloud", "shellfruit", "startlevine", "stoplight_petal", "thunderling",
+			"turtlellini", "zombud", "all_in_aloe", "devourer", "glasscorn", "godseed", "jerryflower", "phantomleaf", "timestalk"
+	};
+	private static final Map<String, Integer> SKYBLOCKER_CROP_IDS = new HashMap<>();
+	private static final Map<String, ItemStack> ICONS = new HashMap<>();
+	private static boolean iconsBroken = false;
+
+	static {
+		for (int i = 0; i < MUTATION_ORDER.length; i++) SKYBLOCKER_CROP_IDS.put(MUTATION_ORDER[i], i + 1);
+		SKYBLOCKER_CROP_IDS.put("cocoa_beans", 41);
+		SKYBLOCKER_CROP_IDS.put("wild_rose", 42);
+		SKYBLOCKER_CROP_IDS.put("moonflower", 43);
+		SKYBLOCKER_CROP_IDS.put("sunflower", 44);
+		SKYBLOCKER_CROP_IDS.put("cactus", 45);
+		SKYBLOCKER_CROP_IDS.put("melon", 46);
+		SKYBLOCKER_CROP_IDS.put("pumpkin", 47);
+		SKYBLOCKER_CROP_IDS.put("brown_mushroom", 48);
+		SKYBLOCKER_CROP_IDS.put("red_mushroom", 49);
+		SKYBLOCKER_CROP_IDS.put("fermento", 58);
+	}
+
+	private SkyblockerBridge() {
+	}
+
+	// ---- Plot preview ------------------------------------------------------------------------------------------
+
+	/** Copies the Designer link and asks Skyblocker to preview it on the greenhouse you're standing in. */
+	public static void previewOnPlot(String designerLink) {
+		if (CLIENT.player == null || designerLink == null) return;
+		CLIENT.keyboardHandler.setClipboard(designerLink);
+		runCommand("skyblocker garden greenhouse paste");
+	}
+
+	public static void rotate(boolean left) {
+		runCommand("skyblocker garden greenhouse rotate " + (left ? "left" : "right"));
+	}
+
+	public static void mirror() {
+		runCommand("skyblocker garden greenhouse mirror");
+	}
+
+	public static void clearPreview() {
+		runCommand("skyblocker garden greenhouse endPaste");
+	}
+
+	/** Fabric runs client commands sent this way locally, so nothing is sent to Hypixel. */
+	private static void runCommand(String command) {
+		if (CLIENT.player == null) return;
+		if (!GreenhouseTool.isSkyblockerLoaded()) {
+			CLIENT.player.sendSystemMessage(Component.literal("[Greenhouse Tool] Skyblocker isn't installed, so the plot preview isn't available.").withStyle(ChatFormatting.RED));
+			return;
+		}
+		CLIENT.player.connection.sendCommand(command);
+	}
+
+	// ---- Location -----------------------------------------------------------------------------------------------
+
+	public static boolean isInGarden() {
+		if (!GreenhouseTool.isSkyblockerLoaded()) return true;
+		try {
+			return de.hysky.skyblocker.utils.Utils.isInGarden();
+		} catch (Throwable t) {
+			return true;
+		}
+	}
+
+	// ---- Icons --------------------------------------------------------------------------------------------------
+
+	public static ItemStack icon(String itemId) {
+		if (itemId == null) return new ItemStack(Items.BARRIER);
+		return ICONS.computeIfAbsent(itemId, SkyblockerBridge::createIcon);
+	}
+
+	private static ItemStack createIcon(String itemId) {
+		Integer cropId = SKYBLOCKER_CROP_IDS.get(itemId);
+		if (cropId != null && !iconsBroken && GreenhouseTool.isSkyblockerLoaded()) {
+			try {
+				var crop = de.hysky.skyblocker.skyblock.garden.GreenhouseCrops.CROP_BY_INT.get(cropId);
+				if (crop != null && crop.isHead()) {
+					ItemStack stack = crop.displayStack().getStackOrEmpty();
+					if (!stack.isEmpty()) return stack.copy();
+				}
+			} catch (Throwable t) {
+				iconsBroken = true;
+				GreenhouseTool.LOGGER.warn("Skyblocker crop icons unavailable, using vanilla items", t);
+			}
+		}
+		return new ItemStack(vanillaIcon(itemId));
+	}
+
+	private static Item vanillaIcon(String itemId) {
+		return switch (itemId) {
+			case "wheat" -> Items.WHEAT;
+			case "seeds" -> Items.WHEAT_SEEDS;
+			case "potato" -> Items.POTATO;
+			case "carrot" -> Items.CARROT;
+			case "pumpkin" -> Items.PUMPKIN;
+			case "melon" -> Items.MELON_SLICE;
+			case "cocoa_beans" -> Items.COCOA_BEANS;
+			case "sugar_cane" -> Items.SUGAR_CANE;
+			case "cactus" -> Items.CACTUS;
+			case "nether_wart" -> Items.NETHER_WART;
+			case "red_mushroom" -> Items.RED_MUSHROOM;
+			case "brown_mushroom" -> Items.BROWN_MUSHROOM;
+			case "moonflower" -> Items.BLUE_ORCHID;
+			case "sunflower" -> Items.SUNFLOWER;
+			case "wild_rose" -> Items.ROSE_BUSH;
+			case "fire" -> Items.FIRE_CHARGE;
+			case "dead_plant" -> Items.DEAD_BUSH;
+			case "fermento" -> Items.FERMENTED_SPIDER_EYE;
+			case "ethereal_vine" -> Items.VINE;
+			case "helianthus" -> Items.SUNFLOWER;
+			default -> switch (GameData.rarity(itemId)) {
+				case COMMON -> Items.LIME_DYE;
+				case UNCOMMON -> Items.GREEN_DYE;
+				case RARE -> Items.LIGHT_BLUE_DYE;
+				case EPIC -> Items.PURPLE_DYE;
+				case LEGENDARY -> Items.ORANGE_DYE;
+				default -> Items.PAPER;
+			};
+		};
+	}
+}

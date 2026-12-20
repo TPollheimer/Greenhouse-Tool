@@ -1,0 +1,87 @@
+package at.tpollheimer.greenhousetool.config;
+
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+import at.tpollheimer.greenhousetool.GreenhouseTool;
+
+/** Settings saved in config/greenhouse-tool/config.json. */
+public final class ModConfig {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static ModConfig instance = new ModConfig();
+
+	// Rankings view
+	public String board = "ironman";
+	public boolean kit = false;
+	public int every = 1;
+	public int plotsFilter = 0;
+	public String sort = "coins";
+
+	// Tracker
+	/** The flow you're running (shown on the HUD and compared against). */
+	public String activeFlowId = null;
+	public String activeFlowTitle = null;
+	/** Expected coins/day of the active flow at {@link #every}, saved when you pick it. */
+	public double activeFlowExpected = 0;
+	/** One greenhouse growth cycle. Max stats ~1h 44m 20s; set yours with /ght cycle. */
+	public double cycleMinutes = 104.33;
+	public boolean alertWhenReady = true;
+
+	// HUD
+	public boolean hudEnabled = true;
+	public boolean hudOnlyInGarden = true;
+	public int hudX = 4;
+	public int hudY = 40;
+
+	public static ModConfig get() {
+		return instance;
+	}
+
+	private static Path file() {
+		return GreenhouseTool.configDir().resolve("config.json");
+	}
+
+	public static void load() {
+		Path file = file();
+		if (Files.exists(file)) {
+			try (Reader reader = Files.newBufferedReader(file)) {
+				ModConfig loaded = GSON.fromJson(reader, ModConfig.class);
+				if (loaded != null) instance = loaded;
+			} catch (Exception e) {
+				GreenhouseTool.LOGGER.warn("Could not read {}, using defaults", file, e);
+			}
+		}
+		instance.clamp();
+		save();
+	}
+
+	public static void save() {
+		try {
+			Files.createDirectories(file().getParent());
+			Files.writeString(file(), GSON.toJson(instance));
+		} catch (Exception e) {
+			GreenhouseTool.LOGGER.warn("Could not save config", e);
+		}
+	}
+
+	private void clamp() {
+		if (!"normal".equals(board)) board = "ironman";
+		boolean validEvery = false;
+		for (int e : EVERY_VALUES) validEvery |= e == every;
+		if (!validEvery) every = 1;
+		if (plotsFilter < 0 || plotsFilter > 3) plotsFilter = 0;
+		if (sort == null) sort = "coins";
+		if (cycleMinutes < 10 || cycleMinutes > 600) cycleMinutes = 104.33;
+	}
+
+	/** Login frequencies the SkyShards leaderboard is verified at. */
+	public static final int[] EVERY_VALUES = {1, 2, 3, 4, 6, 8, 12};
+
+	public long cycleMillis() {
+		return Math.round(cycleMinutes * 60_000);
+	}
+}

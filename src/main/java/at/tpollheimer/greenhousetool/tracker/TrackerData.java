@@ -1,0 +1,119 @@
+package at.tpollheimer.greenhousetool.tracker;
+
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+import at.tpollheimer.greenhousetool.GreenhouseTool;
+import at.tpollheimer.greenhousetool.data.GameData;
+
+/** Saved harvest history (config/greenhouse-tool/tracker.json). */
+public final class TrackerData {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static TrackerData instance = new TrackerData();
+
+	/** One visit where you harvested in the greenhouse. */
+	public static final class Session {
+		public long start;
+		public long end;
+		/** Greenhouse cells you broke (distinct). */
+		public int cells;
+		/** Items gained, by SkyShards item id. */
+		public Map<String, Double> items = new LinkedHashMap<>();
+		public String flowId;
+
+		public double value() {
+			return GameData.npcValue(items);
+		}
+	}
+
+	public List<Session> sessions = new ArrayList<>();
+	/** Epoch ms of a known growth-stage tick (read from the Plant Diagnostics menu). 0 = unknown. */
+	public long stageAnchor = 0;
+	public long trackingSince = 0;
+
+	public static TrackerData get() {
+		return instance;
+	}
+
+	private static Path file() {
+		return GreenhouseTool.configDir().resolve("tracker.json");
+	}
+
+	public static void load() {
+		Path file = file();
+		if (Files.exists(file)) {
+			try (Reader reader = Files.newBufferedReader(file)) {
+				TrackerData loaded = GSON.fromJson(reader, TrackerData.class);
+				if (loaded != null) instance = loaded;
+			} catch (Exception e) {
+				GreenhouseTool.LOGGER.warn("Could not read {}", file, e);
+			}
+		}
+		if (instance.sessions == null) instance.sessions = new ArrayList<>();
+	}
+
+	public static void save() {
+		try {
+			Files.createDirectories(file().getParent());
+			Files.writeString(file(), GSON.toJson(instance));
+		} catch (Exception e) {
+			GreenhouseTool.LOGGER.warn("Could not save tracker data", e);
+		}
+	}
+
+	public static void reset() {
+		long anchor = instance.stageAnchor;
+		instance = new TrackerData();
+		instance.stageAnchor = anchor;
+		save();
+	}
+
+	// ---- Stats -------------------------------------------------------------------------------------------------
+
+	public Session last() {
+		return sessions.isEmpty() ? null : sessions.getLast();
+	}
+
+	public double valueSince(long since) {
+		double v = 0;
+		for (Session s : sessions) if (s.end >= since) v += s.value();
+		return v;
+	}
+
+	public int countSince(long since) {
+		int n = 0;
+		for (Session s : sessions) if (s.end >= since) n++;
+		return n;
+	}
+
+	public double totalValue() {
+		return valueSince(0);
+	}
+
+	/**
+	 * Average coins per day over the last {@code days} days, or over the time since tracking began when that is
+	 * shorter (at least one day, so a single early harvest doesn't extrapolate wildly).
+	 */
+	public double perDay(int days, long now) {
+		if (sessions.isEmpty()) return 0;
+		long window = days * 86_400_000L;
+		long first = trackingSince > 0 ? trackingSince : sessions.getFirst().start;
+		long span = Math.min(window, now - first);
+		span = Math.max(span, 86_400_000L);
+		return valueSince(now - span) / (span / 86_400_000.0);
+	}
+
+	public Map<String, Double> itemsSince(long since) {
+		Map<String, Double> out = new LinkedHashMap<>();
+		for (Session s : sessions) if (s.end >= since) s.items.forEach((k, v) -> out.merge(k, v, Double::sum));
+		return out;
+	}
+}

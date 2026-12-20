@@ -1,0 +1,54 @@
+# Greenhouse Tool
+
+A Fabric mod for **Minecraft 26.2** that brings the [SkyShards Greenhouse](https://greenhouse.skyshards.com/) flow rankings into Hypixel SkyBlock, previews layouts on your plot through Skyblocker, and tracks what your greenhouse actually earns.
+
+## Requirements
+
+- Minecraft 26.2, Fabric Loader 0.19.3+, Fabric API
+- [Skyblocker](https://modrinth.com/mod/skyblocker-liap) 6.11.0+ for 26.2 (plot preview, crop icons, Garden detection)
+- Java 25
+
+## Using it
+
+Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`.
+
+**Flows tab** – the community flows from greenhouse.skyshards.com, ranked like on the site:
+
+- Filters: Ironman / Normal, sort by Coins / Uptime / Effort / Likes, plot count, *I have the starting items*, search, and **Every N** (how many growth cycles between your logins; coins/day are SkyShards' simulation at that frequency).
+- Click a flow to see its guide: coins/day at every login frequency, what it grows and uses, starting items, the author's description, and every plot's steps with the conditions to move on, a 10×10 picture of the layout, and the author's script notes.
+- **Show on plot**: stand on your greenhouse and press it. The mod hands the step's layout to Skyblocker (`/skyblocker garden greenhouse paste`), which draws it as ghost crops. ⟲ ⟳ rotate, ⇋ mirrors, ✕ removes the preview.
+- **Track this flow** puts the flow on the HUD and compares your real profit with what SkyShards expects.
+
+**Tracker tab** (`/ght tracker`) – your logged harvests, profit today / last 24h / per day (7-day average) / all time, average per harvest, next growth stage, next harvest, and an item breakdown.
+
+### How tracking works
+
+- Breaking crops or mutations on a greenhouse plot starts a harvest. Items that land in your inventory and the `[Sacks]` chat summaries during the next 40 seconds are added to it.
+- Items are valued at **NPC prices** (the table SkyShards uses for the Ironman board; mutation items count as 0). Edit `config/greenhouse-tool/npc_prices.json` to change a price.
+- **Next growth stage**: open the Plant Diagnostics menu once. The mod reads its *Next Stage* timer and keeps counting from there.
+- **Next harvest** = *Every N* growth cycles after the cycle your last harvest fell in. You get a chat ping and a sound when it's time (toggle in the Tracker tab).
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `/ght` | Open the flow rankings |
+| `/ght tracker` | Open the tracker |
+| `/ght every <n>` | Set how many growth cycles you wait between harvests |
+| `/ght cycle <time>` | Set your growth cycle length, e.g. `/ght cycle 1h 44m 20s` (default ~1h 44m, max stats) |
+| `/ght hud` / `/ght hud <x> <y>` | Toggle or move the HUD |
+| `/ght reset confirm` | Delete your harvest history |
+
+## Building
+
+```sh
+./gradlew build
+```
+
+The jar ends up in `build/libs/`. GitHub Actions builds it on every push (download it from the run's *Artifacts*); pushing a tag like `v1.0.0` also publishes a release with the jar.
+
+## Credits
+
+- Layout rankings, guides, game data and NPC price table: [SkyShards Greenhouse](https://github.com/Campionnn/SkyShards-Greenhouse) by Campion, MIT License, Copyright (c) 2026 Campion. This mod only reads the public API the site itself uses.
+- Plot preview and crop textures: [Skyblocker](https://github.com/SkyblockerMod/Skyblocker).
+- Growth timer approach: inspired by SkyHanni's greenhouse growth cycle display.

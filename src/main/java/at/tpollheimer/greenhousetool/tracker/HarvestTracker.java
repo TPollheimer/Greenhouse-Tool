@@ -1,0 +1,284 @@
+package at.tpollheimer.greenhousetool.tracker;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.phys.AABB;
+
+import at.tpollheimer.greenhousetool.config.ModConfig;
+import at.tpollheimer.greenhousetool.data.GameData;
+import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
+import at.tpollheimer.greenhousetool.util.Fmt;
+
+/**
+ * Tracks greenhouse harvests:
+ * <ol>
+ *   <li>Breaking a crop or mutation inside a greenhouse (the 10x10 grid of a plot with the Carpenter on it) starts a
+ *   harvest session.</li>
+ *   <li>While the session is open, items that land in your inventory and the {@code [Sacks] +N Item} chat summaries are
+ *   added to it. Sack summaries come every 30 seconds, so a session closes 40 seconds after your last break.</li>
+ *   <li>Items are valued at NPC prices (the same table the SkyShards Ironman board uses).</li>
+ * </ol>
+ * The growth-stage timer is read from the Plant Diagnostics menu ("Crop Diagnostics", "Next Stage: 1h 40m 20s").
+ */
+public final class HarvestTracker {
+	private static final Minecraft CLIENT = Minecraft.getInstance();
+	private static final long SESSION_TIMEOUT_MS = 40_000;
+	private static final Pattern SACK_CHANGE = Pattern.compile("([+-])([\\d,]+) (.+?) \\((.+?)\\)");
+	private static final Pattern NEXT_STAGE = Pattern.compile("Next Stage: ((?:\\d+[dhms] ?)+)");
+
+	private static TrackerData.Session open;
+	private static long lastAction;
+	private static final Set<Long> cellsThisSession = new HashSet<>();
+	private static Map<String, Integer> inventorySnapshot;
+	private static final Map<Long, Long> greenhousePlotCache = new HashMap<>();
+	private static long alertedFor = 0;
+	private static int tickCounter;
+
+	private HarvestTracker() {
+	}
+
+	// ---- Greenhouse geometry (same maths as Skyblocker's greenhouse paste) -------------------------------------
+
+	/** North-west corner (x, z) of the plot that contains x/z. Plots are 96x96 on a 5x5 grid centred on 0,0. */
+	private static int plotOrigin(double coord) {
+		return ((int) ((coord + 240) / 96.0)) * 96 - 240;
+	}
+
+	/** True when the position is inside the 10x10 greenhouse grid of its plot, and that plot is a greenhouse. */
+	private static boolean inGreenhouseGrid(double x, double y, double z) {
+		if (y < 66 || y > 90) return false;
+		int ox = plotOrigin(x), oz = plotOrigin(z);
+		double gx = x - (ox + 43), gz = z - (oz + 43);
+		if (gx < -0.5 || gx >= 10.5 || gz < -0.5 || gz >= 10.5) return false;
+		return isGreenhousePlot(ox, oz);
+	}
+
+	/** A greenhouse plot has the Carpenter NPC on it. Cached for a minute per plot. */
+	private static boolean isGreenhousePlot(int ox, int oz) {
+		if (CLIENT.level == null) return false;
+		long key = ((long) ox << 32) ^ (oz & 0xffffffffL);
+		long now = System.currentTimeMillis();
+		Long checked = greenhousePlotCache.get(key);
+		if (checked != null && now - Math.abs(checked) < 60_000) return checked > 0;
+		AABB box = new AABB(ox, 60, oz, ox + 96, 100, oz + 96);
+		boolean found = false;
+		for (Entity e : CLIENT.level.getEntities((Entity) null, box)) {
+			Component name = e.getCustomName();
+			if (name != null && name.getString().contains("Carpenter")) {
+				found = true;
+				break;
+			}
+		}
+		greenhousePlotCache.put(key, found ? now : -now);
+		return found;
+	}
+
+	// ---- Events ------------------------------------------------------------------------------------------------
+
+	public static void onBlockAction(BlockPos pos) {
+		if (pos == null || !SkyblockerBridge.isInGarden()) return;
+		if (!inGreenhouseGrid(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5)) return;
+		markAction(pos.getX(), pos.getZ());
+	}
+
+	public static void onEntityAction(Entity entity) {
+		if (entity == null || !SkyblockerBridge.isInGarden()) return;
+		if (!inGreenhouseGrid(entity.getX(), entity.getY(), entity.getZ())) return;
+		markAction((int) Math.floor(entity.getX()), (int) Math.floor(entity.getZ()));
+	}
+
+	private static void markAction(int x, int z) {
+		long now = System.currentTimeMillis();
+		if (open == null) {
+			open = new TrackerData.Session();
+			open.start = now;
+			open.flowId = ModConfig.get().activeFlowId;
+			cellsThisSession.clear();
+			inventorySnapshot = inventoryCounts();
+			TrackerData data = TrackerData.get();
+			if (data.trackingSince == 0) data.trackingSince = now;
+		}
+		lastAction = now;
+		cellsThisSession.add(((long) x << 32) ^ (z & 0xffffffffL));
+		open.cells = cellsThisSession.size();
+	}
+
+	/** Reads "[Sacks] +1,234 items" hover text: "+64 Wheat (Agronomy Sack)" lines. */
+	public static void onChat(Component message) {
+		if (open == null) return;
+		String plain = ChatFormatting.stripFormatting(message.getString());
+		if (plain == null || !plain.startsWith("[Sacks]")) return;
+		StringBuilder hovers = new StringBuilder();
+		collectHoverText(message, hovers, 0);
+		Matcher m = SACK_CHANGE.matcher(ChatFormatting.stripFormatting(hovers.toString()));
+		while (m.find()) {
+			if (!"+".equals(m.group(1))) continue;
+			double count;
+			try {
+				count = Double.parseDouble(m.group(2).replace(",", ""));
+			} catch (NumberFormatException e) {
+				continue;
+			}
+			open.items.merge(GameData.idFromDisplayName(m.group(3)), count, Double::sum);
+		}
+	}
+
+	private static void collectHoverText(Component c, StringBuilder out, int depth) {
+		if (depth > 8) return;
+		HoverEvent hover = c.getStyle().getHoverEvent();
+		if (hover instanceof HoverEvent.ShowText(Component text)) out.append(text.getString()).append('\n');
+		for (Component sibling : c.getSiblings()) collectHoverText(sibling, out, depth + 1);
+	}
+
+	public static void tick() {
+		if (CLIENT.player == null) return;
+		long now = System.currentTimeMillis();
+		tickCounter++;
+
+		if (open != null) {
+			if (tickCounter % 5 == 0) collectInventoryGains();
+			if (now - lastAction > SESSION_TIMEOUT_MS) closeSession();
+		}
+		if (tickCounter % 10 == 0) readGrowthTimer();
+		if (tickCounter % 20 == 0) checkAlert(now);
+	}
+
+	private static void collectInventoryGains() {
+		Map<String, Integer> current = inventoryCounts();
+		if (inventorySnapshot != null && CLIENT.player != null && inGreenhouseGrid(CLIENT.player.getX(), CLIENT.player.getY(), CLIENT.player.getZ())) {
+			for (Map.Entry<String, Integer> e : current.entrySet()) {
+				int before = inventorySnapshot.getOrDefault(e.getKey(), 0);
+				if (e.getValue() > before) open.items.merge(e.getKey(), (double) (e.getValue() - before), Double::sum);
+			}
+		}
+		inventorySnapshot = current;
+	}
+
+	private static Map<String, Integer> inventoryCounts() {
+		Map<String, Integer> out = new HashMap<>();
+		if (CLIENT.player == null) return out;
+		var inv = CLIENT.player.getInventory();
+		for (int i = 0; i < 36 && i < inv.getContainerSize(); i++) {
+			ItemStack stack = inv.getItem(i);
+			if (stack.isEmpty()) continue;
+			String name = ChatFormatting.stripFormatting(stack.getHoverName().getString());
+			if (name == null) continue;
+			out.merge(GameData.idFromDisplayName(name), stack.getCount(), Integer::sum);
+		}
+		return out;
+	}
+
+	private static void closeSession() {
+		TrackerData.Session session = open;
+		open = null;
+		inventorySnapshot = null;
+		if (session == null || session.cells == 0) return;
+		session.end = System.currentTimeMillis();
+		session.items.entrySet().removeIf(e -> e.getValue() <= 0);
+		TrackerData.get().sessions.add(session);
+		TrackerData.save();
+		if (CLIENT.player != null) {
+			CLIENT.player.sendSystemMessage(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
+					.append(Component.literal("Harvest logged: ").withStyle(ChatFormatting.GRAY))
+					.append(Component.literal(Fmt.coins(session.value()) + " coins").withStyle(ChatFormatting.GOLD))
+					.append(Component.literal(" from " + session.cells + " plants.").withStyle(ChatFormatting.GRAY)));
+		}
+		alertedFor = 0;
+	}
+
+	public static boolean sessionOpen() {
+		return open != null;
+	}
+
+	public static TrackerData.Session openSession() {
+		return open;
+	}
+
+	// ---- Growth timer ------------------------------------------------------------------------------------------
+
+	private static void readGrowthTimer() {
+		if (!(CLIENT.gui.screen() instanceof AbstractContainerScreen<?> screen)) return;
+		if (!screen.getTitle().getString().contains("Crop Diagnostics")) return;
+		List<Slot> slots = screen.getMenu().slots;
+		for (Slot slot : slots) {
+			ItemStack stack = slot.getItem();
+			if (stack.isEmpty()) continue;
+			ItemLore lore = stack.get(DataComponents.LORE);
+			if (lore == null) continue;
+			for (Component line : lore.lines()) {
+				String text = ChatFormatting.stripFormatting(line.getString());
+				if (text == null) continue;
+				Matcher m = NEXT_STAGE.matcher(text);
+				if (!m.find()) continue;
+				long remaining = Fmt.parseDuration(m.group(1));
+				if (remaining < 0) continue;
+				long next = System.currentTimeMillis() + remaining;
+				TrackerData data = TrackerData.get();
+				long predicted = nextStageAt(System.currentTimeMillis());
+				if (predicted < 0 || Math.abs(predicted - next) > 3000) {
+					data.stageAnchor = next;
+					TrackerData.save();
+				}
+				return;
+			}
+		}
+	}
+
+	/** Next growth-stage tick, or -1 if you haven't opened the Plant Diagnostics menu yet. */
+	public static long nextStageAt(long now) {
+		long anchor = TrackerData.get().stageAnchor;
+		if (anchor <= 0) return -1;
+		long len = ModConfig.get().cycleMillis();
+		if (now <= anchor) return anchor - ((anchor - now) / len) * len;
+		return anchor + ((now - anchor) / len + 1) * len;
+	}
+
+	/**
+	 * When to come back: {@code every} growth stages after the stage your last harvest fell in (the login frequency the
+	 * flow is ranked at). -1 before the first logged harvest.
+	 */
+	public static long nextHarvestAt() {
+		TrackerData.Session last = TrackerData.get().last();
+		if (last == null) return -1;
+		long len = ModConfig.get().cycleMillis();
+		int every = ModConfig.get().every;
+		long base = last.start;
+		long anchor = TrackerData.get().stageAnchor;
+		if (anchor > 0) {
+			long tick = anchor + Math.floorDiv(base - anchor, len) * len;
+			return tick + every * len;
+		}
+		return base + every * len;
+	}
+
+	private static void checkAlert(long now) {
+		if (!ModConfig.get().alertWhenReady || open != null) return;
+		long at = nextHarvestAt();
+		if (at <= 0 || now < at || alertedFor == at) return;
+		alertedFor = at;
+		if (now - at > 3_600_000L) return; // don't nag about long-missed harvests on login
+		if (CLIENT.player == null) return;
+		CLIENT.player.sendSystemMessage(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
+				.append(Component.literal("Time to harvest your greenhouse!").withStyle(ChatFormatting.GREEN)));
+		CLIENT.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0f, 1.0f));
+	}
+}
