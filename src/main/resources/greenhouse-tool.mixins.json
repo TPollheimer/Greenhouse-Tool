@@ -5,7 +5,10 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "MinecraftAccessor",
-    "MinecraftMixin"
+    "MinecraftMixin",
+    "ServerPackMixin",
+    "PackSourceMixin",
+    "PackStatusMixin"
   ],
   "injectors": {
     "defaultRequire": 1

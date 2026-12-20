@@ -82,6 +82,14 @@ public final class SkyblockerBridge {
 			CLIENT.player.sendSystemMessage(Component.literal("[Greenhouse Tool] Skyblocker isn't installed, so the plot preview isn't available.").withStyle(ChatFormatting.RED));
 			return;
 		}
+		// Only ever run it as a client command: if Skyblocker's command isn't registered here, send nothing
+		// (otherwise Minecraft would pass the unknown command on to the server)
+		var dispatcher = net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.getActiveDispatcher();
+		String root = command.split(" ", 2)[0];
+		if (dispatcher == null || dispatcher.getRoot().getChild(root) == null) {
+			CLIENT.player.sendSystemMessage(Component.literal("[Greenhouse Tool] Skyblocker's /" + root + " command isn't available right now.").withStyle(ChatFormatting.RED));
+			return;
+		}
 		Platform.runCommand(command);
 	}
 

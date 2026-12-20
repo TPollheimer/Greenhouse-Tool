@@ -51,6 +51,11 @@ jobs:
             if grep -qE " ${f};$" minecraft-members.txt; then echo "ok   field $f"; else echo "MISSING field $f"; fail=1; fi
           done
           grep -E "createUserApiService|Minecraft\(net.minecraft.client.main.GameConfig\)" minecraft-members.txt || fail=1
+          # Keep server packs: the handlers, packet shapes and disconnect cleanup the mixins hook into
+          javap -p -cp "$JAR" net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl net.minecraft.client.resources.server.DownloadedPackSource net.minecraft.network.protocol.common.ServerboundResourcePackPacket net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket > pack-members.txt
+          for m in "void handleResourcePackPush(net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket)" "void handleResourcePackPop(net.minecraft.network.protocol.common.ClientboundResourcePackPopPacket)" "void cleanupAfterDisconnect()" "ServerboundResourcePackPacket(java.util.UUID, net.minecraft.network.protocol.common.ServerboundResourcePackPacket\$Action)" "net.minecraft.network.Connection connection;" "java.lang.String hash()"; do
+            if grep -qF "$m" pack-members.txt; then echo "ok   $m"; else echo "MISSING $m"; fail=1; fi
+          done
           exit $fail
 
       - name: Upload jar

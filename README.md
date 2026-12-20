@@ -72,6 +72,10 @@ Skyblocker's paste preview shows the crops but not what they're planted on. Whil
 
 The tracker values everything you harvest, enchanted and compacted items included, at NPC prices from Hypixel's item list, or at Bazaar prices. Switch with the button above the item list or in Settings (NPC, Bazaar instant-sell, Bazaar sell offer, best of both). Only crop items count from your inventory, and nothing is counted while a menu is open.
 
+### SkyBlock textures without reloading
+
+Hypixel loads its SkyBlock texture pack when you join SkyBlock and unloads it when you leave or get kicked, which means a resource reload every time. With *Keep SkyBlock textures loaded* (on by default, Settings → Server textures) the pack is loaded once per game start and stays: requests to unload it are ignored, and when Hypixel sends the same pack again the mod answers what Minecraft would after loading it (accepted, downloaded, loaded) without reloading. It only does that for a pack that really did load before.
+
 ### Gear check
 
 In the Garden a small box checks your farming setup: **Rose Dragon** pet, **Helianthus** armor (4/4), **Rooted** equipment (3 of necklace/belt/gloves) and **Zorro's Cape**. While you hold a hoe and look at a mutation, it also says whether that's the best hoe for it and whether the needed Turbo enchants are on it (e.g. Coalroot: Gauss Carrot Hoe with Turbo-Potato and Turbo-Warts). Green is right, red is wrong, grey is not known yet. When you enter the Garden, anything wrong is also listed in chat.
@@ -83,6 +87,14 @@ The pet and equipment come from Skyblocker, which only knows them after you've o
 After **Show on plot** (or for the flow you're tracking), a small panel on screen shows which layout is on the plot and has buttons to rotate, mirror, go to the previous/next layout of the flow, and show/hide it. While playing, the mouse belongs to the game: **open chat (T) and click the buttons**. Switching layouts keeps your rotation and mirroring.
 
 You can also bind keys for all of these under *Greenhouse Tool* in Controls (unbound by default).
+
+## Staying within Hypixel's rules
+
+Greenhouse Tool only reads and displays: it never clicks, harvests, moves, or opens menus for you. What it sends to Hypixel:
+
+- **Nothing extra while you play.** Rotating, switching or hiding the hologram runs Skyblocker's commands locally (client commands never reach the server); if Skyblocker's command isn't registered, the mod sends nothing.
+- **Resource pack replies:** with *Keep SkyBlock textures loaded*, the same three replies Minecraft itself sends once per pack.
+- Prices come from Hypixel's public API (item list once a day, Bazaar at most every 10 minutes, and only when you value harvests at Bazaar prices). Rankings and guides come from api.skyshards.com. Both are cached.
 
 ## Building and testing
 

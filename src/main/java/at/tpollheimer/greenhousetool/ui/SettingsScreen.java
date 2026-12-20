@@ -145,6 +145,10 @@ public class SettingsScreen extends BaseScreen {
 		})));
 		rows.add(new Row("Have starting items", "Include flows that need a starter kit", toggle(() -> cfg.kit, v -> cfg.kit = v)));
 
+		section("Server textures");
+		rows.add(new Row("Keep SkyBlock textures loaded", "Load Hypixel's pack once per game start, not on every join, leave or kick",
+				toggle(() -> cfg.keepServerPacks, v -> cfg.keepServerPacks = v)));
+
 		section("Accounts");
 		rows.add(new Row("Accounts button", "On the title screen and the server list", toggle(() -> cfg.accountsButtonOnTitle, v -> cfg.accountsButtonOnTitle = v)));
 		rows.add(new Row("Manage accounts", "Add, import from Prism, switch", new Action(() -> "Accounts…", () -> Platform.setScreen(new AccountsScreen(this)), false)));
