@@ -54,6 +54,14 @@ class DropAndZoomTest {
 	}
 
 	@Test
+	void petFromTabList() {
+		assertEquals("Rose Dragon", at.tpollheimer.greenhousetool.gear.PetTracker.fromTab(java.util.List.of("", " [Lvl 100] Rose Dragon", " MAX LEVEL")));
+		assertEquals("Golden Dragon", at.tpollheimer.greenhousetool.gear.PetTracker.fromTab(java.util.List.of("[Lvl 200] Golden Dragon ✦")));
+		assertEquals("-", at.tpollheimer.greenhousetool.gear.PetTracker.fromTab(java.util.List.of(" No pet selected")));
+		assertNull(at.tpollheimer.greenhousetool.gear.PetTracker.fromTab(java.util.List.of(" 1,234 XP")));
+	}
+
+	@Test
 	void dyeItems() {
 		assertTrue(DropText.isDye("DYE_WILD_STRAWBERRY", "Wild Strawberry Dye"));
 		assertTrue(DropText.isDye("", "Mango Dye"));

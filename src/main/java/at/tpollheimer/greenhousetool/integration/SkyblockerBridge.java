@@ -203,6 +203,20 @@ public final class SkyblockerBridge {
 		}
 	}
 
+	/** The lines of one tab-list section as Skyblocker reads them (e.g. "Pet"), or null if it isn't there. */
+	public static java.util.List<String> tabWidgetLines(String name) {
+		try {
+			var w = de.hysky.skyblocker.skyblock.tabhud.util.PlayerListManager.getListWidget(name);
+			if (w == null) return null;
+			java.util.List<String> out = new java.util.ArrayList<>();
+			out.add(w.detail().getString());
+			for (var line : w.lines()) out.add(line.getString());
+			return out;
+		} catch (Throwable t) {
+			return null;
+		}
+	}
+
 	/** A whole-number value from the item's SkyBlock data (e.g. ethermerge), or 0. */
 	public static int customInt(ItemStack stack, String key) {
 		try {

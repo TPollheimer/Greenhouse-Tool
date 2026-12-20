@@ -139,12 +139,16 @@ public final class GearCheck {
 	private static List<Line> checkGear(Player player) {
 		List<Line> out = new ArrayList<>();
 		// Pet
-		String pet = SkyblockerBridge.currentPetType();
+		String pet = PetTracker.current();
 		if (pet == null) {
-			out.add(new Line(rules.pet, "open /pets once", State.UNKNOWN));
+			out.add(new Line(rules.pet, "summon it once", State.UNKNOWN));
+		} else if (pet.equals(PetTracker.NONE)) {
+			out.add(new Line(rules.pet, "no pet out", State.BAD));
 		} else {
 			boolean ok = GearRules.norm(pet).equals(GearRules.norm(rules.pet));
-			out.add(new Line(rules.pet, ok ? "" : "using " + prettyType(pet), ok ? State.OK : State.BAD));
+			if (ok) out.add(new Line(rules.pet, "", State.OK));
+			else if (PetTracker.onlyGuessing()) out.add(new Line(rules.pet, "resummon your pet to check", State.UNKNOWN));
+			else out.add(new Line(rules.pet, "using " + prettyType(pet), State.BAD));
 		}
 		// Armor
 		int armor = 0;
@@ -238,7 +242,7 @@ public final class GearCheck {
 
 	private static String prettyType(String type) {
 		StringBuilder b = new StringBuilder();
-		for (String w : type.toLowerCase(Locale.ROOT).split("_")) {
+		for (String w : type.toLowerCase(Locale.ROOT).split("[_ ]")) {
 			if (w.isEmpty()) continue;
 			if (!b.isEmpty()) b.append(' ');
 			b.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));

@@ -127,6 +127,7 @@ public class GreenhouseTool implements ClientModInitializer {
 				GemstoneMeme.onText(message.getString() + "\n" + HarvestTracker.hoverText(message));
 				if (!overlay) GemstoneMeme.onDyeText(message.getString());
 				if (!overlay) GemstoneMeme.onRareText(message.getString());
+				if (!overlay) at.tpollheimer.greenhousetool.gear.PetTracker.onChat(net.minecraft.ChatFormatting.stripFormatting(message.getString()));
 			} catch (Exception e) {
 				LOGGER.warn("Couldn't read a chat message", e);
 			}
