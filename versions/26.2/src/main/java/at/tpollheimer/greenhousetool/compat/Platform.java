@@ -124,8 +124,11 @@ public final class Platform {
 	/** Plays one of Minecraft's own sounds by id ("minecraft:entity.arrow.hit_player"), only for you. */
 	public static void playSound(String id, float pitch, float volume) {
 		try {
-			var sound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(Identifier.parse(id));
-			if (sound != null) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+			Identifier key = Identifier.parse(id);
+			var sound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(key);
+			// Sounds from a resource pack (e.g. greenhouse_tool:meme.clip1) aren't registered: play them by name
+			if (sound == null) sound = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(key);
+			Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
 		} catch (RuntimeException ignored) {
 			// unknown sound: stay quiet
 		}

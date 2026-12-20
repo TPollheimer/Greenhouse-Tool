@@ -54,7 +54,9 @@ public final class GemstoneMeme {
 			Map.entry('k', 0xFF211814), Map.entry('o', 0xFFF09634), Map.entry('d', 0xFFC4621C), Map.entry('w', 0xFFFCECD6),
 			Map.entry('p', 0xFFF096A0), Map.entry('e', 0xFF1E1A18), Map.entry('h', 0xFFFFFFFF), Map.entry('b', 0xFF784E28),
 			Map.entry('g', 0xFFAAAAB2), Map.entry('G', 0xFF6E6E78), Map.entry('y', 0xFFFFD23C), Map.entry('Y', 0xFFB88A10),
-			Map.entry('r', 0xFFE02828), Map.entry('R', 0xFF8A1010), Map.entry('s', 0xFFD8D8E0), Map.entry('n', 0xFF3A2A5A));
+			Map.entry('r', 0xFFE02828), Map.entry('R', 0xFF8A1010), Map.entry('s', 0xFFD8D8E0), Map.entry('n', 0xFF3A2A5A),
+			Map.entry('q', 0xFFBEF6FF), Map.entry('m', 0xFFFFC6EE), Map.entry('l', 0xFFD6C8FF), Map.entry('v', 0xFF9678DC),
+			Map.entry('c', 0xFF78D2F0));
 
 	private static final String[] CAT = {
 			"...k..........k...",
@@ -104,6 +106,22 @@ public final class GemstoneMeme {
 			"........ssss",
 			"..........ss"};
 
+	/** The Glossy Gemstone, drawn here (the game's own icon needs a texture that isn't always there). */
+	private static final String[] GLOSSY = {
+			"....kkkkkkk....",
+			"...khhqqqmmk...",
+			"..khhhqqmmmlk..",
+			".khhhqqqmmmllk.",
+			"kkkkkkkkkkkkkkk",
+			"kqhhqqqmmmllvvk",
+			".kqhqqqmmmllvk.",
+			"..kqqqqmmmlvk..",
+			"...kcqqmmlvk...",
+			"....kcqmlvk....",
+			".....kcmvk.....",
+			"......kck......",
+			".......k......."};
+
 	private static final String[] WORDS = {"OH MY GOD", "OH BABY", "WOW", "MLG", "GET REKT", "OOOOH", "360", "WOMBO COMBO", "GLOSSY!!!"};
 
 	// ---- State ------------------------------------------------------------------------------------------------
@@ -112,7 +130,8 @@ public final class GemstoneMeme {
 	private static ItemStack gem = ItemStack.EMPTY;
 	private static long glossyStart, glossyUntil, nextDing;
 	private static boolean hornAgain;
-	private static ItemStack glossyIcon;
+	private static FrameClip endingClip;
+	private static long endingStart, lastClipSound;
 	private static final List<Bit> bits = new ArrayList<>();
 	private static long lastFrame;
 	/** Your own animations from config/greenhouse-tool/meme/: cat.png (+ .json) and chaos/*.png (+ .json). */
@@ -159,7 +178,13 @@ public final class GemstoneMeme {
 			at.tpollheimer.greenhousetool.GreenhouseTool.LOGGER.warn("Couldn't load the meme cat: {}", e.toString());
 		}
 		chaosClips = FrameClip.loadAll(dir.resolve("chaos"));
-		return (customCat != null ? "your cat (" + customCat.frames + " frames)" : "the built-in cat") + ", " + chaosClips.size() + " chaos clip(s)";
+		try {
+			endingClip = FrameClip.load(dir, "ending");
+		} catch (java.io.IOException | RuntimeException e) {
+			endingClip = null;
+		}
+		return (customCat != null ? "your cat (" + customCat.frames + " frames)" : "the built-in cat") + ", " + chaosClips.size() + " chaos clip(s)"
+				+ (endingClip != null ? ", an ending clip" : "");
 	}
 
 	// ---- Triggers -------------------------------------------------------------------------------------------
@@ -178,6 +203,7 @@ public final class GemstoneMeme {
 		if (now < glossyUntil - GLOSSY_MS + 1500) return; // one drop, one montage (several messages may mention it)
 		glossyStart = now;
 		glossyUntil = now + GLOSSY_MS;
+		endingStart = 0;
 		bits.clear();
 		hornAgain = true;
 		nextDing = now + 250;
@@ -250,6 +276,7 @@ public final class GemstoneMeme {
 		lastFrame = now;
 		int w = Platform.guiWidth(), h = Platform.guiHeight();
 		if (now < glossyUntil) drawGlossy(g, now, dt, w, h);
+		else if (endingClip != null && glossyUntil > 0 && now - glossyUntil < endingClip.durationMs()) drawEnding(g, now, w, h);
 		if (now < catUntil && !gem.isEmpty()) drawCat(g, now, w, h);
 	}
 
@@ -307,6 +334,21 @@ public final class GemstoneMeme {
 		g.pop();
 	}
 
+	/** After the chaos: your ending clip, big in the middle, with its sound. */
+	private static void drawEnding(Gfx g, long now, int w, int h) {
+		if (endingStart == 0) {
+			endingStart = glossyUntil;
+			if (ModConfig.get().memeSound && endingClip.sound != null) Platform.playSound(endingClip.sound, 1, 1);
+		}
+		FrameClip c = endingClip;
+		float k = h * 0.6f / c.height;
+		g.push();
+		g.translate(w / 2f - c.width * k / 2, h / 2f - c.height * k / 2);
+		g.scale(k);
+		c.draw(g, c.frameAt(now - endingStart), 0, 0);
+		g.pop();
+	}
+
 	/** Your cat clip, about as tall as the built-in group, with the gemstone at its feet. */
 	private static void drawCustomCat(Gfx g, float t) {
 		FrameClip c = customCat;
@@ -353,16 +395,20 @@ public final class GemstoneMeme {
 		}
 		g.pop();
 
-		// The Glossy, huge and spinning
-		if (glossyIcon == null || glossyIcon.isEmpty()) glossyIcon = SkyblockerBridge.repoItem("GLOSSY_GEMSTONE");
-		ItemStack icon = glossyIcon == null || glossyIcon.isEmpty() ? new ItemStack(Items.STAINED_GLASS.white()) : glossyIcon;
+		// The Glossy, huge and spinning (a spin around its vertical axis: squeeze the width)
 		float size = Math.min(w, h) * 0.42f * (1 + 0.08f * (float) Math.sin(t * 12));
 		g.push();
 		g.translate(cx, cy);
-		g.rotateDegrees(t * 240);
-		g.scale(size / 16f);
-		g.translate(-8, -8);
-		g.item(icon, 0, 0, 16);
+		g.rotateDegrees((float) Math.sin(t * 5) * 12);
+		float spin = (float) Math.cos(t * 7);
+		g.scale(size / 15f);
+		g.push();
+		g.scaleXY(Math.abs(spin) < 0.08f ? 0.08f : Math.abs(spin), 1);
+		bitmap(g, GLOSSY, -7, -6);
+		g.pop();
+		// glints
+		if ((now / 120) % 3 == 0) sparkle(g, -4, -5, 0xFFFFFFFF);
+		if ((now / 150) % 4 == 1) sparkle(g, 5, -1, 0xFFFFFFFF);
 		g.pop();
 
 		// "+1 GLOSSY GEMSTONE"
@@ -423,6 +469,10 @@ public final class GemstoneMeme {
 		b.born = now;
 		b.life = b.type == 8 ? 1200 + RND.nextInt(1400) : 500 + RND.nextInt(1100);
 		if (b.type == 8) {
+			if (ModConfig.get().memeSound && b.clip.sound != null && now - lastClipSound > 600) {
+				lastClipSound = now;
+				Platform.playSound(b.clip.sound, 1, 1);
+			}
 			b.vr *= 0.15f;
 			b.scale = (h * (0.16f + RND.nextFloat() * 0.12f)) / b.clip.height;
 		}

@@ -25,6 +25,8 @@ import at.tpollheimer.greenhousetool.compat.Gfx;
 public final class FrameClip {
 	public final String name;
 	public final int width, height, fps, frames;
+	/** Optional sound to play with it: a sound id from a resource pack, e.g. "greenhouse_tool:meme.clip1". */
+	public String sound;
 	/** Per frame: runs packed as y, x0, x1, argb. */
 	private final int[][] runs;
 
@@ -50,7 +52,13 @@ public final class FrameClip {
 		int w = o.get("width").getAsInt(), h = o.get("height").getAsInt();
 		int n = o.has("frames") ? o.get("frames").getAsInt() : sheet.getWidth() / w;
 		int fps = o.has("fps") ? o.get("fps").getAsInt() : 12;
-		return fromSheet(name, sheet, n, Math.max(1, fps), w, h);
+		FrameClip clip = fromSheet(name, sheet, n, Math.max(1, fps), w, h);
+		if (o.has("sound")) clip.sound = o.get("sound").getAsString();
+		return clip;
+	}
+
+	public long durationMs() {
+		return frames * 1000L / fps;
 	}
 
 	/** All clips (name.png + name.json pairs) in a folder. */
@@ -60,7 +68,7 @@ public final class FrameClip {
 		try (var files = Files.list(dir)) {
 			for (Path p : files.sorted().toList()) {
 				String f = p.getFileName().toString();
-				if (!f.endsWith(".png")) continue;
+				if (!f.endsWith(".png") || f.equals("ending.png")) continue;
 				try {
 					FrameClip c = load(dir, f.substring(0, f.length() - 4));
 					if (c != null) out.add(c);

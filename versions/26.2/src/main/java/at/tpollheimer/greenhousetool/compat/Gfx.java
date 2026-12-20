@@ -97,6 +97,10 @@ public final class Gfx {
 		g.pose().scale(s, s);
 	}
 
+	public void scaleXY(float sx, float sy) {
+		g.pose().scale(sx, sy);
+	}
+
 	public void rotateDegrees(float degrees) {
 		g.pose().rotate((float) Math.toRadians(degrees));
 	}
