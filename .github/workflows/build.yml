@@ -59,9 +59,7 @@ jobs:
           for m in "void handleResourcePackPush(net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket)" "void handleResourcePackPop(net.minecraft.network.protocol.common.ClientboundResourcePackPopPacket)" "void cleanupAfterDisconnect()" "ServerboundResourcePackPacket(java.util.UUID, net.minecraft.network.protocol.common.ServerboundResourcePackPacket\$Action)" "net.minecraft.network.Connection connection;" "java.lang.String hash()"; do
             if grep -qF "$m" pack-members.txt; then echo "ok   $m"; else echo "MISSING $m"; fail=1; fi
           done
-          echo "== Camera fov"; javap -p -cp "$JAR" net.minecraft.client.Camera | grep -iE "fov" || true
-          echo "== Gui"; javap -p -cp "$JAR" net.minecraft.client.gui.Gui | grep -E "^  (public|private|protected) .*\(" | head -60 || true
-          echo "== Fabric HUD"; for j in $(find ~/.gradle/caches -name "fabric-rendering-v1*.jar" | head -1); do unzip -l $j | grep -i "hud" | head; javap -p -cp "$j:$JAR" net.fabricmc.fabric.impl.client.rendering.hud.HudElementRegistryImpl 2>/dev/null | head -30; done
+          echo "== Hud"; javap -p -cp "$JAR" net.minecraft.client.gui.Hud | grep -E "^  (public|private|protected) [^=]*\(" | grep -v lambda | head -40 || true
           exit $fail
 
       - name: Upload jar
