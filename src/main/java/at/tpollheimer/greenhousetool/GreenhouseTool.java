@@ -48,6 +48,7 @@ import at.tpollheimer.greenhousetool.ui.HudEditScreen;
 import at.tpollheimer.greenhousetool.ui.HologramHud;
 import at.tpollheimer.greenhousetool.ui.GearHud;
 import at.tpollheimer.greenhousetool.gear.GearCheck;
+import at.tpollheimer.greenhousetool.meme.GemstoneMeme;
 import at.tpollheimer.greenhousetool.data.Prices;
 import at.tpollheimer.greenhousetool.ui.SettingsScreen;
 import at.tpollheimer.greenhousetool.integration.Hologram;
@@ -101,6 +102,7 @@ public class GreenhouseTool implements ClientModInitializer {
 			}
 			HarvestTracker.tick();
 			GearCheck.tick();
+			GemstoneMeme.tick();
 			if (Prices.mode().usesBazaar() && client.player != null) Prices.refreshBazaarIfStale();
 		});
 
@@ -118,6 +120,7 @@ public class GreenhouseTool implements ClientModInitializer {
 			try {
 				if (!overlay) HarvestTracker.onChat(message);
 				HarvestTracker.onAnyText(message.getString(), overlay ? "action bar" : "chat");
+				GemstoneMeme.onText(message.getString() + "\n" + HarvestTracker.hoverText(message));
 			} catch (Exception e) {
 				LOGGER.warn("Couldn't read a chat message", e);
 			}
@@ -137,6 +140,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		Platform.registerHud(NAMESPACE, "tracker", TrackerHud::render);
 		Platform.registerHud(NAMESPACE, "hologram", HologramHud::render);
 		Platform.registerHud(NAMESPACE, "gear", GearHud::render);
+		Platform.registerHud(NAMESPACE, "meme", GemstoneMeme::render);
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			dispatcher.register(commands("ght"));
@@ -160,6 +164,15 @@ public class GreenhouseTool implements ClientModInitializer {
 							}
 							HarvestTracker.setNextStageIn(ms);
 							feedback(ctx.getSource(), "Next growth stage in " + Fmt.duration(ms) + ".");
+							return Command.SINGLE_SUCCESS;
+						})))
+				.then(ClientCommands.literal("meme")
+						.then(ClientCommands.literal("cat").executes(ctx -> {
+							GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.RED_STAINED_GLASS);
+							return Command.SINGLE_SUCCESS;
+						}))
+						.then(ClientCommands.literal("glossy").executes(ctx -> {
+							GemstoneMeme.onGlossy();
 							return Command.SINGLE_SUCCESS;
 						})))
 				.then(ClientCommands.literal("gear").executes(ctx -> {

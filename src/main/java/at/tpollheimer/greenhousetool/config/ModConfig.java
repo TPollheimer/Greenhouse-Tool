@@ -37,6 +37,9 @@ public final class ModConfig {
 	public String priceMode = "NPC";
 	/** Keep server resource packs (Hypixel's SkyBlock textures) loaded instead of unloading/reloading them. */
 	public boolean keepServerPacks = true;
+	/** Meme: the gemstone cat and the Glossy MLG montage. */
+	public boolean memeGemstones = true;
+	public boolean memeSound = true;
 	public static final double DEFAULT_CYCLE_MINUTES = 104.33;
 	public double cycleMinutes = DEFAULT_CYCLE_MINUTES;
 	public boolean alertWhenReady = true;

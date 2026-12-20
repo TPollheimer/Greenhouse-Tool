@@ -111,4 +111,23 @@ public final class Platform {
 		Minecraft mc = Minecraft.getInstance();
 		setScreen(new KeyBindsScreen(parent, mc.options));
 	}
+
+	/** Screen size in GUI coordinates (what HUD drawing uses). */
+	public static int guiWidth() {
+		return Minecraft.getInstance().getWindow().getGuiScaledWidth();
+	}
+
+	public static int guiHeight() {
+		return Minecraft.getInstance().getWindow().getGuiScaledHeight();
+	}
+
+	/** Plays one of Minecraft's own sounds by id ("minecraft:entity.arrow.hit_player"), only for you. */
+	public static void playSound(String id, float pitch, float volume) {
+		try {
+			var sound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(Identifier.parse(id));
+			if (sound != null) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+		} catch (RuntimeException ignored) {
+			// unknown sound: stay quiet
+		}
+	}
 }

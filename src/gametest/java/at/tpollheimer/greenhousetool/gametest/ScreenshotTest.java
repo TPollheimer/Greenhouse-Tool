@@ -18,6 +18,7 @@ import at.tpollheimer.greenhousetool.gear.GearCheck;
 import java.util.List;
 import at.tpollheimer.greenhousetool.ui.GreenhouseScreen;
 import at.tpollheimer.greenhousetool.ui.HudEditScreen;
+import at.tpollheimer.greenhousetool.meme.GemstoneMeme;
 import at.tpollheimer.greenhousetool.ui.SettingsScreen;
 
 /**
@@ -112,6 +113,23 @@ public class ScreenshotTest implements FabricClientGameTest {
 					new GearCheck.Line("Coalroot", "missing Turbo-Warts", GearCheck.State.BAD)));
 			context.waitTicks(3);
 			context.takeScreenshot("hud-hologram");
+			// Meme: the cat mining a gemstone, then the Glossy montage (muted in the test)
+			context.runOnClient(mc -> {
+				ModConfig.get().memeSound = false;
+				GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.RED_STAINED_GLASS);
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("meme-cat");
+			context.runOnClient(mc -> {
+				GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.PURPLE_STAINED_GLASS);
+				GemstoneMeme.onGlossy();
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("meme-glossy");
+			context.waitTicks(25);
+			context.takeScreenshot("meme-glossy-2");
+			context.waitTicks(140);
+
 			for (Theme theme : Themes.all()) {
 				String id = theme.id;
 				context.runOnClient(mc -> Themes.select(id));

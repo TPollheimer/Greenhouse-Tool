@@ -1,0 +1,462 @@
+package at.tpollheimer.greenhousetool.meme;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+
+import at.tpollheimer.greenhousetool.compat.Gfx;
+import at.tpollheimer.greenhousetool.compat.Platform;
+import at.tpollheimer.greenhousetool.config.ModConfig;
+import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
+
+/**
+ * Meme option. Break a gemstone and a tabby cat mines it in the top-right corner for 3 seconds (the next gemstone
+ * swaps in at once and restarts the timer; at the end the cat zooms into the camera). A Glossy Gemstone drop sets
+ * off a 2016 MLG montage: a huge spinning Glossy, rotating rays, colour flicker, shaking, and chaos at the edges
+ * (hitmarkers, airhorns, chips, soda, money, the eye, "OH MY GOD").
+ * <p>
+ * Purely on screen: nothing is sent to the server. All art is drawn here (no images from anywhere else), sounds are
+ * Minecraft's own.
+ */
+public final class GemstoneMeme {
+	private static final long CAT_MS = 3000, ZOOM_MS = 380, GLOSSY_MS = 6000;
+	private static final Random RND = new Random();
+
+	/** Gemstone blocks (stained glass and panes) → the block shown being mined. */
+	private static final Map<Block, Item> GEMS = Map.ofEntries(
+			Map.entry(Blocks.RED_STAINED_GLASS, Items.RED_STAINED_GLASS), Map.entry(Blocks.RED_STAINED_GLASS_PANE, Items.RED_STAINED_GLASS),
+			Map.entry(Blocks.ORANGE_STAINED_GLASS, Items.ORANGE_STAINED_GLASS), Map.entry(Blocks.ORANGE_STAINED_GLASS_PANE, Items.ORANGE_STAINED_GLASS),
+			Map.entry(Blocks.LIGHT_BLUE_STAINED_GLASS, Items.LIGHT_BLUE_STAINED_GLASS), Map.entry(Blocks.LIGHT_BLUE_STAINED_GLASS_PANE, Items.LIGHT_BLUE_STAINED_GLASS),
+			Map.entry(Blocks.LIME_STAINED_GLASS, Items.LIME_STAINED_GLASS), Map.entry(Blocks.LIME_STAINED_GLASS_PANE, Items.LIME_STAINED_GLASS),
+			Map.entry(Blocks.PURPLE_STAINED_GLASS, Items.PURPLE_STAINED_GLASS), Map.entry(Blocks.PURPLE_STAINED_GLASS_PANE, Items.PURPLE_STAINED_GLASS),
+			Map.entry(Blocks.YELLOW_STAINED_GLASS, Items.YELLOW_STAINED_GLASS), Map.entry(Blocks.YELLOW_STAINED_GLASS_PANE, Items.YELLOW_STAINED_GLASS),
+			Map.entry(Blocks.MAGENTA_STAINED_GLASS, Items.MAGENTA_STAINED_GLASS), Map.entry(Blocks.MAGENTA_STAINED_GLASS_PANE, Items.MAGENTA_STAINED_GLASS),
+			Map.entry(Blocks.WHITE_STAINED_GLASS, Items.WHITE_STAINED_GLASS), Map.entry(Blocks.WHITE_STAINED_GLASS_PANE, Items.WHITE_STAINED_GLASS),
+			Map.entry(Blocks.BLUE_STAINED_GLASS, Items.BLUE_STAINED_GLASS), Map.entry(Blocks.BLUE_STAINED_GLASS_PANE, Items.BLUE_STAINED_GLASS),
+			Map.entry(Blocks.BROWN_STAINED_GLASS, Items.BROWN_STAINED_GLASS), Map.entry(Blocks.BROWN_STAINED_GLASS_PANE, Items.BROWN_STAINED_GLASS),
+			Map.entry(Blocks.GREEN_STAINED_GLASS, Items.GREEN_STAINED_GLASS), Map.entry(Blocks.GREEN_STAINED_GLASS_PANE, Items.GREEN_STAINED_GLASS),
+			Map.entry(Blocks.BLACK_STAINED_GLASS, Items.BLACK_STAINED_GLASS), Map.entry(Blocks.BLACK_STAINED_GLASS_PANE, Items.BLACK_STAINED_GLASS));
+
+	// ---- Pixel art (drawn by this mod) --------------------------------------------------------------------------
+
+	private static final Map<Character, Integer> PAL = Map.ofEntries(
+			Map.entry('k', 0xFF211814), Map.entry('o', 0xFFF09634), Map.entry('d', 0xFFC4621C), Map.entry('w', 0xFFFCECD6),
+			Map.entry('p', 0xFFF096A0), Map.entry('e', 0xFF1E1A18), Map.entry('h', 0xFFFFFFFF), Map.entry('b', 0xFF784E28),
+			Map.entry('g', 0xFFAAAAB2), Map.entry('G', 0xFF6E6E78), Map.entry('y', 0xFFFFD23C), Map.entry('Y', 0xFFB88A10),
+			Map.entry('r', 0xFFE02828), Map.entry('R', 0xFF8A1010), Map.entry('s', 0xFFD8D8E0), Map.entry('n', 0xFF3A2A5A));
+
+	private static final String[] CAT = {
+			"...k..........k...",
+			"..kok........kok..",
+			"..kpok......kopk..",
+			"..kpoodkkkkdoopk..",
+			".koooodoooodooook.",
+			".kooooooooooooook.",
+			".kooheooooooheook.",
+			".kooeeooooooeeook.",
+			".kooooowwwwoooook.",
+			".kdoooowppwoooodk.",
+			"..koooowwwwoooook.",
+			"...kkooooooookk...",
+			"..kdooowwwwooodk..",
+			".kdoooowwwwoooodk.",
+			".kooooowwwwoooook.",
+			".kdooooowwooooodk.",
+			"..kwwkoooooookwwk.",
+			"..kkkk.kkkkk.kkkk."};
+	private static final String[] PICK = {
+			".GGGGGG..",
+			"Gggggggg.",
+			"G...bb.gG",
+			"...b....G",
+			"..b......",
+			".b.......",
+			"b........"};
+	private static final String[] EYE = {
+			"......Y......",
+			".....YyY.....",
+			"....YyyyY....",
+			"...YyyyyyY...",
+			"..YysssssyY..",
+			"..YsnnhnnsY..",
+			".YyysssssyyY.",
+			".YyyyyyyyyyY.",
+			"YyyyyyyyyyyyY",
+			"YYYYYYYYYYYYY"};
+	private static final String[] HORN = {
+			"..........ss",
+			"........ssss",
+			"rrrr..sssss.",
+			"rrrrRssssss.",
+			"rrrrRssssss.",
+			"rrrr..sssss.",
+			"........ssss",
+			"..........ss"};
+
+	private static final String[] WORDS = {"OH MY GOD", "OH BABY", "WOW", "MLG", "GET REKT", "OOOOH", "360", "WOMBO COMBO", "GLOSSY!!!"};
+
+	// ---- State ------------------------------------------------------------------------------------------------
+
+	private static long catStart, catUntil;
+	private static ItemStack gem = ItemStack.EMPTY;
+	private static long glossyStart, glossyUntil, nextDing;
+	private static boolean hornAgain;
+	private static ItemStack glossyIcon;
+	private static final List<Bit> bits = new ArrayList<>();
+	private static long lastFrame;
+
+	private static BlockPos watchPos;
+	private static Item watchItem;
+	private static long watchAt, lastAttack;
+	private static int glossyInInventory = -1;
+	private static int tick;
+
+	private GemstoneMeme() {
+	}
+
+	/** One flying thing at the screen edge. */
+	private static final class Bit {
+		int type; // 0 hitmarker, 1 sparkle, 2 chip, 3 soda, 4 money, 5 eye, 6 horn, 7 word
+		float x, y, vx, vy, rot, vr, scale;
+		long born, life;
+		String word;
+		int color;
+	}
+
+	// ---- Triggers -------------------------------------------------------------------------------------------
+
+	/** A gemstone was broken: show (or swap in) the cat mining it, timer back to 3 s. */
+	public static void onGemBroken(Item gemItem) {
+		long now = System.currentTimeMillis();
+		if (now >= catUntil) catStart = now;
+		catUntil = now + CAT_MS;
+		gem = new ItemStack(gemItem);
+	}
+
+	/** A Glossy Gemstone dropped. */
+	public static void onGlossy() {
+		long now = System.currentTimeMillis();
+		if (now < glossyUntil - GLOSSY_MS + 1500) return; // one drop, one montage (several messages may mention it)
+		glossyStart = now;
+		glossyUntil = now + GLOSSY_MS;
+		bits.clear();
+		hornAgain = true;
+		nextDing = now + 250;
+		if (ModConfig.get().memeSound) {
+			Platform.playSound("minecraft:item.goat_horn.sound.0", 1.0f, 1.0f);
+			Platform.playSound("minecraft:entity.firework_rocket.blast", 1.0f, 1.0f);
+			Platform.playSound("minecraft:entity.player.levelup", 1.0f, 0.8f);
+		}
+	}
+
+	/** Chat, action bar or sack summaries mentioning a Glossy Gemstone (not this mod's own messages). */
+	public static void onText(String text) {
+		if (!ModConfig.get().memeGemstones || text == null) return;
+		int at = text.indexOf("Glossy Gemstone");
+		if (at < 0 || text.contains("[Greenhouse Tool]")) return;
+		// Someone typing about it in chat ("[MVP+] Name: glossy gemstone when?") isn't a drop
+		String before = text.substring(0, at);
+		if (before.contains(": ") && !before.contains("[Sacks]") && !before.contains("DROP")) return;
+		onGlossy();
+	}
+
+	public static void tick() {
+		Minecraft mc = Minecraft.getInstance();
+		if (!ModConfig.get().memeGemstones || mc.player == null || mc.level == null || !SkyblockerBridge.isOnSkyblock()) {
+			watchPos = null;
+			glossyInInventory = -1;
+			return;
+		}
+		long now = System.currentTimeMillis();
+		if (mc.options.keyAttack.isDown()) lastAttack = now;
+
+		// Remember the gemstone you're mining; when it turns into something else, it broke
+		HitResult hit = mc.hitResult;
+		if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK && now - lastAttack < 400) {
+			Item item = GEMS.get(mc.level.getBlockState(bhr.getBlockPos()).getBlock());
+			if (item != null) {
+				watchPos = bhr.getBlockPos().immutable();
+				watchItem = item;
+				watchAt = now;
+			}
+		}
+		if (watchPos != null) {
+			if (GEMS.get(mc.level.getBlockState(watchPos).getBlock()) == null) {
+				onGemBroken(watchItem);
+				watchPos = null;
+			} else if (now - watchAt > 1500) {
+				watchPos = null;
+			}
+		}
+
+		// A Glossy Gemstone landing in the inventory
+		if (++tick % 10 == 0 && mc.screen == null) {
+			int count = 0;
+			var inv = mc.player.getInventory();
+			for (int i = 0; i < 36 && i < inv.getContainerSize(); i++) {
+				ItemStack s = inv.getItem(i);
+				if (!s.isEmpty() && s.getHoverName().getString().contains("Glossy Gemstone")) count += s.getCount();
+			}
+			if (glossyInInventory >= 0 && count > glossyInInventory) onGlossy();
+			glossyInInventory = count;
+		}
+	}
+
+	// ---- Drawing --------------------------------------------------------------------------------------------
+
+	public static void render(Gfx g) {
+		if (!ModConfig.get().memeGemstones) return;
+		long now = System.currentTimeMillis();
+		float dt = lastFrame == 0 ? 0.016f : Math.min(0.1f, (now - lastFrame) / 1000f);
+		lastFrame = now;
+		int w = Platform.guiWidth(), h = Platform.guiHeight();
+		if (now < glossyUntil) drawGlossy(g, now, dt, w, h);
+		if (now < catUntil && !gem.isEmpty()) drawCat(g, now, w, h);
+	}
+
+	private static void drawCat(Gfx g, long now, int w, int h) {
+		float t = (now - catStart) / 1000f;
+		long left = catUntil - now;
+		float px = 3; // one sprite pixel = 3 GUI pixels
+		float groupW = 34 * px, groupH = 19 * px;
+		float x = w - groupW - 8, y = 8;
+		g.push();
+		g.translate(x + groupW / 2, y + groupH / 2);
+		if (left < ZOOM_MS) {
+			// The ending: straight into the camera
+			float k = 1 - left / (float) ZOOM_MS;
+			g.translate((w / 2f - (x + groupW / 2)) * k, (h / 2f - (y + groupH / 2)) * k);
+			g.scale(1 + k * k * 9);
+		}
+		g.scale(px);
+		g.translate(-17, -9.5f);
+
+		// Swing: head of the pickaxe comes down on the gemstone about four times a second
+		float swing = (float) Math.abs(Math.sin(t * Math.PI * 4));
+		boolean impact = swing > 0.92f;
+		// The gemstone, shaking when hit
+		g.push();
+		float shake = impact ? (RND.nextFloat() - 0.5f) * 1.2f : 0;
+		g.translate(21 + shake, 5 + shake);
+		g.item(gem, 0, 0, 12);
+		g.pop();
+		if (impact) {
+			sparkle(g, 22 + RND.nextInt(10), 4 + RND.nextInt(10), 0xFFFFFFFF);
+		}
+
+		// The cat, dancing
+		g.push();
+		float wobble = (float) Math.sin(t * Math.PI * 6) * 9;
+		float bob = (float) Math.abs(Math.sin(t * Math.PI * 6)) * -1.5f;
+		g.translate(9, 9 + bob);
+		g.rotateDegrees(wobble);
+		g.translate(-9, -9);
+		bitmap(g, CAT, 0, 0);
+		// The pickaxe in its right paw
+		g.push();
+		g.translate(15, 13);
+		g.rotateDegrees(-35 + swing * 85);
+		g.translate(0, -7);
+		bitmap(g, PICK, 0, 0);
+		g.pop();
+		g.pop();
+		g.pop();
+	}
+
+	private static void drawGlossy(Gfx g, long now, float dt, int w, int h) {
+		float t = (now - glossyStart) / 1000f;
+		float life = (glossyUntil - now) / (float) GLOSSY_MS;
+		float fade = Math.min(1, Math.min(t / 0.25f, life * GLOSSY_MS / 400f));
+		int shakeX = (int) ((RND.nextFloat() - 0.5f) * 10 * fade), shakeY = (int) ((RND.nextFloat() - 0.5f) * 10 * fade);
+
+		// Colour / "thermal" flicker
+		int[] flicker = {0xFF00FF, 0xFFFF00, 0x00FFFF, 0xFF3300, 0x33FF00};
+		if (RND.nextInt(3) > 0) g.fill(0, 0, w, h, (int) (0x38 * fade) << 24 | flicker[(int) (t * 14) % flicker.length]);
+
+		g.push();
+		g.translate(shakeX, shakeY);
+		float cx = w / 2f, cy = h / 2f;
+
+		// Rotating focus rays
+		g.push();
+		g.translate(cx, cy);
+		g.rotateDegrees(t * 120);
+		int len = (int) Math.hypot(w, h);
+		for (int i = 0; i < 16; i++) {
+			g.push();
+			g.rotateDegrees(i * 22.5f);
+			g.fill(0, -6, len, 6, (int) ((i % 2 == 0 ? 0x30 : 0x18) * fade) << 24 | 0xFFF2B0);
+			g.pop();
+		}
+		g.pop();
+
+		// The Glossy, huge and spinning
+		if (glossyIcon == null || glossyIcon.isEmpty()) glossyIcon = SkyblockerBridge.repoItem("GLOSSY_GEMSTONE");
+		ItemStack icon = glossyIcon == null || glossyIcon.isEmpty() ? new ItemStack(Items.WHITE_STAINED_GLASS) : glossyIcon;
+		float size = Math.min(w, h) * 0.42f * (1 + 0.08f * (float) Math.sin(t * 12));
+		g.push();
+		g.translate(cx, cy);
+		g.rotateDegrees(t * 240);
+		g.scale(size / 16f);
+		g.translate(-8, -8);
+		g.item(icon, 0, 0, 16);
+		g.pop();
+
+		// "+1 GLOSSY GEMSTONE"
+		String banner = "+1 GLOSSY GEMSTONE";
+		g.push();
+		g.translate(cx, h * 0.80f);
+		g.scale(2.5f + 0.3f * (float) Math.sin(t * 18));
+		g.rotateDegrees((float) Math.sin(t * 9) * 6);
+		g.text(banner, -g.width(banner) / 2, -4, 0xFF000000 | rainbow(t * 3), true);
+		g.pop();
+
+		// Chaos at the edges
+		updateBits(now, dt, w, h, fade);
+		for (Bit b : bits) drawBit(g, b, now);
+		g.pop();
+
+		if (ModConfig.get().memeSound) {
+			if (now >= nextDing) {
+				Platform.playSound("minecraft:entity.arrow.hit_player", 0.8f + RND.nextFloat() * 0.6f, 0.7f);
+				nextDing = now + 180 + RND.nextInt(260);
+			}
+			if (hornAgain && t > 3) {
+				hornAgain = false;
+				Platform.playSound("minecraft:item.goat_horn.sound.2", 1.1f, 1.0f);
+			}
+		}
+	}
+
+	private static void updateBits(long now, float dt, int w, int h, float fade) {
+		bits.removeIf(b -> now - b.born > b.life);
+		int want = (int) (34 * fade);
+		while (bits.size() < want) bits.add(spawn(now, w, h));
+		for (Bit b : bits) {
+			b.x += b.vx * dt;
+			b.y += b.vy * dt;
+			b.rot += b.vr * dt;
+		}
+	}
+
+	/** Something at a random spot in the outer band of the screen, never over the middle. */
+	private static Bit spawn(long now, int w, int h) {
+		Bit b = new Bit();
+		int band = RND.nextInt(4);
+		float bx = w * 0.2f, by = h * 0.18f;
+		switch (band) {
+			case 0 -> { b.x = RND.nextFloat() * bx; b.y = RND.nextFloat() * h; }
+			case 1 -> { b.x = w - RND.nextFloat() * bx; b.y = RND.nextFloat() * h; }
+			case 2 -> { b.x = RND.nextFloat() * w; b.y = RND.nextFloat() * by; }
+			default -> { b.x = RND.nextFloat() * w; b.y = h - RND.nextFloat() * by; }
+		}
+		b.type = RND.nextInt(8);
+		b.vx = (RND.nextFloat() - 0.5f) * 120;
+		b.vy = (RND.nextFloat() - 0.5f) * 120 + (b.type == 4 ? 60 : 0);
+		b.rot = RND.nextFloat() * 360;
+		b.vr = (RND.nextFloat() - 0.5f) * 540;
+		b.scale = 1.5f + RND.nextFloat() * 2f;
+		b.born = now;
+		b.life = 500 + RND.nextInt(1100);
+		b.word = WORDS[RND.nextInt(WORDS.length)];
+		b.color = rainbow(RND.nextFloat() * 6);
+		return b;
+	}
+
+	private static void drawBit(Gfx g, Bit b, long now) {
+		g.push();
+		g.translate(b.x, b.y);
+		if (b.type != 7) g.rotateDegrees(b.rot);
+		g.scale(b.scale);
+		switch (b.type) {
+			case 0 -> hitmarker(g);
+			case 1 -> sparkle(g, 0, 0, (now / 80 + b.born) % 2 == 0 ? 0xFFFFFFFF : 0xFFFFE35A);
+			case 2 -> chip(g);
+			case 3 -> soda(g);
+			case 4 -> money(g);
+			case 5 -> bitmap(g, EYE, -6, -5);
+			case 6 -> bitmap(g, HORN, -6, -4);
+			default -> {
+				g.rotateDegrees((float) Math.sin((now - b.born) / 60.0) * 10);
+				g.text(b.word, -g.width(b.word) / 2, -4, 0xFF000000 | b.color, true);
+			}
+		}
+		g.pop();
+	}
+
+	// ---- Small shapes ---------------------------------------------------------------------------------------
+
+	private static void bitmap(Gfx g, String[] rows, int ox, int oy) {
+		for (int y = 0; y < rows.length; y++) {
+			String r = rows[y];
+			for (int x = 0; x < r.length(); x++) {
+				Integer c = PAL.get(r.charAt(x));
+				if (c != null) g.fill(ox + x, oy + y, ox + x + 1, oy + y + 1, c);
+			}
+		}
+	}
+
+	private static void hitmarker(Gfx g) {
+		for (int i = 2; i <= 5; i++) {
+			g.fill(i, i, i + 1, i + 1, 0xFFFFFFFF);
+			g.fill(-i - 1, i, -i, i + 1, 0xFFFFFFFF);
+			g.fill(i, -i - 1, i + 1, -i, 0xFFFFFFFF);
+			g.fill(-i - 1, -i - 1, -i, -i, 0xFFFFFFFF);
+		}
+	}
+
+	private static void sparkle(Gfx g, int x, int y, int c) {
+		g.fill(x - 3, y, x + 4, y + 1, c);
+		g.fill(x, y - 3, x + 1, y + 4, c);
+		g.fill(x - 1, y - 1, x + 2, y + 2, c);
+	}
+
+	/** A nacho chip: orange triangle with seasoning dots. No brand. */
+	private static void chip(Gfx g) {
+		for (int row = 0; row < 8; row++) g.fill(-row / 2 - 1, row - 4, row / 2 + 1, row - 3, 0xFFF0A030);
+		g.fill(-1, 0, 0, 1, 0xFFC0501A);
+		g.fill(1, 2, 2, 3, 0xFFC0501A);
+		g.fill(-2, 2, -1, 3, 0xFFC0501A);
+	}
+
+	/** A green soda can. No brand. */
+	private static void soda(Gfx g) {
+		g.fill(-3, -6, 3, 6, 0xFF1FB34A);
+		g.fill(-3, -6, 3, -5, 0xFFC8C8C8);
+		g.fill(-3, 5, 3, 6, 0xFFC8C8C8);
+		g.fill(-3, -2, 3, 1, 0xFFE8FFE0);
+		g.fill(-2, -1, 2, 0, 0xFFD0202A);
+	}
+
+	private static void money(Gfx g) {
+		g.fill(-8, -4, 8, 4, 0xFF2F7D32);
+		g.fill(-7, -3, 7, 3, 0xFF6FBF5F);
+		g.text("$", -g.width("$") / 2, -4, 0xFF1B4D1E, false);
+	}
+
+	private static int rainbow(float t) {
+		float hue = t % 1f;
+		int i = (int) (hue * 6) % 6;
+		float f = hue * 6 - (int) (hue * 6);
+		int up = (int) (f * 255), down = 255 - up;
+		return switch (i) {
+			case 0 -> 0xFF0000 | up << 8;
+			case 1 -> down << 16 | 0xFF00;
+			case 2 -> 0xFF00 | up;
+			case 3 -> down << 8 | 0xFF;
+			case 4 -> up << 16 | 0xFF;
+			default -> 0xFF0000 | down;
+		};
+	}
+}

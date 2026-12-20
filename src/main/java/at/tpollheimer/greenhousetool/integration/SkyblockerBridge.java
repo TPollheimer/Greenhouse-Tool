@@ -227,4 +227,23 @@ public final class SkyblockerBridge {
 			return null;
 		}
 	}
+
+	public static boolean isOnSkyblock() {
+		if (!GreenhouseTool.isSkyblockerLoaded()) return false;
+		try {
+			return de.hysky.skyblocker.utils.Utils.isOnSkyblock();
+		} catch (Throwable t) {
+			return false;
+		}
+	}
+
+	/** An item from Skyblocker's item repository by SkyBlock id (e.g. GLOSSY_GEMSTONE), or null. Only in a world. */
+	public static ItemStack repoItem(String id) {
+		try {
+			var stack = de.hysky.skyblocker.skyblock.itemlist.ItemRepository.getItemStack(id);
+			return stack == null ? null : stack.getStackOrEmpty();
+		} catch (Throwable t) {
+			return null;
+		}
+	}
 }

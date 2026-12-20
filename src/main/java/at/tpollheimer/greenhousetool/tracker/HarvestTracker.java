@@ -141,6 +141,13 @@ public final class HarvestTracker {
 		if (late) TrackerData.save();
 	}
 
+	/** All hover texts inside a chat message (Hypixel puts the item list of "[Sacks]" messages there). */
+	public static String hoverText(Component message) {
+		StringBuilder out = new StringBuilder();
+		collectHoverText(message, out, 0);
+		return out.toString();
+	}
+
 	private static void collectHoverText(Component c, StringBuilder out, int depth) {
 		if (depth > 8) return;
 		HoverEvent hover = c.getStyle().getHoverEvent();

@@ -17,6 +17,7 @@ import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.data.GameData;
 import at.tpollheimer.greenhousetool.data.Prices;
 import at.tpollheimer.greenhousetool.gear.GearCheck;
+import at.tpollheimer.greenhousetool.meme.GemstoneMeme;
 import at.tpollheimer.greenhousetool.theme.Theme;
 import at.tpollheimer.greenhousetool.theme.Themes;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
@@ -148,6 +149,16 @@ public class SettingsScreen extends BaseScreen {
 		section("Server textures");
 		rows.add(new Row("Keep SkyBlock textures loaded", "Load Hypixel's pack once per game start, not on every join, leave or kick",
 				toggle(() -> cfg.keepServerPacks, v -> cfg.keepServerPacks = v)));
+
+		section("Memes");
+		rows.add(new Row("Gemstone cat & Glossy montage", "A cat mines every gemstone you break; a Glossy drop goes full MLG",
+				toggle(() -> cfg.memeGemstones, v -> cfg.memeGemstones = v)));
+		rows.add(new Row("Meme sounds", "Minecraft's own sounds: goat horn, hit dings, fireworks", toggle(() -> cfg.memeSound, v -> cfg.memeSound = v)));
+		rows.add(new Row("Try it", "/ght meme cat and /ght meme glossy do the same", new Action(() -> "Glossy!", () -> {
+			Platform.setScreen(null);
+			GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.PURPLE_STAINED_GLASS);
+			GemstoneMeme.onGlossy();
+		}, false)));
 
 		section("Accounts");
 		rows.add(new Row("Accounts button", "On the title screen and the server list", toggle(() -> cfg.accountsButtonOnTitle, v -> cfg.accountsButtonOnTitle = v)));
