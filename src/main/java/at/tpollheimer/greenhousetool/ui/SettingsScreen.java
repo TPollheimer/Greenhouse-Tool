@@ -156,6 +156,7 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("Chaos", "How much happens at once on a Glossy drop", new Choice(
 				() -> switch (cfg.memeChaos) { case 1 -> "1 · some"; case 2 -> "2 · more"; default -> "3 · MAXIMUM"; },
 				() -> cfg.memeChaos = cfg.memeChaos >= 3 ? 1 : cfg.memeChaos + 1)));
+		rows.add(new Row("Cat zooms in at the end", "When its 3 seconds are up, the cat flies into the camera", toggle(() -> cfg.memeCatZoom, v -> cfg.memeCatZoom = v)));
 		rows.add(new Row("Meme speed", "Speeds up the cat and the chaos", new Choice(() -> speedLabel(cfg.memeSpeed), () -> cfg.memeSpeed = nextSpeed(cfg.memeSpeed))));
 		rows.add(new Row("Ending after the chaos", "Your ending clip (meme/ending.png) once the chaos is over", toggle(() -> cfg.memeEnding, v -> cfg.memeEnding = v)));
 		rows.add(new Row("Ending speed", "Speeds up just the ending", new Choice(() -> speedLabel(cfg.memeEndingSpeed), () -> cfg.memeEndingSpeed = nextSpeed(cfg.memeEndingSpeed))));

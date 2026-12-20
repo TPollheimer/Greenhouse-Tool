@@ -151,9 +151,12 @@ public final class GemstoneMeme {
 	private static int overlayIndex = -1;
 	private static long overlayStart;
 
-	private static BlockPos watchPos;
-	private static Item watchItem;
-	private static long watchAt, lastAttack;
+	/** Gemstones you were just mining: position → (which gem, when you last looked at it). */
+	private record Watched(Item item, long at) {
+	}
+
+	private static final Map<BlockPos, Watched> watched = new java.util.HashMap<>();
+	private static long lastAttack;
 	private static int glossyInInventory = -1;
 	private static int tick;
 
@@ -292,30 +295,30 @@ public final class GemstoneMeme {
 	public static void tick() {
 		Minecraft mc = Minecraft.getInstance();
 		if (!ModConfig.get().memeGemstones || mc.player == null || mc.level == null || !SkyblockerBridge.isOnSkyblock()) {
-			watchPos = null;
+			watched.clear();
 			glossyInInventory = -1;
 			return;
 		}
 		long now = System.currentTimeMillis();
 		if (mc.options.keyAttack.isDown()) lastAttack = now;
 
-		// Remember the gemstone you're mining; when it turns into something else, it broke
+		// First: did any gemstone you were just mining break? (Checked before following the crosshair to the next one:
+		// in a vein it jumps to the block behind the moment one breaks.)
+		var it = watched.entrySet().iterator();
+		while (it.hasNext()) {
+			var e = it.next();
+			if (GEMS.get(mc.level.getBlockState(e.getKey()).getBlock()) == null) {
+				onGemBroken(e.getValue().item());
+				it.remove();
+			} else if (now - e.getValue().at() > 1500) {
+				it.remove();
+			}
+		}
+		// Then remember the gemstone you're mining now
 		HitResult hit = mc.hitResult;
 		if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK && now - lastAttack < 400) {
 			Item item = GEMS.get(mc.level.getBlockState(bhr.getBlockPos()).getBlock());
-			if (item != null) {
-				watchPos = bhr.getBlockPos().immutable();
-				watchItem = item;
-				watchAt = now;
-			}
-		}
-		if (watchPos != null) {
-			if (GEMS.get(mc.level.getBlockState(watchPos).getBlock()) == null) {
-				onGemBroken(watchItem);
-				watchPos = null;
-			} else if (now - watchAt > 1500) {
-				watchPos = null;
-			}
+			if (item != null && watched.size() < 32) watched.put(bhr.getBlockPos().immutable(), new Watched(item, now));
 		}
 
 		// A Glossy Gemstone landing in the inventory
@@ -353,7 +356,7 @@ public final class GemstoneMeme {
 		g.push();
 		g.translate(x + groupW / 2, y + groupH / 2);
 		long zoom = (long) (ZOOM_MS / speed());
-		if (left < zoom) {
+		if (ModConfig.get().memeCatZoom && left < zoom) {
 			// The ending: straight into the camera
 			float k = 1 - left / (float) zoom;
 			g.translate((w / 2f - (x + groupW / 2)) * k, (h / 2f - (y + groupH / 2)) * k);

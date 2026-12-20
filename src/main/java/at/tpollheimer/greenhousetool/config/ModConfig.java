@@ -44,6 +44,8 @@ public final class ModConfig {
 	public double memeSpeed = 1.0;
 	/** 1 = some chaos, 2 = more, 3 = MAXIMUM (all overlays at once, everything everywhere, sounds on top of each other). */
 	public int memeChaos = 3;
+	/** The cat zooms into the camera when its 3 seconds are up. */
+	public boolean memeCatZoom = false;
 	/** The ending clip after the chaos, on its own switch and speed. */
 	public boolean memeEnding = true;
 	public double memeEndingSpeed = 1.0;
