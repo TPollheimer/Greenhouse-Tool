@@ -71,7 +71,7 @@ public class GreenhouseTool implements ClientModInitializer {
 				pendingScreen = null;
 			}
 			while (openKey.getAsBoolean()) {
-				if (Platform.screen() == null) Platform.setScreen(new GreenhouseScreen(GreenhouseScreen.Tab.FLOWS));
+				if (Platform.screen() == null) Platform.setScreen(new GreenhouseScreen());
 			}
 			HarvestTracker.tick();
 		});
@@ -119,7 +119,7 @@ public class GreenhouseTool implements ClientModInitializer {
 
 	private static LiteralArgumentBuilder<FabricClientCommandSource> commands(String name) {
 		return ClientCommands.literal(name)
-				.executes(ctx -> open(new GreenhouseScreen(GreenhouseScreen.Tab.FLOWS)))
+				.executes(ctx -> open(new GreenhouseScreen()))
 				.then(ClientCommands.literal("tracker").executes(ctx -> open(new GreenhouseScreen(GreenhouseScreen.Tab.TRACKER))))
 				.then(ClientCommands.literal("accounts").executes(ctx -> open(new AccountsScreen(null))))
 				.then(ClientCommands.literal("theme")

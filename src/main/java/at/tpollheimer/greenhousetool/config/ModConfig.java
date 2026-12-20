@@ -25,6 +25,9 @@ public final class ModConfig {
 
 	// Tracker
 	/** The flow you're running (shown on the HUD and compared against). */
+	/** What the window showed when it was last closed, so it reopens there. */
+	public String lastFlowId = null;
+	public String lastTab = "FLOWS";
 	public String activeFlowId = null;
 	public String activeFlowTitle = null;
 	/** Expected coins/day of the active flow at {@link #every}, saved when you pick it. */

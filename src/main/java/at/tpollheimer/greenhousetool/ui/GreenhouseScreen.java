@@ -60,10 +60,49 @@ public class GreenhouseScreen extends BaseScreen {
 	private EditBox searchBox;
 	private final Hits hits = new Hits();
 
+	/** Where the window was when it was last closed this game session (the flow and tab also survive restarts via the config). */
+	private static String memFlowId, memSearch = "";
+	private static int memPlot, memStep;
+	private static double memListScroll = -1, memDetailScroll, memTrackerScroll;
+	/** Set while reopening: the guide that loads next gets the remembered plot, step and scroll. */
+	private String restoreFlowId;
+	private boolean scrollToSelected;
+
+	/** Opens on the tab and flow that were showing when the window was last closed. */
+	public GreenhouseScreen() {
+		this(lastTab());
+	}
+
 	public GreenhouseScreen(Tab tab) {
 		super(Component.literal("Greenhouse Tool"));
 		this.tab = tab;
+		this.search = memSearch;
+		this.trackerScroll = memTrackerScroll;
+		ModConfig.get().lastTab = tab.name();
 		reload(false);
+	}
+
+	private static Tab lastTab() {
+		try {
+			return Tab.valueOf(ModConfig.get().lastTab);
+		} catch (RuntimeException e) {
+			return Tab.FLOWS;
+		}
+	}
+
+	@Override
+	public void removed() {
+		memSearch = search;
+		memListScroll = listScroll;
+		memTrackerScroll = trackerScroll;
+		if (selected != null && detail != null) {
+			memFlowId = selected.id;
+			memPlot = selectedPlot;
+			memStep = selectedStep;
+			memDetailScroll = detailScroll;
+		}
+		ModConfig.save();
+		super.removed();
 	}
 
 	/** For tests: true once the rankings and the selected flow's guide have loaded (or failed). */
@@ -119,8 +158,23 @@ public class GreenhouseScreen extends BaseScreen {
 			if (selected != null) {
 				for (FlowEntry e : entries) if (e.id.equals(selected.id)) selected = e;
 			}
-			if (selected == null && !visible.isEmpty()) select(visible.getFirst());
+			if (selected == null && !visible.isEmpty()) reopenLast();
 		}));
+	}
+
+	/** First load after opening: go back to the flow that was showing last time, or the top one. */
+	private void reopenLast() {
+		String id = ModConfig.get().lastFlowId;
+		FlowEntry last = null;
+		for (FlowEntry e : visible) if (e.id.equals(id)) last = e;
+		if (last == null) {
+			select(visible.getFirst());
+			return;
+		}
+		if (last.id.equals(memFlowId)) restoreFlowId = last.id;
+		if (memListScroll >= 0) listScroll = memListScroll;
+		else scrollToSelected = true;
+		select(last);
 	}
 
 	private static String rootMessage(Throwable t) {
@@ -148,6 +202,7 @@ public class GreenhouseScreen extends BaseScreen {
 			return;
 		}
 		selected = e;
+		ModConfig.get().lastFlowId = e.id;
 		detail = null;
 		detailScroll = 0;
 		selectedPlot = 0;
@@ -163,6 +218,14 @@ public class GreenhouseScreen extends BaseScreen {
 			detail = d;
 			detailStatus = null;
 			if (!d.plots.isEmpty()) selectedStep = Math.max(0, Math.min(d.plots.getFirst().startIndex, d.plots.getFirst().steps.size() - 1));
+			if (id.equals(restoreFlowId)) {
+				restoreFlowId = null;
+				if (memPlot < d.plots.size()) {
+					selectedPlot = memPlot;
+					if (memStep < d.plots.get(memPlot).steps.size()) selectedStep = memStep;
+				}
+				detailScroll = memDetailScroll;
+			}
 		}));
 	}
 
@@ -247,6 +310,7 @@ public class GreenhouseScreen extends BaseScreen {
 
 	private void switchTab(Tab tab) {
 		this.tab = tab;
+		ModConfig.get().lastTab = tab.name();
 		searchBox.visible = tab == Tab.FLOWS;
 		if (tab != Tab.FLOWS) searchBox.setFocused(false);
 	}
@@ -337,6 +401,12 @@ public class GreenhouseScreen extends BaseScreen {
 			return;
 		}
 		double max = Math.max(0, visible.size() * ROW_H - (y1 - y0));
+		if (scrollToSelected && selected != null) {
+			// Reopened on a flow further down: put it in the middle of the list
+			scrollToSelected = false;
+			int idx = visible.indexOf(selected);
+			if (idx >= 0) listScroll = idx * ROW_H - (y1 - y0) / 2.0 + ROW_H / 2.0;
+		}
 		listScroll = Math.max(0, Math.min(listScroll, max));
 		g.scissor(x0 - 1, y0, x1 + 1, y1);
 		int first = (int) (listScroll / ROW_H);
@@ -917,5 +987,13 @@ public class GreenhouseScreen extends BaseScreen {
 
 	public void showTab(Tab tab) {
 		switchTab(tab);
+	}
+
+	public String selectedId() {
+		return selected == null ? null : selected.id;
+	}
+
+	public Tab tab() {
+		return tab;
 	}
 }

@@ -64,6 +64,29 @@ public class ScreenshotTest implements FabricClientGameTest {
 				context.takeScreenshot("tracker-" + id);
 			}
 			context.setScreen(() -> null);
+
+			// Reopening goes back to where you left off: same flow, same tab
+			context.setScreen(() -> new GreenhouseScreen(GreenhouseScreen.Tab.FLOWS));
+			context.waitFor(mc -> Platform.screen() instanceof GreenhouseScreen s && s.settled(), 20 * 60);
+			context.runOnClient(mc -> ((GreenhouseScreen) Platform.screen()).selectIndex(5));
+			context.waitFor(mc -> Platform.screen() instanceof GreenhouseScreen s && s.settled(), 20 * 60);
+			String picked = context.computeOnClient(mc -> ((GreenhouseScreen) Platform.screen()).selectedId());
+			context.setScreen(() -> null);
+			context.waitTicks(3);
+			context.setScreen(GreenhouseScreen::new);
+			context.waitFor(mc -> Platform.screen() instanceof GreenhouseScreen s && s.settled(), 20 * 60);
+			String reopened = context.computeOnClient(mc -> ((GreenhouseScreen) Platform.screen()).selectedId());
+			if (picked == null || !picked.equals(reopened)) {
+				throw new AssertionError("Reopened on flow " + reopened + " instead of " + picked);
+			}
+			context.runOnClient(mc -> ((GreenhouseScreen) Platform.screen()).showTab(GreenhouseScreen.Tab.TRACKER));
+			context.setScreen(() -> null);
+			context.waitTicks(3);
+			context.setScreen(GreenhouseScreen::new);
+			GreenhouseScreen.Tab reopenedTab = context.computeOnClient(mc -> ((GreenhouseScreen) Platform.screen()).tab());
+			if (reopenedTab != GreenhouseScreen.Tab.TRACKER) throw new AssertionError("Reopened on tab " + reopenedTab + " instead of TRACKER");
+			context.runOnClient(mc -> ModConfig.get().lastTab = "FLOWS");
+			context.setScreen(() -> null);
 		}
 		context.runOnClient(mc -> Themes.select("glass"));
 	}
