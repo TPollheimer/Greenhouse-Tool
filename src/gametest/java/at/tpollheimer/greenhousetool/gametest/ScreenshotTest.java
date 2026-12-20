@@ -130,6 +130,37 @@ public class ScreenshotTest implements FabricClientGameTest {
 			context.takeScreenshot("meme-glossy-2");
 			context.waitTicks(140);
 
+			// Your own clips: made-up test strips (coloured blocks) for the cat, a chaos clip and the ending
+			context.runOnClient(mc -> {
+				try {
+					java.nio.file.Path dir = GemstoneMeme.folder();
+					writeClip(dir, "cat", 0xFFFF8800, 40, 60, 2000);
+					writeClip(dir.resolve("chaos"), "test", 0xFF00CCFF, 48, 27, 1000);
+					writeClip(dir, "ending", 0xFFFF00CC, 64, 36, 2000);
+				} catch (java.io.IOException e) {
+					throw new RuntimeException(e);
+				}
+				GemstoneMeme.loadFiles();
+				GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.STAINED_GLASS.lime());
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("meme-own-cat");
+			context.runOnClient(mc -> GemstoneMeme.onGlossy());
+			context.waitTicks(30);
+			context.takeScreenshot("meme-own-chaos");
+			context.waitTicks(100);
+			context.takeScreenshot("meme-own-ending");
+			context.runOnClient(mc -> {
+				try {
+					java.nio.file.Path dir = GemstoneMeme.folder();
+					for (String f : new String[] {"cat.png", "cat.json", "ending.png", "ending.json", "chaos/test.png", "chaos/test.json"}) java.nio.file.Files.deleteIfExists(dir.resolve(f));
+				} catch (java.io.IOException e) {
+					throw new RuntimeException(e);
+				}
+				GemstoneMeme.loadFiles();
+			});
+			context.waitTicks(60);
+
 			for (Theme theme : Themes.all()) {
 				String id = theme.id;
 				context.runOnClient(mc -> Themes.select(id));
@@ -165,5 +196,23 @@ public class ScreenshotTest implements FabricClientGameTest {
 		}
 		ModConfig.get().activeFlowTitle = "Chloronite";
 		ModConfig.get().activeFlowExpected = 3_957_726;
+	}
+
+	/** A strip of 6 frames: a block that grows, with a darker border, as a stand-in animation. */
+	private static void writeClip(java.nio.file.Path dir, String name, int argb, int w, int h, int ms) throws java.io.IOException {
+		java.nio.file.Files.createDirectories(dir);
+		int frames = 6;
+		java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w * frames, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		for (int f = 0; f < frames; f++) {
+			int inset = (frames - 1 - f) * Math.min(w, h) / (frames * 3);
+			for (int y = inset; y < h - inset; y++) {
+				for (int x = inset; x < w - inset; x++) {
+					boolean edge = y == inset || x == inset || y == h - inset - 1 || x == w - inset - 1;
+					img.setRGB(f * w + x, y, edge ? 0xFF000000 : argb);
+				}
+			}
+		}
+		javax.imageio.ImageIO.write(img, "png", dir.resolve(name + ".png").toFile());
+		java.nio.file.Files.writeString(dir.resolve(name + ".json"), "{\"frames\":" + frames + ",\"fps\":" + (frames * 1000 / ms) + ",\"width\":" + w + ",\"height\":" + h + "}");
 	}
 }
