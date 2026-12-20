@@ -69,7 +69,7 @@ public final class TrackerHud {
 		List<Line> out = new ArrayList<>();
 		out.add(new Line(t.label("Greenhouse") + (cfg.activeFlowTitle != null ? " · " + cfg.activeFlowTitle : ""), "", 0));
 		long stage = HarvestTracker.nextStageAt(now);
-		out.add(new Line("Next stage", stage < 0 ? "open Diagnostics" : Fmt.duration(stage - now), stage < 0 ? t.textFaint : t.warn));
+		out.add(new Line("Next stage", stage < 0 ? "use Diagnostics Tool" : Fmt.duration(stage - now), stage < 0 ? t.textFaint : t.warn));
 		if (HarvestTracker.sessionOpen()) {
 			TrackerData.Session s = HarvestTracker.openSession();
 			out.add(new Line("Harvesting… " + s.cells + " plants", Fmt.coins(s.value()), t.coins));

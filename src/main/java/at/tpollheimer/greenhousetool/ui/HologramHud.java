@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import at.tpollheimer.greenhousetool.compat.Gfx;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
+import at.tpollheimer.greenhousetool.integration.GroundPreview;
 import at.tpollheimer.greenhousetool.integration.Hologram;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
 import at.tpollheimer.greenhousetool.theme.Theme;
@@ -85,7 +86,26 @@ public final class HologramHud {
 		bx += p.button(bx, by, 16, "◀", t.text, false, true, () -> Hologram.cycle(-1), null) + BTN_GAP;
 		bx += p.button(bx, by, 16, "▶", t.text, false, true, () -> Hologram.cycle(1), null) + GROUP_GAP;
 		p.button(bx, by, 36, on ? "Hide" : "Show", t.accentPrimary, !on, true, Hologram::toggle, null);
-		if (!clickable) g.text(g.clip("Open chat (T) to click", w - 2 * PAD), x + PAD, by + 18, t.textFaint, false);
+		int ly = by + 18;
+		var missing = GroundPreview.missing();
+		if (!missing.isEmpty()) {
+			// Which ground blocks still need placing, in the colours the preview draws them in
+			int lx = x + PAD;
+			g.text("Place:", lx, ly, t.textSecondary, t.textShadow);
+			lx += g.width("Place:") + 4;
+			for (var e : missing.entrySet()) {
+				GroundPreview.Ground gr = GroundPreview.GROUNDS.get(e.getKey());
+				if (gr == null) continue;
+				String label = e.getValue() + " " + gr.label();
+				if (lx + 7 + g.width(label) > x + w - PAD) break;
+				g.fill(lx, ly + 1, lx + 5, ly + 6, gr.argb());
+				lx += 7;
+				g.text(label, lx, ly, t.text, t.textShadow);
+				lx += g.width(label) + 6;
+			}
+			ly += 10;
+		}
+		if (!clickable) g.text(g.clip("Open chat (T) to click", w - 2 * PAD), x + PAD, ly, t.textFaint, false);
 		return size;
 	}
 
@@ -100,7 +120,16 @@ public final class HologramHud {
 		w = Math.max(w, Math.min(220, g.width(t.label("Hologram")) + 6 + g.width(flow)));
 		w = Math.max(w, Math.min(220, g.width((Hologram.shown() ? "" : "Hidden · ") + Hologram.describe())));
 		boolean hint = !Platform.chatOpen() || Platform.screen() instanceof HudEditScreen;
-		return new int[] {w + 2 * PAD, 27 + 15 + 4 + (hint ? 10 : 0)};
+		var missing = GroundPreview.missing();
+		if (!missing.isEmpty()) {
+			int lw = g.width("Place:") + 4;
+			for (var e : missing.entrySet()) {
+				GroundPreview.Ground gr = GroundPreview.GROUNDS.get(e.getKey());
+				if (gr != null) lw += 7 + g.width(e.getValue() + " " + gr.label()) + 6;
+			}
+			w = Math.max(w, Math.min(260, lw));
+		}
+		return new int[] {w + 2 * PAD, 27 + 15 + 4 + (hint ? 10 : 0) + (missing.isEmpty() ? 0 : 10)};
 	}
 
 	private static int buttonWidth(Gfx g, Theme t, String label, int min) {

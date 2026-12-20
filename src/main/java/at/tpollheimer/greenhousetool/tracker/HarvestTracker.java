@@ -21,11 +21,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.phys.AABB;
 
+import at.tpollheimer.greenhousetool.GreenhouseTool;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.data.GameData;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
 import at.tpollheimer.greenhousetool.util.Fmt;
+import at.tpollheimer.greenhousetool.util.StageText;
 
 /**
  * Tracks greenhouse harvests:
@@ -43,7 +45,7 @@ public final class HarvestTracker {
 	private static final long SESSION_TIMEOUT_MS = 40_000;
 	/** Sack summaries come every 30 s, so one can arrive after a harvest was logged; it still belongs to it. */
 	private static final long LATE_SACKS_MS = 35_000;
-	private static final Pattern NEXT_STAGE = Pattern.compile("Next Stage: ((?:\\d+[dhms] ?)+)");
+	private static final Set<String> loggedStageTexts = new HashSet<>();
 
 	private static TrackerData.Session open;
 	private static TrackerData.Session lastClosed;
@@ -226,31 +228,62 @@ public final class HarvestTracker {
 
 	// ---- Growth timer ------------------------------------------------------------------------------------------
 
+	/**
+	 * The Plant Diagnostics Tool shows the time to the next growth stage. Where exactly depends on how you use it, so
+	 * this looks everywhere it can be: any open menu (titles, item names, lore) and, while you hold the tool, the
+	 * floating text around you. Chat and action-bar messages come in through {@link #onAnyText}.
+	 */
 	private static void readGrowthTimer() {
-		if (!(Platform.screen() instanceof AbstractContainerScreen<?> screen)) return;
-		if (!screen.getTitle().getString().contains("Crop Diagnostics")) return;
-		List<Slot> slots = screen.getMenu().slots;
-		for (Slot slot : slots) {
-			ItemStack stack = slot.getItem();
-			if (stack.isEmpty()) continue;
-			ItemLore lore = stack.get(DataComponents.LORE);
-			if (lore == null) continue;
-			for (Component line : lore.lines()) {
-				String text = ChatFormatting.stripFormatting(line.getString());
-				if (text == null) continue;
-				Matcher m = NEXT_STAGE.matcher(text);
-				if (!m.find()) continue;
-				long remaining = Fmt.parseDuration(m.group(1));
-				if (remaining < 0) continue;
-				long next = System.currentTimeMillis() + remaining;
-				TrackerData data = TrackerData.get();
-				long predicted = nextStageAt(System.currentTimeMillis());
-				if (predicted < 0 || Math.abs(predicted - next) > 3000) {
-					data.stageAnchor = next;
-					TrackerData.save();
-				}
-				return;
+		if (Platform.screen() instanceof AbstractContainerScreen<?> screen) {
+			if (onAnyText(screen.getTitle().getString(), "menu title")) return;
+			for (Slot slot : screen.getMenu().slots) {
+				ItemStack stack = slot.getItem();
+				if (stack.isEmpty()) continue;
+				if (onAnyText(stack.getHoverName().getString(), "item name")) return;
+				ItemLore lore = stack.get(DataComponents.LORE);
+				if (lore == null) continue;
+				for (Component line : lore.lines()) if (onAnyText(line.getString(), "lore")) return;
 			}
+			return;
+		}
+		if (CLIENT.player == null || CLIENT.level == null || !holdingDiagnosticsTool()) return;
+		AABB box = CLIENT.player.getBoundingBox().inflate(8);
+		for (Entity e : CLIENT.level.getEntities((Entity) null, box)) {
+			Component name = e.getCustomName();
+			if (name != null && onAnyText(name.getString(), "floating text")) return;
+		}
+	}
+
+	private static boolean holdingDiagnosticsTool() {
+		ItemStack held = CLIENT.player.getMainHandItem();
+		if (held.isEmpty()) return false;
+		return "PLANT_DIAGNOSTICS_TOOL".equals(SkyblockerBridge.itemId(held)) || held.getHoverName().getString().contains("Diagnostics");
+	}
+
+	/** Any text that may hold the timer; true if it did. Texts mentioning a stage are logged once while you hold the tool. */
+	public static boolean onAnyText(String raw, String source) {
+		String text = ChatFormatting.stripFormatting(raw);
+		if (text == null || text.isEmpty()) return false;
+		long remaining = StageText.remaining(text);
+		if (remaining >= 0) {
+			setNextStageIn(remaining);
+			return true;
+		}
+		if (CLIENT.player != null && text.toLowerCase(java.util.Locale.ROOT).contains("stage") && holdingDiagnosticsTool()
+				&& loggedStageTexts.size() < 60 && loggedStageTexts.add(text)) {
+			GreenhouseTool.LOGGER.info("[Greenhouse Tool] Diagnostics text ({}) not understood: {}", source, text);
+		}
+		return false;
+	}
+
+	/** Sets the next growth stage to {@code remaining} ms from now (from the tool, or /ght stage). */
+	public static void setNextStageIn(long remaining) {
+		long next = System.currentTimeMillis() + remaining;
+		TrackerData data = TrackerData.get();
+		long predicted = nextStageAt(System.currentTimeMillis());
+		if (predicted < 0 || Math.abs(predicted - next) > 3000) {
+			data.stageAnchor = next;
+			TrackerData.save();
 		}
 	}
 

@@ -51,6 +51,7 @@ import at.tpollheimer.greenhousetool.gear.GearCheck;
 import at.tpollheimer.greenhousetool.data.Prices;
 import at.tpollheimer.greenhousetool.ui.SettingsScreen;
 import at.tpollheimer.greenhousetool.integration.Hologram;
+import at.tpollheimer.greenhousetool.integration.GroundPreview;
 import at.tpollheimer.greenhousetool.util.Fmt;
 
 public class GreenhouseTool implements ClientModInitializer {
@@ -83,6 +84,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		hologramKey("next_layout", Platform.UNBOUND, () -> Hologram.cycle(1));
 		hologramKey("previous_layout", Platform.UNBOUND, () -> Hologram.cycle(-1));
 		Platform.onChatClick(HologramHud::click);
+		if (isSkyblockerLoaded()) GroundPreview.init();
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (pendingScreen != null) {
@@ -113,12 +115,11 @@ public class GreenhouseTool implements ClientModInitializer {
 		ClientPlayerBlockBreakEvents.AFTER.register((level, player, pos, state) -> HarvestTracker.onBlockAction(pos));
 		// MODIFY_GAME runs for every message, even ones another mod hides afterwards
 		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> {
-			if (!overlay) {
-				try {
-					HarvestTracker.onChat(message);
-				} catch (Exception e) {
-					LOGGER.warn("Couldn't read a chat message", e);
-				}
+			try {
+				if (!overlay) HarvestTracker.onChat(message);
+				HarvestTracker.onAnyText(message.getString(), overlay ? "action bar" : "chat");
+			} catch (Exception e) {
+				LOGGER.warn("Couldn't read a chat message", e);
 			}
 			return message;
 		});
@@ -151,6 +152,17 @@ public class GreenhouseTool implements ClientModInitializer {
 				.executes(ctx -> open(new GreenhouseScreen()))
 				.then(ClientCommands.literal("tracker").executes(ctx -> open(new GreenhouseScreen(GreenhouseScreen.Tab.TRACKER))))
 				.then(ClientCommands.literal("settings").executes(ctx -> open(new SettingsScreen(null))))
+				.then(ClientCommands.literal("stage")
+						.then(ClientCommands.argument("time", StringArgumentType.greedyString()).executes(ctx -> {
+							long ms = Fmt.parseDuration(StringArgumentType.getString(ctx, "time"));
+							if (ms < 0) {
+								feedback(ctx.getSource(), "§cCouldn't read that. Example: /" + name + " stage 1h 20m");
+								return 0;
+							}
+							HarvestTracker.setNextStageIn(ms);
+							feedback(ctx.getSource(), "Next growth stage in " + Fmt.duration(ms) + ".");
+							return Command.SINGLE_SUCCESS;
+						})))
 				.then(ClientCommands.literal("gear").executes(ctx -> {
 					GearCheck.load();
 					var lines = new java.util.ArrayList<>(GearCheck.gear());

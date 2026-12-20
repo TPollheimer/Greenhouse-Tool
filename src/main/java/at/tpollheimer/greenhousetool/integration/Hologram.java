@@ -191,4 +191,18 @@ public final class Hologram {
 		Platform.message(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
 				.append(Component.literal(text).withStyle(ChatFormatting.GRAY)));
 	}
+
+	/** Layout code of the step on the plot (or last on it), or null. */
+	public static String currentCode() {
+		FlowDetail.Step s = step();
+		return s == null ? null : s.code;
+	}
+
+	public static int turns() {
+		return turns;
+	}
+
+	public static boolean mirrored() {
+		return mirrored;
+	}
 }

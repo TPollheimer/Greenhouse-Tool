@@ -53,6 +53,8 @@ public final class ModConfig {
 	/** The hologram control panel (rotate / switch layout buttons, clicked with chat open). */
 	public boolean holoPanel = true;
 	public boolean holoOnlyInGarden = true;
+	/** Colour the ground blocks (farmland, soul sand, …) of a pasted layout that aren't right yet. */
+	public boolean groundPreview = true;
 	public int holoX = 4;
 	/** Gear check (pet, armor, equipment, best hoe for the mutation you look at). */
 	public boolean gearCheck = true;

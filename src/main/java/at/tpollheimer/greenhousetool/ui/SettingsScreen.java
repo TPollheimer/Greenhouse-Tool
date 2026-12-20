@@ -79,6 +79,8 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("Show the hologram panel", "Rotate, mirror and switch layouts; click it with chat open (T)",
 				toggle(() -> cfg.holoPanel, v -> cfg.holoPanel = v)));
 		rows.add(new Row("Only in the Garden", "Hide it everywhere else", toggle(() -> cfg.holoOnlyInGarden, v -> cfg.holoOnlyInGarden = v)));
+		rows.add(new Row("Show ground blocks", "Colour the blocks under the paste that need farmland, soul sand, end stone…",
+				toggle(() -> cfg.groundPreview, v -> cfg.groundPreview = v)));
 		rows.add(new Row("Hologram keybinds", "Optional, unbound by default: Controls → Greenhouse Tool",
 				new Action(() -> "Controls…", () -> Platform.openKeyBinds(this), false)));
 

@@ -13,6 +13,7 @@ import at.tpollheimer.greenhousetool.ui.AccountsScreen;
 import at.tpollheimer.greenhousetool.api.FlowDetail;
 import at.tpollheimer.greenhousetool.api.SkyShardsApi;
 import at.tpollheimer.greenhousetool.integration.Hologram;
+import at.tpollheimer.greenhousetool.integration.GroundPreview;
 import at.tpollheimer.greenhousetool.gear.GearCheck;
 import java.util.List;
 import at.tpollheimer.greenhousetool.ui.GreenhouseScreen;
@@ -102,6 +103,7 @@ public class ScreenshotTest implements FabricClientGameTest {
 			// The HUD with a hologram on the plot, and the HUD editor
 			FlowDetail flow = SkyShardsApi.detail(picked).join();
 			context.runOnClient(mc -> Hologram.setForTest(flow, 0, 0, 1, true));
+			context.runOnClient(mc -> GroundPreview.setMissingForTest(new java.util.LinkedHashMap<>(java.util.Map.of("soul_sand", 3))));
 			context.runOnClient(mc -> GearCheck.setForTest(List.of(
 					new GearCheck.Line("Rose Dragon", "", GearCheck.State.OK),
 					new GearCheck.Line("Helianthus armor", "4/4", GearCheck.State.OK),

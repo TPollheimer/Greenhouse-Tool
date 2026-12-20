@@ -63,103 +63,120 @@
    "name": "Wheat",
    "kind": "crop",
    "size": 1,
-   "npc": 2.5
+   "npc": 2.5,
+   "ground": "farmland"
   },
   "potato": {
    "name": "Potato",
    "kind": "crop",
    "size": 1,
-   "npc": 1.5
+   "npc": 1.5,
+   "ground": "farmland"
   },
   "carrot": {
    "name": "Carrot",
    "kind": "crop",
    "size": 1,
-   "npc": 1.5
+   "npc": 1.5,
+   "ground": "farmland"
   },
   "pumpkin": {
    "name": "Pumpkin",
    "kind": "crop",
    "size": 1,
-   "npc": 3
+   "npc": 3,
+   "ground": "farmland"
   },
   "melon": {
    "name": "Melon",
    "kind": "crop",
    "size": 1,
-   "npc": 0.5
+   "npc": 0.5,
+   "ground": "farmland"
   },
   "cocoa_beans": {
    "name": "Cocoa Beans",
    "kind": "crop",
    "size": 1,
-   "npc": 1
+   "npc": 1,
+   "ground": "farmland"
   },
   "sugar_cane": {
    "name": "Sugar Cane",
    "kind": "crop",
    "size": 1,
-   "npc": 1.5
+   "npc": 1.5,
+   "ground": "sand"
   },
   "cactus": {
    "name": "Cactus",
    "kind": "crop",
    "size": 1,
-   "npc": 1.5
+   "npc": 1.5,
+   "ground": "sand"
   },
   "nether_wart": {
    "name": "Nether Wart",
    "kind": "crop",
    "size": 1,
-   "npc": 1.5
+   "npc": 1.5,
+   "ground": "soul_sand"
   },
   "red_mushroom": {
    "name": "Red Mushroom",
    "kind": "crop",
    "size": 1,
-   "npc": 3.5
+   "npc": 3.5,
+   "ground": "mycelium"
   },
   "brown_mushroom": {
    "name": "Brown Mushroom",
    "kind": "crop",
    "size": 1,
-   "npc": 3.5
+   "npc": 3.5,
+   "ground": "mycelium"
   },
   "moonflower": {
    "name": "Moonflower",
    "kind": "crop",
    "size": 1,
-   "npc": 2
+   "npc": 2,
+   "ground": "farmland"
   },
   "sunflower": {
    "name": "Sunflower",
    "kind": "crop",
    "size": 1,
-   "npc": 2
+   "npc": 2,
+   "ground": "farmland"
   },
   "wild_rose": {
    "name": "Wild Rose",
    "kind": "crop",
    "size": 1,
-   "npc": 2
+   "npc": 2,
+   "ground": "farmland"
   },
   "fire": {
    "name": "Fire",
    "kind": "crop",
    "size": 1,
-   "npc": 0
+   "npc": 0,
+   "ground": "netherrack"
   },
   "dead_plant": {
    "name": "Dead Plant",
    "kind": "crop",
    "size": 1,
-   "npc": 500
+   "npc": 500,
+   "ground": "farmland"
   },
   "fermento": {
    "name": "Fermento",
    "kind": "crop",
    "size": 1,
-   "npc": 250000
+   "npc": 250000,
+   "ground": "farmland"
   },
   "ashwreath": {
    "name": "Ashwreath",
@@ -167,7 +184,8 @@
    "size": 1,
    "rarity": "common",
    "npc": 0,
-   "stages": 0
+   "stages": 0,
+   "ground": "soul_sand"
   },
   "choconut": {
    "name": "Choconut",
@@ -175,7 +193,8 @@
    "size": 1,
    "rarity": "common",
    "npc": 0,
-   "stages": 0
+   "stages": 0,
+   "ground": "farmland"
   },
   "dustgrain": {
    "name": "Dustgrain",
@@ -183,7 +202,8 @@
    "size": 1,
    "rarity": "common",
    "npc": 0,
-   "stages": 0
+   "stages": 0,
+   "ground": "farmland"
   },
   "gloomgourd": {
    "name": "Gloomgourd",
@@ -191,7 +211,8 @@
    "size": 1,
    "rarity": "common",
    "npc": 0,
-   "stages": 0
+   "stages": 0,
+   "ground": "farmland"
   },
   "lonelily": {
    "name": "Lonelily",
@@ -199,7 +220,8 @@
    "size": 1,
    "rarity": "common",
    "npc": 0,
-   "stages": 0
+   "stages": 0,
+   "ground": "farmland"
   },
   "scourroot": {
    "name": "Scourroot",
@@ -207,7 +229,8 @@
    "size": 1,
    "rarity": "common",
    "npc": 0,
-   "stages": 0
+   "stages": 0,
+   "ground": "farmland"
   },
   "shadevine": {
    "name": "Shadevine",
@@ -215,7 +238,8 @@
    "size": 1,
    "rarity": "common",
    "npc": 0,
-   "stages": 0
+   "stages": 0,
+   "ground": "farmland"
   },
   "veilshroom": {
    "name": "Veilshroom",
@@ -223,7 +247,8 @@
    "size": 1,
    "rarity": "common",
    "npc": 0,
-   "stages": 0
+   "stages": 0,
+   "ground": "mycelium"
   },
   "witherbloom": {
    "name": "Witherbloom",
@@ -231,7 +256,8 @@
    "size": 1,
    "rarity": "common",
    "npc": 0,
-   "stages": 0
+   "stages": 0,
+   "ground": "soul_sand"
   },
   "chocoberry": {
    "name": "Chocoberry",
@@ -239,7 +265,8 @@
    "size": 1,
    "rarity": "uncommon",
    "npc": 0,
-   "stages": 6
+   "stages": 6,
+   "ground": "farmland"
   },
   "cindershade": {
    "name": "Cindershade",
@@ -247,7 +274,8 @@
    "size": 1,
    "rarity": "uncommon",
    "npc": 0,
-   "stages": 8
+   "stages": 8,
+   "ground": "soul_sand"
   },
   "coalroot": {
    "name": "Coalroot",
@@ -255,7 +283,8 @@
    "size": 1,
    "rarity": "uncommon",
    "npc": 0,
-   "stages": 8
+   "stages": 8,
+   "ground": "farmland"
   },
   "creambloom": {
    "name": "Creambloom",
@@ -263,7 +292,8 @@
    "size": 1,
    "rarity": "uncommon",
    "npc": 0,
-   "stages": 6
+   "stages": 6,
+   "ground": "farmland"
   },
   "duskbloom": {
    "name": "Duskbloom",
@@ -271,7 +301,8 @@
    "size": 1,
    "rarity": "uncommon",
    "npc": 0,
-   "stages": 8
+   "stages": 8,
+   "ground": "farmland"
   },
   "thornshade": {
    "name": "Thornshade",
@@ -279,7 +310,8 @@
    "size": 1,
    "rarity": "uncommon",
    "npc": 0,
-   "stages": 8
+   "stages": 8,
+   "ground": "farmland"
   },
   "blastberry": {
    "name": "Blastberry",
@@ -287,7 +319,8 @@
    "size": 1,
    "rarity": "rare",
    "npc": 0,
-   "stages": 6
+   "stages": 6,
+   "ground": "sand"
   },
   "cheesebite": {
    "name": "Cheesebite",
@@ -295,7 +328,8 @@
    "size": 1,
    "rarity": "rare",
    "npc": 0,
-   "stages": 10
+   "stages": 10,
+   "ground": "farmland"
   },
   "chloronite": {
    "name": "Chloronite",
@@ -303,7 +337,8 @@
    "size": 1,
    "rarity": "rare",
    "npc": 0,
-   "stages": 10
+   "stages": 10,
+   "ground": "farmland"
   },
   "do_not_eat_shroom": {
    "name": "Do-not-eat-shroom",
@@ -311,7 +346,8 @@
    "size": 1,
    "rarity": "rare",
    "npc": 0,
-   "stages": 8
+   "stages": 8,
+   "ground": "farmland"
   },
   "fleshtrap": {
    "name": "Fleshtrap",
@@ -319,7 +355,8 @@
    "size": 1,
    "rarity": "rare",
    "npc": 0,
-   "stages": 14
+   "stages": 14,
+   "ground": "farmland"
   },
   "magic_jellybean": {
    "name": "Magic Jellybean",
@@ -327,7 +364,8 @@
    "size": 1,
    "rarity": "rare",
    "npc": 0,
-   "stages": 120
+   "stages": 120,
+   "ground": "sand"
   },
   "noctilume": {
    "name": "Noctilume",
@@ -335,7 +373,8 @@
    "size": 2,
    "rarity": "rare",
    "npc": 0,
-   "stages": 4
+   "stages": 4,
+   "ground": "farmland"
   },
   "snoozling": {
    "name": "Snoozling",
@@ -343,7 +382,8 @@
    "size": 3,
    "rarity": "rare",
    "npc": 0,
-   "stages": 20
+   "stages": 20,
+   "ground": "farmland"
   },
   "soggybud": {
    "name": "Soggybud",
@@ -351,7 +391,8 @@
    "size": 1,
    "rarity": "rare",
    "npc": 0,
-   "stages": 10
+   "stages": 10,
+   "ground": "farmland"
   },
   "chorus_fruit": {
    "name": "Chorus Fruit",
@@ -359,7 +400,8 @@
    "size": 1,
    "rarity": "epic",
    "npc": 0,
-   "stages": 12
+   "stages": 12,
+   "ground": "end_stone"
   },
   "plantboy_advance": {
    "name": "PlantBoy Advance",
@@ -367,7 +409,8 @@
    "size": 2,
    "rarity": "epic",
    "npc": 0,
-   "stages": 12
+   "stages": 12,
+   "ground": "farmland"
   },
   "puffercloud": {
    "name": "Puffercloud",
@@ -375,7 +418,8 @@
    "size": 1,
    "rarity": "epic",
    "npc": 0,
-   "stages": 14
+   "stages": 14,
+   "ground": "farmland"
   },
   "shellfruit": {
    "name": "Shellfruit",
@@ -383,7 +427,8 @@
    "size": 1,
    "rarity": "epic",
    "npc": 0,
-   "stages": 0
+   "stages": 0,
+   "ground": "farmland"
   },
   "startlevine": {
    "name": "Startlevine",
@@ -391,7 +436,8 @@
    "size": 1,
    "rarity": "epic",
    "npc": 0,
-   "stages": 12
+   "stages": 12,
+   "ground": "farmland"
   },
   "stoplight_petal": {
    "name": "Stoplight Petal",
@@ -399,7 +445,8 @@
    "size": 1,
    "rarity": "epic",
    "npc": 0,
-   "stages": 12
+   "stages": 12,
+   "ground": "farmland"
   },
   "thunderling": {
    "name": "Thunderling",
@@ -407,7 +454,8 @@
    "size": 1,
    "rarity": "epic",
    "npc": 0,
-   "stages": 16
+   "stages": 16,
+   "ground": "farmland"
   },
   "turtlellini": {
    "name": "Turtlellini",
@@ -415,7 +463,8 @@
    "size": 1,
    "rarity": "rare",
    "npc": 0,
-   "stages": 0
+   "stages": 0,
+   "ground": "farmland"
   },
   "zombud": {
    "name": "Zombud",
@@ -423,7 +472,8 @@
    "size": 1,
    "rarity": "epic",
    "npc": 0,
-   "stages": 16
+   "stages": 16,
+   "ground": "soul_sand"
   },
   "all_in_aloe": {
    "name": "All-in Aloe",
@@ -431,7 +481,8 @@
    "size": 1,
    "rarity": "legendary",
    "npc": 0,
-   "stages": 27
+   "stages": 27,
+   "ground": "sand"
   },
   "devourer": {
    "name": "Devourer",
@@ -439,7 +490,8 @@
    "size": 1,
    "rarity": "legendary",
    "npc": 0,
-   "stages": 16
+   "stages": 16,
+   "ground": "farmland"
   },
   "glasscorn": {
    "name": "Glasscorn",
@@ -447,7 +499,8 @@
    "size": 2,
    "rarity": "legendary",
    "npc": 0,
-   "stages": 8
+   "stages": 8,
+   "ground": "sand"
   },
   "godseed": {
    "name": "Godseed",
@@ -455,7 +508,8 @@
    "size": 3,
    "rarity": "legendary",
    "npc": 0,
-   "stages": 40
+   "stages": 40,
+   "ground": "farmland"
   },
   "jerryflower": {
    "name": "Jerryflower",
@@ -463,7 +517,8 @@
    "size": 1,
    "rarity": "legendary",
    "npc": 0,
-   "stages": 10
+   "stages": 10,
+   "ground": "farmland"
   },
   "phantomleaf": {
    "name": "Phantomleaf",
@@ -471,7 +526,8 @@
    "size": 1,
    "rarity": "legendary",
    "npc": 0,
-   "stages": 15
+   "stages": 15,
+   "ground": "soul_sand"
   },
   "timestalk": {
    "name": "Timestalk",
@@ -479,7 +535,8 @@
    "size": 1,
    "rarity": "legendary",
    "npc": 0,
-   "stages": 14
+   "stages": 14,
+   "ground": "end_stone"
   },
   "seeds": {
    "name": "Seeds",

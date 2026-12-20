@@ -854,7 +854,7 @@ public class GreenhouseScreen extends BaseScreen {
 		long dayStart = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
 		double avg7 = data.perDay(7, now);
 		int tw = (w - 4) / 2;
-		p.tile(x0, y, x0 + tw, y + 25, "Next stage", stage < 0 ? "open Diagnostics" : Fmt.duration(stage - now), stage < 0 ? t.textFaint : t.warn);
+		p.tile(x0, y, x0 + tw, y + 25, "Next stage", stage < 0 ? "use Diagnostics Tool" : Fmt.duration(stage - now), stage < 0 ? t.textFaint : t.warn);
 		p.tile(x0 + tw + 4, y, x1, y + 25, "Next harvest", harvest < 0 ? "after 1st harvest" : harvest <= now ? "READY" : Fmt.duration(harvest - now), harvest > 0 && harvest <= now ? t.good : t.warn);
 		y += 29;
 		p.tile(x0, y, x0 + tw, y + 25, "Today", Fmt.coins(data.valueSince(dayStart)) + " (" + data.countSince(dayStart) + ")", t.coins);

@@ -50,6 +50,8 @@ public final class GameData {
 	}
 
 	private static final Map<String, Item> ITEMS = new LinkedHashMap<>();
+	/** The block a crop or mutation is planted on: farmland, soul_sand, sand, end_stone, mycelium, netherrack. */
+	private static final Map<String, String> GROUND = new java.util.HashMap<>();
 	private static final List<String> PALETTE = new ArrayList<>();
 	private static final Map<String, Double> NPC_OVERRIDES = new HashMap<>();
 	private static final Map<String, String> NAME_ALIASES = Map.ofEntries(
@@ -85,6 +87,7 @@ public final class GameData {
 				JsonObject o = e.getValue().getAsJsonObject();
 				boolean mutation = "mutation".equals(o.get("kind").getAsString());
 				Rarity rarity = mutation && o.has("rarity") ? Rarity.of(o.get("rarity").getAsString()) : Rarity.NONE;
+				if (o.has("ground") && !o.get("ground").isJsonNull()) GROUND.put(e.getKey(), o.get("ground").getAsString());
 				ITEMS.put(e.getKey(), new Item(e.getKey(), o.get("name").getAsString(), mutation, o.get("size").getAsInt(), rarity, o.get("npc").getAsDouble()));
 			}
 		} catch (Exception e) {
@@ -191,5 +194,22 @@ public final class GameData {
 		if (ITEMS.containsKey(id)) return true;
 		for (String w : FARM_WORDS) if (id.contains(w)) return true;
 		return false;
+	}
+
+	/** The ground block id ("soul_sand"), or null if unknown. */
+	public static String ground(String id) {
+		return GROUND.get(id);
+	}
+
+	/** The item whose name matches, ignoring case, spaces and punctuation, and a trailing "Seeds"/"s" ("Melon Seeds" → melon, "Dead Plants" → dead_plant). */
+	public static String idForName(String name) {
+		String n = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
+		for (String candidate : new String[] {n, n.replaceAll("seeds$", ""), n.replaceAll("s$", "")}) {
+			if (candidate.isEmpty()) continue;
+			for (Item item : ITEMS.values()) {
+				if (item.name().toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "").equals(candidate)) return item.id();
+			}
+		}
+		return null;
 	}
 }

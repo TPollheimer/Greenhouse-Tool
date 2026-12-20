@@ -1,0 +1,166 @@
+package at.tpollheimer.greenhousetool.integration;
+
+import java.lang.reflect.Field;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+import de.hysky.skyblocker.skyblock.garden.GreenhouseCrops;
+import de.hysky.skyblocker.skyblock.garden.GreenhousePaste;
+import de.hysky.skyblocker.utils.render.LevelRenderExtractionCallback;
+import de.hysky.skyblocker.utils.render.primitive.PrimitiveCollector;
+
+import at.tpollheimer.greenhousetool.GreenhouseTool;
+import at.tpollheimer.greenhousetool.config.ModConfig;
+import at.tpollheimer.greenhousetool.data.GameData;
+import at.tpollheimer.greenhousetool.data.GroundGrid;
+import at.tpollheimer.greenhousetool.data.Layout;
+
+/**
+ * Skyblocker's paste preview shows the crops but not what they're planted on. This colours every ground block of the
+ * pasted layout that isn't the right one yet (farmland, soul sand, sand, end stone, mycelium, netherrack), drawn
+ * through Skyblocker's own world renderer so it lines up with its preview, rotation and mirroring included.
+ */
+public final class GroundPreview {
+	public record Ground(String id, String label, float[] rgb) {
+		public int argb() {
+			return 0xFF000000 | Math.round(rgb[0] * 255) << 16 | Math.round(rgb[1] * 255) << 8 | Math.round(rgb[2] * 255);
+		}
+	}
+
+	public static final Map<String, Ground> GROUNDS = Map.of(
+			"farmland", new Ground("farmland", "farmland", new float[] {1.0f, 0.62f, 0.2f}),
+			"soul_sand", new Ground("soul_sand", "soul sand", new float[] {0.35f, 0.5f, 1.0f}),
+			"sand", new Ground("sand", "sand", new float[] {1.0f, 0.93f, 0.35f}),
+			"end_stone", new Ground("end_stone", "end stone", new float[] {0.3f, 0.95f, 0.95f}),
+			"mycelium", new Ground("mycelium", "mycelium", new float[] {0.85f, 0.35f, 1.0f}),
+			"netherrack", new Ground("netherrack", "netherrack", new float[] {1.0f, 0.3f, 0.3f}));
+
+	private static Field cornerField, targetField;
+	private static boolean unavailable, frozen;
+	private static String cachedCode;
+	private static GroundGrid cachedGrid;
+	/** Wrong ground blocks in the last frame, per ground id (in a fixed order for the HUD). */
+	private static volatile Map<String, Integer> missing = Map.of();
+
+	private GroundPreview() {
+	}
+
+	public static void init() {
+		try {
+			cornerField = GreenhousePaste.class.getDeclaredField("greenhouseCorner");
+			targetField = GreenhousePaste.class.getDeclaredField("targetGreenhouse");
+			cornerField.setAccessible(true);
+			targetField.setAccessible(true);
+			LevelRenderExtractionCallback.EVENT.register(GroundPreview::render);
+		} catch (Throwable t) {
+			unavailable = true;
+			GreenhouseTool.LOGGER.warn("Ground preview unavailable with this Skyblocker version: {}", t.toString());
+		}
+	}
+
+	/** Ground blocks still to place for the current paste, e.g. {soul_sand=3, end_stone=2}. */
+	public static Map<String, Integer> missing() {
+		return missing;
+	}
+
+	private static void render(PrimitiveCollector collector) {
+		if (frozen) return;
+		Minecraft mc = Minecraft.getInstance();
+		if (unavailable || mc.level == null || mc.player == null || !ModConfig.get().groundPreview || !SkyblockerBridge.isInGarden()) {
+			missing = Map.of();
+			return;
+		}
+		BlockPos corner;
+		int[][] target;
+		try {
+			corner = (BlockPos) cornerField.get(null);
+			target = (int[][]) targetField.get(null);
+		} catch (Throwable t) {
+			unavailable = true;
+			missing = Map.of();
+			return;
+		}
+		if (corner == null || target == null || target.length != GroundGrid.SIZE) {
+			missing = Map.of();
+			return;
+		}
+		// Same area check as Skyblocker's preview: only on the greenhouse plot
+		double px = mc.player.getX(), pz = mc.player.getZ();
+		if (px < corner.getX() - 43 || px > corner.getX() + 53 || pz < corner.getZ() - 43 || pz > corner.getZ() + 53) {
+			missing = Map.of();
+			return;
+		}
+
+		GroundGrid grid = gridFor(target);
+		Map<String, Integer> counts = new LinkedHashMap<>();
+		for (int x = 0; x < GroundGrid.SIZE; x++) {
+			for (int z = 0; z < GroundGrid.SIZE; z++) {
+				int t = target[x][z];
+				if (t < 0) continue;
+				String need = grid != null ? grid.ground[x][z] : t > 0 ? groundOfSkyblockerCrop(t) : null;
+				Ground ground = need == null ? null : GROUNDS.get(need);
+				if (ground == null) continue;
+				BlockPos pos = corner.offset(x, 0, z);
+				if (isGround(mc.level.getBlockState(pos), need)) continue;
+				counts.merge(need, 1, Integer::sum);
+				AABB box = new AABB(pos).inflate(0.004);
+				collector.submitFilledBox(box, ground.rgb(), 0.32f, false);
+				collector.submitOutlinedBox(box, ground.rgb(), 0.95f, 2.5f, false);
+			}
+		}
+		missing = counts;
+	}
+
+	/** The pasted layout (when it came from this mod) in the orientation Skyblocker shows it, or null. */
+	private static GroundGrid gridFor(int[][] target) {
+		String code = Hologram.currentCode();
+		if (code == null) return null;
+		if (!code.equals(cachedCode)) {
+			cachedCode = code;
+			try {
+				cachedGrid = GroundGrid.of(Layout.decode(code));
+			} catch (RuntimeException e) {
+				cachedGrid = null;
+			}
+		}
+		return cachedGrid == null ? null : cachedGrid.matching(target, Hologram.turns(), Hologram.mirrored());
+	}
+
+	/** For layouts pasted some other way: planted crops still tell their ground; mutation spots don't. */
+	private static String groundOfSkyblockerCrop(int cropId) {
+		try {
+			GreenhouseCrops.Crop crop = GreenhouseCrops.CROP_BY_INT.get(cropId);
+			if (crop == null) return null;
+			String id = GameData.idForName(crop.name());
+			return id == null ? null : GameData.ground(id);
+		} catch (Throwable t) {
+			return null;
+		}
+	}
+
+	private static boolean isGround(BlockState state, String ground) {
+		Block b = state.getBlock();
+		return switch (ground) {
+			case "farmland" -> b == Blocks.FARMLAND;
+			case "soul_sand" -> b == Blocks.SOUL_SAND;
+			case "sand" -> b == Blocks.SAND || b == Blocks.RED_SAND;
+			case "end_stone" -> b == Blocks.END_STONE;
+			case "mycelium" -> b == Blocks.MYCELIUM;
+			case "netherrack" -> b == Blocks.NETHERRACK;
+			default -> true;
+		};
+	}
+
+	/** For the in-game test (no greenhouse there). */
+	public static void setMissingForTest(Map<String, Integer> counts) {
+		missing = counts;
+		frozen = true;
+	}
+}
