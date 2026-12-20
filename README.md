@@ -58,10 +58,19 @@ Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved 
 | `/ght every <n>` | Set how many growth cycles you wait between harvests |
 | `/ght cycle <time>` | Set your growth cycle length, e.g. `/ght cycle 1h 44m 20s` (default ~1h 44m, max stats) |
 | `/ght gear` | Print the gear check in chat |
+| `/ght stage <time>` | Set the time to the next growth stage by hand, e.g. `/ght stage 1h 20m` |
 | `/ght settings` | Settings: turn things off, theme, HUDs, tracker, rankings, accounts, files |
 | `/ght hud` | Drag the tracker HUD and the hologram panel where you want them (arrow keys nudge, Shift ×10, R resets) |
 | `/ght hud on` / `off` / `<x> <y>` | Turn the HUD on or off, or place it exactly |
 | `/ght reset confirm` | Delete your harvest history |
+
+### Ground blocks
+
+Skyblocker's paste preview shows the crops but not what they're planted on. While a layout is pasted, Greenhouse Tool colours every ground block under it that isn't right yet: farmland (orange), soul sand (blue), sand (yellow), end stone (cyan), mycelium (purple), netherrack (red). The hologram panel lists how many of each are still to place. Mutation spots get their ground when the layout was pasted from Greenhouse Tool; planted crops always do.
+
+### What harvests are worth
+
+The tracker values everything you harvest, enchanted and compacted items included, at NPC prices from Hypixel's item list, or at Bazaar prices. Switch with the button above the item list or in Settings (NPC, Bazaar instant-sell, Bazaar sell offer, best of both). Only crop items count from your inventory, and nothing is counted while a menu is open.
 
 ### Gear check
 
