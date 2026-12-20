@@ -27,6 +27,10 @@ public final class FrameClip {
 	public final int width, height, fps, frames;
 	/** Optional sound to play with it: a sound id from a resource pack, e.g. "greenhouse_tool:meme.clip1". */
 	public String sound;
+	/** Overlay that runs for the whole chaos (instead of taking its turn in the sequence). */
+	public boolean loop;
+	/** Stretched over the whole screen (an ending like a TV test card). */
+	public boolean fullscreen;
 	/** Per frame: runs packed as y, x0, x1, argb. */
 	private final int[][] runs;
 
@@ -54,6 +58,8 @@ public final class FrameClip {
 		int fps = o.has("fps") ? o.get("fps").getAsInt() : 12;
 		FrameClip clip = fromSheet(name, sheet, n, Math.max(1, fps), w, h);
 		if (o.has("sound")) clip.sound = o.get("sound").getAsString();
+		if (o.has("loop")) clip.loop = o.get("loop").getAsBoolean();
+		if (o.has("fullscreen")) clip.fullscreen = o.get("fullscreen").getAsBoolean();
 		return clip;
 	}
 

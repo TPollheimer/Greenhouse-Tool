@@ -93,7 +93,7 @@ You can also bind keys for all of these under *Greenhouse Tool* in Controls (unb
 
 Break a gemstone and a cat mines it in the top-right corner for 3 seconds (the next gemstone swaps in and restarts the timer; at the end it zooms into the camera). A Glossy Gemstone drop sets off 10 seconds of MLG chaos, then an optional ending clip. Settings → Memes: on/off, speed, ending on/off and its own speed, sounds. Try it with `/ght meme cat` and `/ght meme glossy`.
 
-Your own animations go in `config/greenhouse-tool/meme/`: `cat.png`, `ending.png` and `chaos/*.png` (frames side by side) each with a `.json` (`{"frames":120,"fps":12,"width":56,"height":96,"sound":"greenhouse_tool:meme.x"}`). Sounds come from a resource pack with `assets/greenhouse_tool/sounds.json`. `/ght meme reload` picks up changes. None of these files are part of the mod.
+Your own animations go in `config/greenhouse-tool/meme/`, each a PNG strip (frames side by side) with a `.json` (`{"frames":120,"fps":12,"width":56,"height":96,"sound":"greenhouse_tool:meme.x"}`): `cat.png` (the cat), `overlay/*.png` (full-screen overlays during the chaos: `"loop":true` ones run the whole time, the others take turns in name order), `chaos/*.png` (small clips flying around the edges) and `ending.png` (after the chaos; `"fullscreen":true` fills the screen). Sounds come from a resource pack with `assets/greenhouse_tool/sounds.json`. `/ght meme reload` picks up changes. None of these files are part of the mod.
 
 ## Staying within Hypixel's rules
 

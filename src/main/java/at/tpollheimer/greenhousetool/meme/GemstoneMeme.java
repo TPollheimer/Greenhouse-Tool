@@ -139,6 +139,10 @@ public final class GemstoneMeme {
 	/** Your own animations from config/greenhouse-tool/meme/: cat.png (+ .json) and chaos/*.png (+ .json). */
 	private static FrameClip customCat;
 	private static List<FrameClip> chaosClips = List.of();
+	/** Full-screen overlays from meme/overlay/: loop ones run the whole time, the others take turns. */
+	private static List<FrameClip> overlayLoops = List.of(), overlaySequence = List.of();
+	private static int overlayIndex = -1;
+	private static long overlayStart;
 
 	private static BlockPos watchPos;
 	private static Item watchItem;
@@ -204,12 +208,20 @@ public final class GemstoneMeme {
 		}
 		chaosClips = FrameClip.loadAll(dir.resolve("chaos"));
 		try {
+			java.nio.file.Files.createDirectories(dir.resolve("overlay"));
+		} catch (java.io.IOException ignored) {
+			// nothing to load then
+		}
+		List<FrameClip> overlays = FrameClip.loadAll(dir.resolve("overlay"));
+		overlayLoops = overlays.stream().filter(c -> c.loop).toList();
+		overlaySequence = overlays.stream().filter(c -> !c.loop).toList();
+		try {
 			endingClip = FrameClip.load(dir, "ending");
 		} catch (java.io.IOException | RuntimeException e) {
 			endingClip = null;
 		}
 		return (customCat != null ? "your cat (" + customCat.frames + " frames)" : "the built-in cat") + ", " + chaosClips.size() + " chaos clip(s)"
-				+ (endingClip != null ? ", an ending clip" : "");
+				+ ", " + (overlayLoops.size() + overlaySequence.size()) + " overlay(s)" + (endingClip != null ? ", an ending clip" : "");
 	}
 
 	// ---- Triggers -------------------------------------------------------------------------------------------
@@ -229,6 +241,10 @@ public final class GemstoneMeme {
 		glossyStart = now;
 		glossyUntil = now + (long) (GLOSSY_MS / speed());
 		endingStart = 0;
+		overlayIndex = -1;
+		if (ModConfig.get().memeSound) {
+			for (FrameClip c : overlayLoops) if (c.sound != null) Platform.playSound(c.sound, Math.min(2, speed()), 1.0f);
+		}
 		bits.clear();
 		hornAgain = true;
 		nextDing = now + 250;
@@ -367,6 +383,28 @@ public final class GemstoneMeme {
 		g.pop();
 	}
 
+	/** Your full-screen overlays: the loop ones the whole time, the others one after another (with their sound). */
+	private static void drawOverlays(Gfx g, long now, int w, int h) {
+		float s = speed();
+		for (FrameClip c : overlayLoops) fullscreen(g, c, (long) ((now - glossyStart) * s), w, h);
+		if (overlaySequence.isEmpty()) return;
+		FrameClip current = overlayIndex < 0 ? null : overlaySequence.get(overlayIndex % overlaySequence.size());
+		if (current == null || (now - overlayStart) * s >= current.durationMs()) {
+			overlayIndex++;
+			overlayStart = now;
+			current = overlaySequence.get(overlayIndex % overlaySequence.size());
+			if (ModConfig.get().memeSound && current.sound != null) Platform.playSound(current.sound, Math.min(2, s), 1.0f);
+		}
+		fullscreen(g, current, (long) ((now - overlayStart) * s), w, h);
+	}
+
+	private static void fullscreen(Gfx g, FrameClip c, long elapsed, int w, int h) {
+		g.push();
+		g.scaleXY(w / (float) c.width, h / (float) c.height);
+		c.draw(g, c.frameAt(elapsed), 0, 0);
+		g.pop();
+	}
+
 	/** After the chaos: your ending clip, big in the middle, with its sound. */
 	private static void drawEnding(Gfx g, long now, int w, int h) {
 		if (endingStart == 0) {
@@ -374,6 +412,10 @@ public final class GemstoneMeme {
 			if (ModConfig.get().memeSound && endingClip.sound != null) Platform.playSound(endingClip.sound, Math.min(2, endingSpeed()), 1);
 		}
 		FrameClip c = endingClip;
+		if (c.fullscreen) {
+			fullscreen(g, c, (long) ((now - endingStart) * endingSpeed()), w, h);
+			return;
+		}
 		float k = h * 0.6f / c.height;
 		g.push();
 		g.translate(w / 2f - c.width * k / 2, h / 2f - c.height * k / 2);
@@ -443,6 +485,8 @@ public final class GemstoneMeme {
 		if ((now / 150) % 4 == 1) sparkle(g, 5, -1, 0xFFFFFFFF);
 		g.pop();
 
+		drawOverlays(g, now, w, h);
+
 		// "+1 GLOSSY GEMSTONE"
 		String banner = "+1 GLOSSY GEMSTONE";
 		g.push();
@@ -481,7 +525,7 @@ public final class GemstoneMeme {
 
 	private static void updateBits(long now, float dt, int w, int h, float fade) {
 		bits.removeIf(b -> now - b.born > b.life);
-		int want = (int) (34 * fade);
+		int want = (int) ((overlayLoops.isEmpty() && overlaySequence.isEmpty() ? 34 : 20) * fade);
 		while (bits.size() < want) bits.add(spawn(now, w, h));
 		for (Bit b : bits) {
 			b.x += b.vx * dt;
