@@ -57,10 +57,17 @@ Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved 
 | `/ght theme [name]` | List themes, or switch to one |
 | `/ght every <n>` | Set how many growth cycles you wait between harvests |
 | `/ght cycle <time>` | Set your growth cycle length, e.g. `/ght cycle 1h 44m 20s` (default ~1h 44m, max stats) |
+| `/ght gear` | Print the gear check in chat |
 | `/ght settings` | Settings: turn things off, theme, HUDs, tracker, rankings, accounts, files |
 | `/ght hud` | Drag the tracker HUD and the hologram panel where you want them (arrow keys nudge, Shift ×10, R resets) |
 | `/ght hud on` / `off` / `<x> <y>` | Turn the HUD on or off, or place it exactly |
 | `/ght reset confirm` | Delete your harvest history |
+
+### Gear check
+
+In the Garden a small box checks your farming setup: **Rose Dragon** pet, **Helianthus** armor (4/4), **Rooted** equipment (3 of necklace/belt/gloves) and **Zorro's Cape**. While you hold a hoe and look at a mutation, it also says whether that's the best hoe for it and whether the needed Turbo enchants are on it (e.g. Coalroot: Gauss Carrot Hoe with Turbo-Potato and Turbo-Warts). Green is right, red is wrong, grey is not known yet. When you enter the Garden, anything wrong is also listed in chat.
+
+The pet and equipment come from Skyblocker, which only knows them after you've opened `/pets` and `/equipment` once. `/ght gear` prints the check in chat. The rules live in `gear.json`: Settings → Gear check → Edit rules puts a copy in the config folder that you can change (Reload applies it).
 
 ### Hologram panel
 
