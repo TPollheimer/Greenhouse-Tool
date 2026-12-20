@@ -84,7 +84,7 @@ public class GreenhouseScreen extends BaseScreen {
 		lx1 = Math.max(280, (int) (width * 0.55));
 		rx0 = lx1 + (Themes.current().hasFrame ? 3 : 6);
 		rx1 = width - m;
-		listTop = ly0 + 58;
+		listTop = ly0 + 70;
 		detailBottom = ly1 - 40;
 
 		searchBox = new EditBox(font, lx1 - 112, ly0 + 40, 104, 12, Component.literal("Search"));
@@ -317,13 +317,13 @@ public class GreenhouseScreen extends BaseScreen {
 		int x0 = lx0 + 4, x1 = lx1 - 4, y0 = listTop, y1 = ly1 - 4;
 		int perRight = coinsRight() - 44, upRight = perRight - 46;
 		int upWidth = t.uptimeStyle == Theme.UptimeStyle.BAR ? 64 : 30;
-		g.fill(x0, y0 - 12, x1, y0 - 11, Painter.alpha(t.chipBorder, 0x80));
-		p.label("#", x0 + 4, y0 - 9);
-		p.label("Flow", x0 + 40, y0 - 9);
+		g.fill(x0, y0 - 2, x1, y0 - 1, Painter.alpha(t.chipBorder, 0x80));
+		p.label("#", x0 + 4, y0 - 11);
+		p.label("Flow", x0 + 40, y0 - 11);
 		String upL = t.label("Uptime"), tgL = t.label("Target"), cL = t.label("Coins/d");
-		g.text(upL, upRight - g.width(upL), y0 - 9, t.label, false);
-		g.text(tgL, perRight - g.width(tgL), y0 - 9, t.label, false);
-		g.text(cL, coinsRight() - g.width(cL), y0 - 9, t.label, false);
+		g.text(upL, upRight - g.width(upL), y0 - 11, t.label, false);
+		g.text(tgL, perRight - g.width(tgL), y0 - 11, t.label, false);
+		g.text(cL, coinsRight() - g.width(cL), y0 - 11, t.label, false);
 		if (status != null) {
 			int yy = y0 + 6;
 			for (FormattedCharSequence line : g.wrap(status, x1 - x0 - 12)) {
@@ -411,7 +411,9 @@ public class GreenhouseScreen extends BaseScreen {
 		int tx = x0 + p.marker(x0, y + 4, color);
 		p.icon(e.mainTarget, tx, y + 1, 14);
 		tx += 17;
-		g.text(g.clip(e.title, x1 - coinsW - 8 - tx), tx, y + 4, color, t.textShadow);
+		int stampW = t.stamp && e.verified() ? g.width("VERIFIED") + 18 : 0;
+		g.text(g.clip(e.title, x1 - coinsW - 8 - stampW - tx), tx, y + 4, color, t.textShadow);
+		if (stampW > 0) p.stamp(x1 - coinsW - stampW, y - 2, "VERIFIED", "every " + cfg.every);
 		g.push();
 		g.translate(x1 - coinsW, y);
 		g.scale(1.5f);
@@ -422,7 +424,6 @@ public class GreenhouseScreen extends BaseScreen {
 		g.text(g.clip(by, w - 70), x0, y, t.textFaint, false);
 		p.rightText("coins/day", x1, y, t.textFaint);
 		y += 13;
-		if (t.stamp && e.verified()) p.stamp(x1 - 64, y - 4, "VERIFIED", "every " + cfg.every);
 
 		// stat tiles
 		if (e.verified()) {
@@ -801,6 +802,21 @@ public class GreenhouseScreen extends BaseScreen {
 		}
 
 		y += 4;
+		p.label("Profit per day, last 7 days", x0, y);
+		y += 10;
+		List<Painter.Point> days = new ArrayList<>();
+		LocalDate today = LocalDate.now();
+		for (int d = 6; d >= 0; d--) {
+			LocalDate day = today.minusDays(d);
+			long from = day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+			long to = day.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+			double v = 0;
+			for (TrackerData.Session s : data.sessions) if (s.end >= from && s.end < to) v += s.value();
+			String label = d == 0 ? "today" : day.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH);
+			days.add(new Painter.Point(label, v, v > 0 ? Fmt.coins(v) : "", d == 0));
+		}
+		p.chart(x0, y, w, 58, days, null);
+		y += 64;
 		Map<String, Double> items;
 		String header;
 		if (selectedSession >= 0 && selectedSession < data.sessions.size()) {

@@ -25,6 +25,7 @@ public class ScreenshotTest implements FabricClientGameTest {
 			seedTracker();
 		});
 		context.getInput().resizeWindow(1920, 1080);
+		context.getInput().setCursorPos(2, 1078); // out of the way, so no tooltips
 		context.waitTicks(10);
 
 		// The account screens work from the title screen

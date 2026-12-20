@@ -13,7 +13,6 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Util;
 
 /** Small version-specific helpers (Minecraft 26.3). */
 public final class Platform {
@@ -36,7 +35,7 @@ public final class Platform {
 	}
 
 	public static void openUri(String uri) {
-		Util.getPlatform().openUri(java.net.URI.create(uri));
+		com.mojang.blaze3d.Blaze3D.openUri(java.net.URI.create(uri));
 	}
 
 	/** Runs a client command (Fabric handles it locally; nothing is sent to the server for client commands). */

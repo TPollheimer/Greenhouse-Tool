@@ -74,8 +74,10 @@ public class AccountsScreen extends BaseScreen {
 		Painter p = new Painter(g, hits, mx, my);
 		Theme t = p.t;
 		p.backdrop(width, height);
+		List<Row> rows = rows();
 		int w = Math.min(440, width - 24);
-		int x0 = (width - w) / 2, x1 = x0 + w, y0 = 18, y1 = height - 18;
+		int h = Math.max(190, Math.min(height - 36, 120 + rows.size() * ROW_H + (status != null ? 20 : 0)));
+		int x0 = (width - w) / 2, x1 = x0 + w, y0 = (height - h) / 2, y1 = y0 + h;
 		if (t.hasFrame) p.frame(x0 - 8, y0 - 8, x1 + 8, y1 + 8);
 		p.panel(t.panel, x0, y0, x1, y1);
 		p.title("ACCOUNTS", x0 + 10, y0 + 8);
@@ -83,7 +85,6 @@ public class AccountsScreen extends BaseScreen {
 
 		int listTop = y0 + 26, listBottom = y1 - 64;
 		g.fill(x0 + 6, listTop - 3, x1 - 6, listTop - 2, Painter.alpha(t.chipBorder, 0x80));
-		List<Row> rows = rows();
 		double max = Math.max(0, rows.size() * ROW_H - (listBottom - listTop));
 		scroll = Math.max(0, Math.min(scroll, max));
 		String current = Minecraft.getInstance().getUser().getProfileId().toString();
