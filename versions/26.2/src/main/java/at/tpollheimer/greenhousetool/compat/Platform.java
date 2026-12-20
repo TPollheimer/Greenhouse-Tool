@@ -133,4 +133,13 @@ public final class Platform {
 			// unknown sound: stay quiet
 		}
 	}
+
+	/** True if a sound with this id exists (a vanilla one, or one from an enabled resource pack). */
+	public static boolean hasSound(String id) {
+		try {
+			return Minecraft.getInstance().getSoundManager().getSoundEvent(Identifier.parse(id)) != null;
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
 }

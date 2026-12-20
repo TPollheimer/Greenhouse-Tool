@@ -45,6 +45,9 @@ jobs:
           fi
           echo "Minecraft jar: $JAR"
           test -n "$JAR"
+          for j in $(find ~/.gradle/caches/fabric-loom -path "*${{ matrix.mc }}*" -name "*.jar" 2>/dev/null); do
+            if unzip -l "$j" 2>/dev/null | grep -q " version.json$"; then echo "version.json in $j:"; unzip -p "$j" version.json | tr -d '\n' | head -c 600; echo; break; fi
+          done
           javap -p -cp "$JAR" net.minecraft.client.Minecraft > minecraft-members.txt
           fail=0
           for f in services user profileFuture userApiService userPropertiesFuture remoteFriendListUpdateHandler playerSocialManager telemetryManager profileKeyPairManager reportingContext; do

@@ -136,7 +136,7 @@ public class ScreenshotTest implements FabricClientGameTest {
 					java.nio.file.Path dir = GemstoneMeme.folder();
 					writeClip(dir, "cat", 0xFFFF8800, 40, 60, 2000);
 					writeClip(dir.resolve("chaos"), "test", 0xFF00CCFF, 48, 27, 1000);
-					writeClip(dir, "ending", 0xFFFF00CC, 64, 36, 2000);
+					writeClip(dir, "ending", 0xFFFF00CC, 64, 36, 10000);
 				} catch (java.io.IOException e) {
 					throw new RuntimeException(e);
 				}
@@ -148,7 +148,9 @@ public class ScreenshotTest implements FabricClientGameTest {
 			context.runOnClient(mc -> GemstoneMeme.onGlossy());
 			context.waitTicks(30);
 			context.takeScreenshot("meme-own-chaos");
-			context.waitTicks(100);
+			// The chaos takes 10 s of real time; the test machine runs slowly, so wait for the ending itself
+			context.waitFor(mc -> GemstoneMeme.phase() == GemstoneMeme.Phase.ENDING, 20 * 120);
+			context.waitTicks(5);
 			context.takeScreenshot("meme-own-ending");
 			context.runOnClient(mc -> {
 				try {

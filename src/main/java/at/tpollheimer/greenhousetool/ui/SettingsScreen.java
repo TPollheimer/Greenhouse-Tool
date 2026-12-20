@@ -153,6 +153,9 @@ public class SettingsScreen extends BaseScreen {
 		section("Memes");
 		rows.add(new Row("Gemstone cat & Glossy montage", "A cat mines every gemstone you break; a Glossy drop goes full MLG",
 				toggle(() -> cfg.memeGemstones, v -> cfg.memeGemstones = v)));
+		rows.add(new Row("Meme speed", "Speeds up the cat and the chaos", new Choice(() -> speedLabel(cfg.memeSpeed), () -> cfg.memeSpeed = nextSpeed(cfg.memeSpeed))));
+		rows.add(new Row("Ending after the chaos", "Your ending clip (meme/ending.png) once the chaos is over", toggle(() -> cfg.memeEnding, v -> cfg.memeEnding = v)));
+		rows.add(new Row("Ending speed", "Speeds up just the ending", new Choice(() -> speedLabel(cfg.memeEndingSpeed), () -> cfg.memeEndingSpeed = nextSpeed(cfg.memeEndingSpeed))));
 		rows.add(new Row("Meme sounds", "Minecraft's own sounds: goat horn, hit dings, fireworks", toggle(() -> cfg.memeSound, v -> cfg.memeSound = v)));
 		rows.add(new Row("Your own cat & chaos clips", "cat.png and chaos/*.png in config/greenhouse-tool/meme", new Action(() -> "Open", () -> {
 			GemstoneMeme.loadFiles();
@@ -183,6 +186,17 @@ public class SettingsScreen extends BaseScreen {
 
 	private static Toggle toggle(BooleanSupplier get, Consumer<Boolean> set) {
 		return new Toggle(get, set);
+	}
+
+	private static final double[] SPEEDS = {1, 1.5, 2, 3};
+
+	private static String speedLabel(double v) {
+		return (v == Math.rint(v) ? String.valueOf((int) v) : String.valueOf(v)) + "×";
+	}
+
+	private static double nextSpeed(double v) {
+		for (int i = 0; i < SPEEDS.length; i++) if (Math.abs(SPEEDS[i] - v) < 0.01) return SPEEDS[(i + 1) % SPEEDS.length];
+		return 1;
 	}
 
 	private static String capitalize(String s) {

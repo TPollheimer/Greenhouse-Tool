@@ -30,7 +30,9 @@ import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
  * Minecraft's own.
  */
 public final class GemstoneMeme {
-	private static final long CAT_MS = 3000, ZOOM_MS = 380, GLOSSY_MS = 6000;
+	private static final long CAT_MS = 3000, ZOOM_MS = 380, GLOSSY_MS = 10000;
+	/** Your sounds (from the "Greenhouse Tool Meme Sounds" resource pack), if it's enabled. */
+	private static final String[] PACK_SOUNDS = {"greenhouse_tool:meme.airhorn", "greenhouse_tool:meme.vineboom", "greenhouse_tool:meme.explosion", "greenhouse_tool:meme.oh"};
 	private static final Random RND = new Random();
 
 	/** Gemstone blocks (stained glass and panes) → the block shown being mined. */
@@ -129,7 +131,7 @@ public final class GemstoneMeme {
 	private static long catStart, catUntil;
 	private static ItemStack gem = ItemStack.EMPTY;
 	private static long glossyStart, glossyUntil, nextDing;
-	private static boolean hornAgain;
+	private static boolean hornAgain, usePackSounds;
 	private static FrameClip endingClip;
 	private static long endingStart, lastClipSound;
 	private static final List<Bit> bits = new ArrayList<>();
@@ -155,6 +157,29 @@ public final class GemstoneMeme {
 		String word;
 		int color;
 		FrameClip clip;
+	}
+
+	private static float speed() {
+		return (float) Math.max(0.5, Math.min(4, ModConfig.get().memeSpeed));
+	}
+
+	private static float endingSpeed() {
+		return (float) Math.max(0.5, Math.min(4, ModConfig.get().memeEndingSpeed));
+	}
+
+	/** What's on screen: for the settings preview and the in-game test. */
+	public enum Phase { NONE, CHAOS, ENDING }
+
+	public static Phase phase() {
+		long now = System.currentTimeMillis();
+		if (now < glossyUntil) return Phase.CHAOS;
+		if (endingVisible(now)) return Phase.ENDING;
+		return Phase.NONE;
+	}
+
+	private static boolean endingVisible(long now) {
+		return endingClip != null && ModConfig.get().memeEnding && glossyUntil > 0 && now >= glossyUntil
+				&& now - glossyUntil < endingClip.durationMs() / endingSpeed();
 	}
 
 	// ---- Your own files ---------------------------------------------------------------------------------------
@@ -193,24 +218,31 @@ public final class GemstoneMeme {
 	public static void onGemBroken(Item gemItem) {
 		long now = System.currentTimeMillis();
 		if (now >= catUntil) catStart = now;
-		catUntil = now + CAT_MS;
+		catUntil = now + (long) (CAT_MS / speed());
 		gem = new ItemStack(gemItem);
 	}
 
 	/** A Glossy Gemstone dropped. */
 	public static void onGlossy() {
 		long now = System.currentTimeMillis();
-		if (now < glossyUntil - GLOSSY_MS + 1500) return; // one drop, one montage (several messages may mention it)
+		if (now < glossyUntil - GLOSSY_MS / speed() + 1500) return; // one drop, one montage (several messages may mention it)
 		glossyStart = now;
-		glossyUntil = now + GLOSSY_MS;
+		glossyUntil = now + (long) (GLOSSY_MS / speed());
 		endingStart = 0;
 		bits.clear();
 		hornAgain = true;
 		nextDing = now + 250;
+		usePackSounds = Platform.hasSound(PACK_SOUNDS[0]);
 		if (ModConfig.get().memeSound) {
-			Platform.playSound("minecraft:item.goat_horn.sound.0", 1.0f, 1.0f);
-			Platform.playSound("minecraft:entity.firework_rocket.blast", 1.0f, 1.0f);
-			Platform.playSound("minecraft:entity.player.levelup", 1.0f, 0.8f);
+			float pitch = Math.min(2, speed());
+			if (usePackSounds) {
+				Platform.playSound(PACK_SOUNDS[0], pitch, 1.0f);
+				Platform.playSound(PACK_SOUNDS[2], pitch, 1.0f);
+			} else {
+				Platform.playSound("minecraft:item.goat_horn.sound.0", pitch, 1.0f);
+				Platform.playSound("minecraft:entity.firework_rocket.blast", pitch, 1.0f);
+				Platform.playSound("minecraft:entity.player.levelup", pitch, 0.8f);
+			}
 		}
 	}
 
@@ -276,21 +308,22 @@ public final class GemstoneMeme {
 		lastFrame = now;
 		int w = Platform.guiWidth(), h = Platform.guiHeight();
 		if (now < glossyUntil) drawGlossy(g, now, dt, w, h);
-		else if (endingClip != null && glossyUntil > 0 && now - glossyUntil < endingClip.durationMs()) drawEnding(g, now, w, h);
+		else if (endingVisible(now)) drawEnding(g, now, w, h);
 		if (now < catUntil && !gem.isEmpty()) drawCat(g, now, w, h);
 	}
 
 	private static void drawCat(Gfx g, long now, int w, int h) {
-		float t = (now - catStart) / 1000f;
+		float t = (now - catStart) / 1000f * speed();
 		long left = catUntil - now;
 		float px = 3; // one sprite pixel = 3 GUI pixels
 		float groupW = 34 * px, groupH = 19 * px;
 		float x = w - groupW - 8, y = 8;
 		g.push();
 		g.translate(x + groupW / 2, y + groupH / 2);
-		if (left < ZOOM_MS) {
+		long zoom = (long) (ZOOM_MS / speed());
+		if (left < zoom) {
 			// The ending: straight into the camera
-			float k = 1 - left / (float) ZOOM_MS;
+			float k = 1 - left / (float) zoom;
 			g.translate((w / 2f - (x + groupW / 2)) * k, (h / 2f - (y + groupH / 2)) * k);
 			g.scale(1 + k * k * 9);
 		}
@@ -338,14 +371,14 @@ public final class GemstoneMeme {
 	private static void drawEnding(Gfx g, long now, int w, int h) {
 		if (endingStart == 0) {
 			endingStart = glossyUntil;
-			if (ModConfig.get().memeSound && endingClip.sound != null) Platform.playSound(endingClip.sound, 1, 1);
+			if (ModConfig.get().memeSound && endingClip.sound != null) Platform.playSound(endingClip.sound, Math.min(2, endingSpeed()), 1);
 		}
 		FrameClip c = endingClip;
 		float k = h * 0.6f / c.height;
 		g.push();
 		g.translate(w / 2f - c.width * k / 2, h / 2f - c.height * k / 2);
 		g.scale(k);
-		c.draw(g, c.frameAt(now - endingStart), 0, 0);
+		c.draw(g, c.frameAt((long) ((now - endingStart) * endingSpeed())), 0, 0);
 		g.pop();
 	}
 
@@ -369,9 +402,8 @@ public final class GemstoneMeme {
 	}
 
 	private static void drawGlossy(Gfx g, long now, float dt, int w, int h) {
-		float t = (now - glossyStart) / 1000f;
-		float life = (glossyUntil - now) / (float) GLOSSY_MS;
-		float fade = Math.min(1, Math.min(t / 0.25f, life * GLOSSY_MS / 400f));
+		float t = (now - glossyStart) / 1000f * speed();
+		float fade = Math.min(1, Math.min(t / 0.25f, (glossyUntil - now) / 400f));
 		int shakeX = (int) ((RND.nextFloat() - 0.5f) * 10 * fade), shakeY = (int) ((RND.nextFloat() - 0.5f) * 10 * fade);
 
 		// Colour / "thermal" flicker
@@ -421,18 +453,28 @@ public final class GemstoneMeme {
 		g.pop();
 
 		// Chaos at the edges
-		updateBits(now, dt, w, h, fade);
+		updateBits(now, dt * speed(), w, h, fade);
 		for (Bit b : bits) drawBit(g, b, now);
 		g.pop();
 
 		if (ModConfig.get().memeSound) {
-			if (now >= nextDing) {
-				Platform.playSound("minecraft:entity.arrow.hit_player", 0.8f + RND.nextFloat() * 0.6f, 0.7f);
-				nextDing = now + 180 + RND.nextInt(260);
-			}
-			if (hornAgain && t > 3) {
-				hornAgain = false;
-				Platform.playSound("minecraft:item.goat_horn.sound.2", 1.1f, 1.0f);
+			float pitch = Math.min(2, speed());
+			if (usePackSounds) {
+				// Your sounds, one after another in random order, the airhorn most often
+				if (now >= nextDing) {
+					String id = RND.nextInt(3) == 0 ? PACK_SOUNDS[0] : PACK_SOUNDS[RND.nextInt(PACK_SOUNDS.length)];
+					Platform.playSound(id, pitch, 1.0f);
+					nextDing = now + (long) ((450 + RND.nextInt(650)) / speed());
+				}
+			} else {
+				if (now >= nextDing) {
+					Platform.playSound("minecraft:entity.arrow.hit_player", 0.8f + RND.nextFloat() * 0.6f, 0.7f);
+					nextDing = now + (long) ((180 + RND.nextInt(260)) / speed());
+				}
+				if (hornAgain && t > 3) {
+					hornAgain = false;
+					Platform.playSound("minecraft:item.goat_horn.sound.2", 1.1f, 1.0f);
+				}
 			}
 		}
 	}
@@ -459,7 +501,8 @@ public final class GemstoneMeme {
 			case 2 -> { b.x = RND.nextFloat() * w; b.y = RND.nextFloat() * by; }
 			default -> { b.x = RND.nextFloat() * w; b.y = h - RND.nextFloat() * by; }
 		}
-		b.type = !chaosClips.isEmpty() && RND.nextInt(10) < 4 ? 8 : RND.nextInt(8);
+		long clipsShown = bits.stream().filter(x -> x.type == 8).count();
+		b.type = !chaosClips.isEmpty() && clipsShown < 3 && RND.nextInt(10) < 4 ? 8 : RND.nextInt(8);
 		if (b.type == 8) b.clip = chaosClips.get(RND.nextInt(chaosClips.size()));
 		b.vx = (RND.nextFloat() - 0.5f) * 120;
 		b.vy = (RND.nextFloat() - 0.5f) * 120 + (b.type == 4 ? 60 : 0);
@@ -467,14 +510,14 @@ public final class GemstoneMeme {
 		b.vr = (RND.nextFloat() - 0.5f) * 540;
 		b.scale = 1.5f + RND.nextFloat() * 2f;
 		b.born = now;
-		b.life = b.type == 8 ? 1200 + RND.nextInt(1400) : 500 + RND.nextInt(1100);
+		b.life = (long) ((b.type == 8 ? Math.max(1200, b.clip.durationMs()) : 500 + RND.nextInt(1100)) / speed());
 		if (b.type == 8) {
 			if (ModConfig.get().memeSound && b.clip.sound != null && now - lastClipSound > 600) {
 				lastClipSound = now;
-				Platform.playSound(b.clip.sound, 1, 1);
+				Platform.playSound(b.clip.sound, Math.min(2, speed()), 1);
 			}
 			b.vr *= 0.15f;
-			b.scale = (h * (0.16f + RND.nextFloat() * 0.12f)) / b.clip.height;
+			b.scale = (h * (0.11f + RND.nextFloat() * 0.06f)) / b.clip.height;
 		}
 		b.word = WORDS[RND.nextInt(WORDS.length)];
 		b.color = rainbow(RND.nextFloat() * 6);
@@ -494,7 +537,7 @@ public final class GemstoneMeme {
 			case 4 -> money(g);
 			case 5 -> bitmap(g, EYE, -6, -5);
 			case 6 -> bitmap(g, HORN, -6, -4);
-			case 8 -> b.clip.draw(g, b.clip.frameAt(now - b.born), -b.clip.width / 2, -b.clip.height / 2);
+			case 8 -> b.clip.draw(g, b.clip.frameAt((long) ((now - b.born) * speed())), -b.clip.width / 2, -b.clip.height / 2);
 			default -> {
 				g.rotateDegrees((float) Math.sin((now - b.born) / 60.0) * 10);
 				g.text(b.word, -g.width(b.word) / 2, -4, 0xFF000000 | b.color, true);

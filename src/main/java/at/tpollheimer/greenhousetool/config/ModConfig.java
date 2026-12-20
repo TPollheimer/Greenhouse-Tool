@@ -40,6 +40,11 @@ public final class ModConfig {
 	/** Meme: the gemstone cat and the Glossy MLG montage. */
 	public boolean memeGemstones = true;
 	public boolean memeSound = true;
+	/** Speeds up the whole meme (cat and chaos): 1, 1.5, 2 or 3. */
+	public double memeSpeed = 1.0;
+	/** The ending clip after the chaos, on its own switch and speed. */
+	public boolean memeEnding = true;
+	public double memeEndingSpeed = 1.0;
 	public static final double DEFAULT_CYCLE_MINUTES = 104.33;
 	public double cycleMinutes = DEFAULT_CYCLE_MINUTES;
 	public boolean alertWhenReady = true;
