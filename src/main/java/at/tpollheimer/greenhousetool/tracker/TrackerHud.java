@@ -63,7 +63,20 @@ public final class TrackerHud {
 	private record Line(String label, String value, int color) {
 	}
 
+	private static List<Line> cachedLines;
+	private static long cachedAt;
+	private static Theme cachedTheme;
+
+	/** The text only changes once a second, and "today" / "per day" add up the whole history: so 4 times a second. */
 	private static List<Line> lines(long now, Theme t) {
+		if (cachedLines != null && t == cachedTheme && now - cachedAt < 250 && now >= cachedAt) return cachedLines;
+		cachedLines = buildLines(now, t);
+		cachedAt = now;
+		cachedTheme = t;
+		return cachedLines;
+	}
+
+	private static List<Line> buildLines(long now, Theme t) {
 		ModConfig cfg = ModConfig.get();
 		TrackerData data = TrackerData.get();
 		List<Line> out = new ArrayList<>();

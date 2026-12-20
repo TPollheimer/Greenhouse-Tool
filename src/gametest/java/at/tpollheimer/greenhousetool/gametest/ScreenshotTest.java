@@ -128,7 +128,28 @@ public class ScreenshotTest implements FabricClientGameTest {
 			context.takeScreenshot("meme-glossy");
 			context.waitTicks(25);
 			context.takeScreenshot("meme-glossy-2");
+			boolean hidden = context.computeOnClient(mc -> GemstoneMeme.hidesHud());
+			if (!hidden) throw new AssertionError("The montage should hide the other HUDs");
 			context.waitTicks(140);
+
+			// A dye drop starts the same montage, with the dye's name and item
+			context.runOnClient(mc -> GemstoneMeme.onDye("Wild Strawberry Dye", net.minecraft.world.item.ItemStack.EMPTY));
+			context.waitTicks(30);
+			context.takeScreenshot("meme-dye");
+			context.waitTicks(190);
+			boolean back = context.computeOnClient(mc -> !GemstoneMeme.hidesHud());
+			if (!back) throw new AssertionError("The HUD should be back after the montage");
+
+			// Etherwarp zoom: in, then out again (the camera hook must be running for this to move)
+			context.runOnClient(mc -> at.tpollheimer.greenhousetool.zoom.EtherwarpZoom.setForTest(true));
+			context.waitTicks(20);
+			float zoomed = context.computeOnClient(mc -> at.tpollheimer.greenhousetool.zoom.EtherwarpZoom.progress());
+			context.takeScreenshot("etherwarp-zoom");
+			context.runOnClient(mc -> at.tpollheimer.greenhousetool.zoom.EtherwarpZoom.setForTest(false));
+			context.waitTicks(20);
+			float out = context.computeOnClient(mc -> at.tpollheimer.greenhousetool.zoom.EtherwarpZoom.progress());
+			context.runOnClient(mc -> at.tpollheimer.greenhousetool.zoom.EtherwarpZoom.setForTest(null));
+			if (zoomed < 0.99f || out > 0.01f) throw new AssertionError("Etherwarp zoom: in " + zoomed + ", out " + out);
 
 			// Your own clips: made-up test strips (coloured blocks) for the cat, a chaos clip and the ending
 			context.runOnClient(mc -> {

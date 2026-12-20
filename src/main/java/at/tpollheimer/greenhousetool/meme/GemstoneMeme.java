@@ -139,15 +139,15 @@ public final class GemstoneMeme {
 	private static ItemStack gem = ItemStack.EMPTY;
 	private static long glossyStart, glossyUntil, nextDing;
 	private static boolean hornAgain, usePackSounds;
-	private static FrameClip endingClip;
+	private static volatile FrameClip endingClip;
 	private static long endingStart, lastClipSound;
 	private static final List<Bit> bits = new ArrayList<>();
 	private static long lastFrame;
 	/** Your own animations from config/greenhouse-tool/meme/: cat.png (+ .json) and chaos/*.png (+ .json). */
-	private static FrameClip customCat;
-	private static List<FrameClip> chaosClips = List.of();
+	private static volatile FrameClip customCat;
+	private static volatile List<FrameClip> chaosClips = List.of();
 	/** Full-screen overlays from meme/overlay/: loop ones run the whole time, the others take turns. */
-	private static List<FrameClip> overlayLoops = List.of(), overlaySequence = List.of();
+	private static volatile List<FrameClip> overlayLoops = List.of(), overlaySequence = List.of();
 	private static int overlayIndex = -1;
 	private static long overlayStart;
 
@@ -157,7 +157,10 @@ public final class GemstoneMeme {
 
 	private static final Map<BlockPos, Watched> watched = new java.util.HashMap<>();
 	private static long lastAttack;
-	private static int glossyInInventory = -1;
+	private static int glossyInInventory = -1, dyesInInventory = -1;
+	/** What dropped: the banner text and, for dyes, the item itself (empty = the Glossy pixel art). */
+	private static String dropBanner = "+1 GLOSSY GEMSTONE";
+	private static ItemStack dropIcon = ItemStack.EMPTY;
 	private static int tick;
 
 	private GemstoneMeme() {
@@ -207,8 +210,18 @@ public final class GemstoneMeme {
 		return at.tpollheimer.greenhousetool.GreenhouseTool.configDir().resolve("meme");
 	}
 
+	private static volatile boolean loadStarted;
+
+	/** Loads your meme files in the background the first time memes are on (not at all while they're off). */
+	public static void loadInBackground() {
+		if (loadStarted || !ModConfig.get().memeGemstones) return;
+		loadStarted = true;
+		java.util.concurrent.CompletableFuture.runAsync(() -> at.tpollheimer.greenhousetool.GreenhouseTool.LOGGER.info("Meme files: {}", loadFiles()));
+	}
+
 	/** (Re)loads cat.png and chaos/*.png from the meme folder; returns a short summary. */
 	public static String loadFiles() {
+		loadStarted = true;
 		java.nio.file.Path dir = folder();
 		try {
 			java.nio.file.Files.createDirectories(dir.resolve("chaos"));
@@ -251,8 +264,30 @@ public final class GemstoneMeme {
 
 	/** A Glossy Gemstone dropped. */
 	public static void onGlossy() {
+		onDrop("+1 GLOSSY GEMSTONE", ItemStack.EMPTY);
+	}
+
+	/** A dye dropped; {@code stack} is the item if it's known (from the inventory), else empty. */
+	public static void onDye(String name, ItemStack stack) {
+		if (!ModConfig.get().memeDyes) return;
+		onDrop("+1 " + name.toUpperCase(java.util.Locale.ROOT), stack.isEmpty() ? new ItemStack(net.minecraft.world.item.Items.DYE.magenta()) : stack.copyWithCount(1));
+	}
+
+	/** True while the montage (or its ending) is on screen and should have the screen to itself. */
+	public static boolean hidesHud() {
+		ModConfig cfg = ModConfig.get();
+		return cfg.memeHideHud && cfg.memeGemstones && glossyUntil > 0 && phase() != Phase.NONE;
+	}
+
+	private static void onDrop(String banner, ItemStack icon) {
 		long now = System.currentTimeMillis();
-		if (now < glossyUntil - GLOSSY_MS / speed() + 1500) return; // one drop, one montage (several messages may mention it)
+		if (now < glossyUntil - GLOSSY_MS / speed() + 1500) {
+			// The same drop again (chat, then the item landing): just use the real item if we have it now
+			if (!icon.isEmpty() && banner.equals(dropBanner)) dropIcon = icon;
+			return; // one drop, one montage (several messages may mention it)
+		}
+		dropBanner = banner;
+		dropIcon = icon;
 		glossyStart = now;
 		glossyUntil = now + (long) (GLOSSY_MS / speed());
 		endingStart = 0;
@@ -292,11 +327,20 @@ public final class GemstoneMeme {
 		onGlossy();
 	}
 
+	/** Chat about a dye drop of yours. */
+	public static void onDyeText(String text) {
+		if (!ModConfig.get().memeGemstones || !ModConfig.get().memeDyes) return;
+		Minecraft mc = Minecraft.getInstance();
+		String dye = DropText.dyeDrop(net.minecraft.ChatFormatting.stripFormatting(text), mc.player == null ? null : mc.player.getName().getString());
+		if (dye != null) onDye(dye, ItemStack.EMPTY);
+	}
+
 	public static void tick() {
 		Minecraft mc = Minecraft.getInstance();
+		loadInBackground();
 		if (!ModConfig.get().memeGemstones || mc.player == null || mc.level == null || !SkyblockerBridge.isOnSkyblock()) {
 			watched.clear();
-			glossyInInventory = -1;
+			glossyInInventory = dyesInInventory = -1;
 			return;
 		}
 		long now = System.currentTimeMillis();
@@ -321,16 +365,31 @@ public final class GemstoneMeme {
 			if (item != null && watched.size() < 32) watched.put(bhr.getBlockPos().immutable(), new Watched(item, now));
 		}
 
-		// A Glossy Gemstone landing in the inventory
-		if (++tick % 10 == 0 && Platform.screen() == null) {
-			int count = 0;
+		// A Glossy Gemstone or a dye landing in the inventory. Not while a menu is open (taking one out of a chest
+		// isn't a drop): the count starts fresh once it's closed.
+		if (++tick % 10 == 0) {
+			if (Platform.screen() != null) {
+				glossyInInventory = dyesInInventory = -1;
+				return;
+			}
+			int glossy = 0, dyes = 0;
+			ItemStack newestDye = ItemStack.EMPTY;
+			boolean lookForDyes = ModConfig.get().memeDyes;
 			var inv = mc.player.getInventory();
 			for (int i = 0; i < 36 && i < inv.getContainerSize(); i++) {
 				ItemStack s = inv.getItem(i);
-				if (!s.isEmpty() && s.getHoverName().getString().contains("Glossy Gemstone")) count += s.getCount();
+				if (s.isEmpty()) continue;
+				String name = s.getHoverName().getString();
+				if (name.contains("Glossy Gemstone")) glossy += s.getCount();
+				else if (lookForDyes && DropText.isDye(SkyblockerBridge.itemId(s), net.minecraft.ChatFormatting.stripFormatting(name))) {
+					dyes += s.getCount();
+					newestDye = s;
+				}
 			}
-			if (glossyInInventory >= 0 && count > glossyInInventory) onGlossy();
-			glossyInInventory = count;
+			if (glossyInInventory >= 0 && glossy > glossyInInventory) onGlossy();
+			if (dyesInInventory >= 0 && dyes > dyesInInventory) onDye(net.minecraft.ChatFormatting.stripFormatting(newestDye.getHoverName().getString()), newestDye);
+			glossyInInventory = glossy;
+			dyesInInventory = dyes;
 		}
 	}
 
@@ -520,7 +579,8 @@ public final class GemstoneMeme {
 		g.scale(size / 15f);
 		g.push();
 		g.scaleXY(Math.abs(spin) < 0.08f ? 0.08f : Math.abs(spin), 1);
-		bitmap(g, GLOSSY, -7, -6);
+		if (dropIcon.isEmpty()) bitmap(g, GLOSSY, -7, -6);
+		else g.item(dropIcon, -7, -7, 14);
 		g.pop();
 		// glints
 		if ((now / 120) % 3 == 0) sparkle(g, -4, -5, 0xFFFFFFFF);
@@ -540,7 +600,7 @@ public final class GemstoneMeme {
 		}
 
 		// "+1 GLOSSY GEMSTONE"
-		String banner = "+1 GLOSSY GEMSTONE";
+		String banner = dropBanner;
 		g.push();
 		g.translate(cx, h * 0.80f);
 		g.scale(2.5f + 0.3f * (float) Math.sin(t * 18));

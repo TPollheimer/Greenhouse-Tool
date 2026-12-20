@@ -2,6 +2,7 @@ package at.tpollheimer.greenhousetool.integration;
 
 import java.lang.reflect.Field;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import net.minecraft.client.Minecraft;
@@ -46,6 +47,7 @@ public final class GroundPreview {
 	private static boolean unavailable, frozen;
 	private static String cachedCode;
 	private static GroundGrid cachedGrid;
+	private static boolean cachedGridChanged;
 	/** Wrong ground blocks in the last frame, per ground id (in a fixed order for the HUD). */
 	private static volatile Map<String, Integer> missing = Map.of();
 
@@ -70,11 +72,25 @@ public final class GroundPreview {
 		return missing;
 	}
 
+	/** A box to draw: worked out once per tick, so a frame only hands over the finished boxes. */
+	private record Mark(AABB box, float[] rgb) {
+	}
+
+	private static volatile List<Mark> marks = List.of();
+
 	private static void render(PrimitiveCollector collector) {
-		if (frozen) return;
+		for (Mark m : marks) {
+			collector.submitFilledBox(m.box(), m.rgb(), 0.32f, false);
+			collector.submitOutlinedBox(m.box(), m.rgb(), 0.95f, 2.5f, false);
+		}
+	}
+
+	/** Every 5 ticks: which ground blocks under the paste are wrong. */
+	public static void tick() {
+		if (frozen || ++tickCount % 5 != 0) return;
 		Minecraft mc = Minecraft.getInstance();
 		if (unavailable || mc.level == null || mc.player == null || !ModConfig.get().groundPreview || !SkyblockerBridge.isInGarden()) {
-			missing = Map.of();
+			clear();
 			return;
 		}
 		BlockPos corner;
@@ -84,22 +100,22 @@ public final class GroundPreview {
 			target = (int[][]) targetField.get(null);
 		} catch (Throwable t) {
 			unavailable = true;
-			missing = Map.of();
+			clear();
 			return;
 		}
 		if (corner == null || target == null || target.length != GroundGrid.SIZE) {
-			missing = Map.of();
+			clear();
 			return;
 		}
-		// Same area check as Skyblocker's preview: only on the greenhouse plot
 		double px = mc.player.getX(), pz = mc.player.getZ();
 		if (px < corner.getX() - 43 || px > corner.getX() + 53 || pz < corner.getZ() - 43 || pz > corner.getZ() + 53) {
-			missing = Map.of();
+			clear();
 			return;
 		}
 
 		GroundGrid grid = gridFor(target);
 		Map<String, Integer> counts = new LinkedHashMap<>();
+		List<Mark> out = new java.util.ArrayList<>();
 		for (int x = 0; x < GroundGrid.SIZE; x++) {
 			for (int z = 0; z < GroundGrid.SIZE; z++) {
 				int t = target[x][z];
@@ -110,27 +126,49 @@ public final class GroundPreview {
 				BlockPos pos = corner.offset(x, 0, z);
 				if (isGround(mc.level.getBlockState(pos), need)) continue;
 				counts.merge(need, 1, Integer::sum);
-				AABB box = new AABB(pos).inflate(0.004);
-				collector.submitFilledBox(box, ground.rgb(), 0.32f, false);
-				collector.submitOutlinedBox(box, ground.rgb(), 0.95f, 2.5f, false);
+				out.add(new Mark(new AABB(pos).inflate(0.004), ground.rgb()));
 			}
 		}
+		marks = out;
 		missing = counts;
 	}
 
-	/** The pasted layout (when it came from this mod) in the orientation Skyblocker shows it, or null. */
+	private static int tickCount;
+
+	private static void clear() {
+		if (!marks.isEmpty()) marks = List.of();
+		if (!missing.isEmpty()) missing = Map.of();
+	}
+
+	private static int[][] matchedFor;
+	private static int matchedHash, matchedTurns = -1;
+	private static boolean matchedMirror;
+	private static GroundGrid matched;
+
 	private static GroundGrid gridFor(int[][] target) {
 		String code = Hologram.currentCode();
 		if (code == null) return null;
 		if (!code.equals(cachedCode)) {
 			cachedCode = code;
+			cachedGridChanged = true;
 			try {
 				cachedGrid = GroundGrid.of(Layout.decode(code));
 			} catch (RuntimeException e) {
 				cachedGrid = null;
 			}
 		}
-		return cachedGrid == null ? null : cachedGrid.matching(target, Hologram.turns(), Hologram.mirrored());
+		if (cachedGrid == null) return null;
+		// Matching the layout against Skyblocker's grid only when something changed
+		int hash = java.util.Arrays.deepHashCode(target);
+		if (matchedFor != target || hash != matchedHash || matchedTurns != Hologram.turns() || matchedMirror != Hologram.mirrored() || cachedGridChanged) {
+			matchedFor = target;
+			matchedHash = hash;
+			matchedTurns = Hologram.turns();
+			matchedMirror = Hologram.mirrored();
+			cachedGridChanged = false;
+			matched = cachedGrid.matching(target, matchedTurns, matchedMirror);
+		}
+		return matched;
 	}
 
 	/** For layouts pasted some other way: planted crops still tell their ground; mutation spots don't. */

@@ -59,7 +59,11 @@ jobs:
           for m in "void handleResourcePackPush(net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket)" "void handleResourcePackPop(net.minecraft.network.protocol.common.ClientboundResourcePackPopPacket)" "void cleanupAfterDisconnect()" "ServerboundResourcePackPacket(java.util.UUID, net.minecraft.network.protocol.common.ServerboundResourcePackPacket\$Action)" "net.minecraft.network.Connection connection;" "java.lang.String hash()"; do
             if grep -qF "$m" pack-members.txt; then echo "ok   $m"; else echo "MISSING $m"; fail=1; fi
           done
-          echo "== Hud"; javap -p -cp "$JAR" net.minecraft.client.gui.Hud | grep -E "^  (public|private|protected) [^=]*\(" | grep -v lambda | head -40 || true
+          # Etherwarp zoom and "the montage hides the HUD"
+          javap -p -cp "$JAR" net.minecraft.client.Camera net.minecraft.client.gui.Hud > hook-members.txt
+          for m in "private float calculateFov(float)" "public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor, net.minecraft.client.DeltaTracker)"; do
+            if grep -qF "$m" hook-members.txt; then echo "ok   $m"; else echo "MISSING $m"; fail=1; fi
+          done
           exit $fail
 
       - name: Upload jar
@@ -83,6 +87,16 @@ jobs:
           files: |
             versions/${{ matrix.mc }}/build/libs/*.jar
             !versions/${{ matrix.mc }}/build/libs/*-sources.jar
+
+      # Same release on Modrinth, once the project exists (repo variable MODRINTH_PROJECT_ID + secret MODRINTH_TOKEN)
+      - name: Publish to Modrinth
+        if: startsWith(github.ref, 'refs/tags/v') && vars.MODRINTH_PROJECT_ID != ''
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          MC: ${{ matrix.mc }}
+          TAG: ${{ github.ref_name }}
+        run: bash .github/modrinth-publish.sh
 
   game-test:
     name: In-game test ${{ matrix.mc }}

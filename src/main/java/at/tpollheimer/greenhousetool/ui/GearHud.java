@@ -36,7 +36,19 @@ public final class GearHud {
 	private record Row(String text, String detail, GearCheck.State state, boolean heading) {
 	}
 
+	private static List<Row> cachedRows;
+	private static long cachedAt;
+
+	/** Gear is checked every 5 ticks, so the rows are rebuilt at most that often instead of every frame. */
 	private static List<Row> rows() {
+		long now = System.currentTimeMillis();
+		if (cachedRows != null && now - cachedAt < 250 && now >= cachedAt) return cachedRows;
+		cachedRows = buildRows();
+		cachedAt = now;
+		return cachedRows;
+	}
+
+	private static List<Row> buildRows() {
 		ModConfig cfg = ModConfig.get();
 		List<Row> rows = new ArrayList<>();
 		List<GearCheck.Line> gear = GearCheck.gear();

@@ -151,8 +151,11 @@ public class SettingsScreen extends BaseScreen {
 				toggle(() -> cfg.keepServerPacks, v -> cfg.keepServerPacks = v)));
 
 		section("Memes");
-		rows.add(new Row("Gemstone cat & Glossy montage", "A cat mines every gemstone you break; a Glossy drop goes full MLG",
+		rows.add(new Row("Gemstone cat & drop montage", "A cat mines every gemstone you break; a Glossy or dye drop goes full MLG",
 				toggle(() -> cfg.memeGemstones, v -> cfg.memeGemstones = v)));
+		rows.add(new Row("Dye drops too", "Any dye you drop starts the montage as well", toggle(() -> cfg.memeDyes, v -> cfg.memeDyes = v)));
+		rows.add(new Row("Hide other HUDs", "Hotbar, chat, scoreboard and other mods' HUDs vanish while it plays",
+				toggle(() -> cfg.memeHideHud, v -> cfg.memeHideHud = v)));
 		rows.add(new Row("Chaos", "How much happens at once on a Glossy drop", new Choice(
 				() -> switch (cfg.memeChaos) { case 1 -> "1 · some"; case 2 -> "2 · more"; default -> "3 · MAXIMUM"; },
 				() -> cfg.memeChaos = cfg.memeChaos >= 3 ? 1 : cfg.memeChaos + 1)));
@@ -171,6 +174,17 @@ public class SettingsScreen extends BaseScreen {
 			GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.STAINED_GLASS.purple());
 			GemstoneMeme.onGlossy();
 		}, false)));
+
+		section("Etherwarp zoom");
+		rows.add(new Row("Zoom in for etherwarp", "Sneak with an AOTE/AOTV with Etherwarp Merger or the Etherwarp Conduit",
+				toggle(() -> cfg.etherZoom, v -> cfg.etherZoom = v)));
+		rows.add(new Row("How far", "How much closer it gets (percent less field of view)", new Stepper(
+				() -> cfg.etherZoomPercent + "%", () -> cfg.etherZoomPercent = Math.max(5, cfg.etherZoomPercent - 5),
+				() -> cfg.etherZoomPercent = Math.min(80, cfg.etherZoomPercent + 5))));
+		rows.add(new Row("How smooth", "How long zooming in and out takes", new Stepper(
+				() -> cfg.etherZoomTime <= 0 ? "instant" : String.format(java.util.Locale.ROOT, "%.2f s", cfg.etherZoomTime),
+				() -> cfg.etherZoomTime = Math.max(0, Math.round((cfg.etherZoomTime - 0.05) * 100) / 100.0),
+				() -> cfg.etherZoomTime = Math.min(1, Math.round((cfg.etherZoomTime + 0.05) * 100) / 100.0))));
 
 		section("Accounts");
 		rows.add(new Row("Accounts button", "On the title screen and the server list", toggle(() -> cfg.accountsButtonOnTitle, v -> cfg.accountsButtonOnTitle = v)));

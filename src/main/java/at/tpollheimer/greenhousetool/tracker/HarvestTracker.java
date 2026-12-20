@@ -92,6 +92,7 @@ public final class HarvestTracker {
 				break;
 			}
 		}
+		if (greenhousePlotCache.size() > 64) greenhousePlotCache.clear(); // other islands, other plots: keep it small
 		greenhousePlotCache.put(key, found ? now : -now);
 		return found;
 	}
@@ -164,7 +165,7 @@ public final class HarvestTracker {
 			if (tickCounter % 5 == 0) collectInventoryGains();
 			if (now - lastAction > SESSION_TIMEOUT_MS) closeSession();
 		}
-		if (tickCounter % 10 == 0) readGrowthTimer();
+		if (tickCounter % 10 == 0 && SkyblockerBridge.isInGarden()) readGrowthTimer();
 		if (tickCounter % 20 == 0) checkAlert(now);
 	}
 

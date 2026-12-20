@@ -58,7 +58,7 @@ Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved 
 | `/ght every <n>` | Set how many growth cycles you wait between harvests |
 | `/ght cycle <time>` | Set your growth cycle length, e.g. `/ght cycle 1h 44m 20s` (default ~1h 44m, max stats) |
 | `/ght gear` | Print the gear check in chat |
-| `/ght meme cat` / `glossy` / `reload` | Try the meme, or reload your meme files |
+| `/ght meme cat` / `glossy` / `dye` / `reload` | Try the meme, or reload your meme files |
 | `/ght stage <time>` | Set the time to the next growth stage by hand, e.g. `/ght stage 1h 20m` |
 | `/ght settings` | Settings: turn things off, theme, HUDs, tracker, rankings, accounts, files |
 | `/ght hud` | Drag the tracker HUD and the hologram panel where you want them (arrow keys nudge, Shift ×10, R resets) |
@@ -89,9 +89,13 @@ After **Show on plot** (or for the flow you're tracking), a small panel on scree
 
 You can also bind keys for all of these under *Greenhouse Tool* in Controls (unbound by default).
 
-### Meme: gemstone cat & Glossy montage
+### Etherwarp zoom
 
-Break a gemstone and a cat mines it in the top-right corner for 3 seconds (the next gemstone swaps in and restarts the timer; at the end it zooms into the camera). A Glossy Gemstone drop sets off 10 seconds of MLG chaos, then an optional ending clip. Settings → Memes: on/off, speed, ending on/off and its own speed, sounds. Try it with `/ght meme cat` and `/ght meme glossy`.
+Sneak with an Aspect of the End/Void that has the Etherwarp Merger (or hold the Etherwarp Conduit and sneak) and the view zooms in smoothly; let go and it zooms back out. Settings → Etherwarp zoom: on/off, how far (5–80 %, default 30 %) and how smooth (instant to 1 s, default 0.2 s). Only the field of view on your screen changes; the hand stays as it is.
+
+### Meme: gemstone cat & drop montage
+
+Break a gemstone and a cat mines it in the top-right corner for 3 seconds (the next gemstone swaps in and restarts the timer; it can zoom into the camera at the end, off by default). A Glossy Gemstone or any SkyBlock dye you drop sets off 10 seconds of MLG chaos, then an optional ending clip. While it plays, all other HUDs (hotbar, chat, scoreboard, other mods) are hidden. Settings → Memes: on/off, dyes on/off, hide HUDs on/off, speed, ending on/off and its own speed, sounds. Try it with `/ght meme cat`, `/ght meme glossy` and `/ght meme dye`.
 
 Your own animations go in `config/greenhouse-tool/meme/`, each a PNG strip (frames side by side) with a `.json` (`{"frames":120,"fps":12,"width":56,"height":96,"sound":"greenhouse_tool:meme.x"}`): `cat.png` (the cat), `overlay/*.png` (full-screen overlays during the chaos: `"loop":true` ones run the whole time, the others take turns in name order), `chaos/*.png` (small clips flying around the edges) and `ending.png` (after the chaos; `"fullscreen":true` fills the screen). Sounds come from a resource pack with `assets/greenhouse_tool/sounds.json`. `/ght meme reload` picks up changes. None of these files are part of the mod.
 
@@ -102,6 +106,10 @@ Greenhouse Tool only reads and displays: it never clicks, harvests, moves, or op
 - **Nothing extra while you play.** Rotating, switching or hiding the hologram runs Skyblocker's commands locally (client commands never reach the server); if Skyblocker's command isn't registered, the mod sends nothing.
 - **Resource pack replies:** with *Keep SkyBlock textures loaded*, the same three replies Minecraft itself sends once per pack.
 - Prices come from Hypixel's public API (item list once a day, Bazaar at most every 10 minutes, and only when you value harvests at Bazaar prices). Rankings and guides come from api.skyshards.com. Both are cached.
+
+## Performance
+
+Everything that looks at the world or your inventory runs a few times a second on the game tick, not every frame: the HUDs reuse their text for a quarter of a second, the ground preview works out its boxes every 5 ticks, the growth-timer scan only runs in the Garden, and the meme clips are loaded in the background only while memes are on (about 10 MB with the full meme pack, nothing without it). Downloads (SkyShards flows, Hypixel prices) run off the game thread and the caches have a size limit.
 
 ## Building and testing
 

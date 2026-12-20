@@ -44,6 +44,16 @@ public final class ModConfig {
 	public double memeSpeed = 1.0;
 	/** 1 = some chaos, 2 = more, 3 = MAXIMUM (all overlays at once, everything everywhere, sounds on top of each other). */
 	public int memeChaos = 3;
+	/** Any dye drop starts the montage too. */
+	public boolean memeDyes = true;
+	/** All other HUDs (hotbar, chat, scoreboard, other mods) are hidden while the montage plays. */
+	public boolean memeHideHud = true;
+	/** Zoom in while sneaking with an etherwarp item. */
+	public boolean etherZoom = true;
+	/** How far it zooms in: percent less field of view. */
+	public int etherZoomPercent = 30;
+	/** How long the zoom takes, in seconds (0 = instant). */
+	public double etherZoomTime = 0.2;
 	/** The cat zooms into the camera when its 3 seconds are up. */
 	public boolean memeCatZoom = false;
 	/** The ending clip after the chaos, on its own switch and speed. */

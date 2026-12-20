@@ -64,6 +64,7 @@ public final class SkyShardsApi {
 		CompletableFuture<T> hit = cache.get(key);
 		if (hit != null && !hit.isCompletedExceptionally()) return hit;
 		CompletableFuture<T> f = loader.get();
+		if (cache.size() > 100) cache.clear(); // flows you looked at once don't stay in memory forever
 		cache.put(key, f);
 		f.whenComplete((v, err) -> {
 			if (err != null) cache.remove(key, f);

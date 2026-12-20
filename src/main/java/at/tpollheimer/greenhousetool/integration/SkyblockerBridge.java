@@ -203,6 +203,15 @@ public final class SkyblockerBridge {
 		}
 	}
 
+	/** A whole-number value from the item's SkyBlock data (e.g. ethermerge), or 0. */
+	public static int customInt(ItemStack stack, String key) {
+		try {
+			return de.hysky.skyblocker.utils.ItemUtils.getCustomData(stack).getIntOr(key, 0);
+		} catch (Throwable t) {
+			return 0;
+		}
+	}
+
 	/** SkyBlock enchant IDs on the item, e.g. turbo_potato. */
 	public static java.util.Set<String> enchantments(ItemStack stack) {
 		try {

@@ -47,6 +47,7 @@ import at.tpollheimer.greenhousetool.ui.GreenhouseScreen;
 import at.tpollheimer.greenhousetool.ui.HudEditScreen;
 import at.tpollheimer.greenhousetool.ui.HologramHud;
 import at.tpollheimer.greenhousetool.ui.GearHud;
+import at.tpollheimer.greenhousetool.zoom.EtherwarpZoom;
 import at.tpollheimer.greenhousetool.gear.GearCheck;
 import at.tpollheimer.greenhousetool.meme.GemstoneMeme;
 import at.tpollheimer.greenhousetool.data.Prices;
@@ -73,7 +74,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		GearCheck.load();
 		Prices.setMode(Prices.Mode.of(ModConfig.get().priceMode));
 		Prices.load(configDir());
-		LOGGER.info("Meme files: {}", GemstoneMeme.loadFiles());
+		GemstoneMeme.loadInBackground();
 		Themes.load(configDir().resolve("themes"));
 		if (!Themes.select(ModConfig.get().theme)) ModConfig.get().theme = Themes.current().id;
 
@@ -104,6 +105,8 @@ public class GreenhouseTool implements ClientModInitializer {
 			HarvestTracker.tick();
 			GearCheck.tick();
 			GemstoneMeme.tick();
+			EtherwarpZoom.tick();
+			if (isSkyblockerLoaded()) GroundPreview.tick();
 			if (Prices.mode().usesBazaar() && client.player != null) Prices.refreshBazaarIfStale();
 		});
 
@@ -122,6 +125,7 @@ public class GreenhouseTool implements ClientModInitializer {
 				if (!overlay) HarvestTracker.onChat(message);
 				HarvestTracker.onAnyText(message.getString(), overlay ? "action bar" : "chat");
 				GemstoneMeme.onText(message.getString() + "\n" + HarvestTracker.hoverText(message));
+				if (!overlay) GemstoneMeme.onDyeText(message.getString());
 			} catch (Exception e) {
 				LOGGER.warn("Couldn't read a chat message", e);
 			}
@@ -174,6 +178,10 @@ public class GreenhouseTool implements ClientModInitializer {
 						}))
 						.then(ClientCommands.literal("glossy").executes(ctx -> {
 							GemstoneMeme.onGlossy();
+							return Command.SINGLE_SUCCESS;
+						}))
+						.then(ClientCommands.literal("dye").executes(ctx -> {
+							GemstoneMeme.onDye("Wild Strawberry Dye", net.minecraft.world.item.ItemStack.EMPTY);
 							return Command.SINGLE_SUCCESS;
 						}))
 						.then(ClientCommands.literal("reload").executes(ctx -> {

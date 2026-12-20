@@ -91,26 +91,33 @@ public final class FrameClip {
 	static FrameClip fromSheet(String name, BufferedImage sheet, int frames, int fps, int w, int h) {
 		frames = Math.max(1, Math.min(frames, sheet.getWidth() / w));
 		int[][] runs = new int[frames][];
+		int rows = Math.min(h, sheet.getHeight());
+		int[] px = new int[w * rows];
+		int[] buf = new int[256];
 		for (int f = 0; f < frames; f++) {
-			List<Integer> r = new ArrayList<>();
-			for (int y = 0; y < h && y < sheet.getHeight(); y++) {
+			// One frame's pixels in one go, runs into a plain int buffer (no boxing: loading stays light on memory)
+			sheet.getRGB(f * w, 0, w, rows, px, 0, w);
+			int n = 0;
+			for (int y = 0; y < rows; y++) {
+				int row = y * w;
 				int x = 0;
 				while (x < w) {
-					int c = sheet.getRGB(f * w + x, y);
+					int c = px[row + x];
 					if ((c >>> 24) < 128) {
 						x++;
 						continue;
 					}
 					int key = c & 0xFFF8F8F8; // merge nearly equal neighbours into one rectangle
 					int x0 = x;
-					while (x < w && (sheet.getRGB(f * w + x, y) >>> 24) >= 128 && (sheet.getRGB(f * w + x, y) & 0xFFF8F8F8) == key) x++;
-					r.add(y);
-					r.add(x0);
-					r.add(x);
-					r.add(0xFF000000 | c);
+					while (x < w && (px[row + x] >>> 24) >= 128 && (px[row + x] & 0xFFF8F8F8) == key) x++;
+					if (n + 4 > buf.length) buf = java.util.Arrays.copyOf(buf, buf.length * 2);
+					buf[n++] = y;
+					buf[n++] = x0;
+					buf[n++] = x;
+					buf[n++] = 0xFF000000 | c;
 				}
 			}
-			runs[f] = r.stream().mapToInt(Integer::intValue).toArray();
+			runs[f] = java.util.Arrays.copyOf(buf, n);
 		}
 		return new FrameClip(name, w, h, fps, runs);
 	}
