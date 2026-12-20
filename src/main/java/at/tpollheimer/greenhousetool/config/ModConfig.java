@@ -52,6 +52,10 @@ public final class ModConfig {
 	public boolean memePhoenix = true, memeEnderDragon = true, memeDaedalus = true;
 	/** All other HUDs (hotbar, chat, scoreboard, other mods) are hidden while the montage plays. */
 	public boolean memeHideHud = true;
+	/** Stage and timers over every mutation in the greenhouse. */
+	public boolean plantTimers = true;
+	/** Mouse speed while the etherwarp zoom is fully in, in percent (100 = unchanged). */
+	public int etherZoomMouse = 50;
 	/** Zoom in while sneaking with an etherwarp item. */
 	public boolean etherZoom = true;
 	/** How far it zooms in: percent less field of view. */

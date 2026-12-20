@@ -62,6 +62,29 @@ class DropAndZoomTest {
 	}
 
 	@Test
+	void slowerMouseWhileZoomed() {
+		assertEquals(1f, EtherwarpZoom.mouseFactor(0, 50), 1e-4);
+		assertEquals(0.5f, EtherwarpZoom.mouseFactor(1, 50), 1e-4);
+		assertEquals(1f, EtherwarpZoom.mouseFactor(1, 100), 1e-4);
+	}
+
+	@Test
+	void plantStages() {
+		assertEquals(37, at.tpollheimer.greenhousetool.plants.PlantStages.read("Growth Stage: 37/120", 120));
+		assertEquals(3, at.tpollheimer.greenhousetool.plants.PlantStages.read("Stage 3 of 8", 8));
+		assertEquals(12, at.tpollheimer.greenhousetool.plants.PlantStages.read("12/120", 120));
+		assertEquals(-1, at.tpollheimer.greenhousetool.plants.PlantStages.read("Water: 40/100", 120));
+		assertEquals(-1, at.tpollheimer.greenhousetool.plants.PlantStages.read("Stage 3/8", 120));
+		long h = 3_600_000L;
+		// ticks at 10h, 12h, 14h …: from 11h to 15h passes 12h and 14h
+		assertEquals(2, at.tpollheimer.greenhousetool.plants.PlantStages.ticksBetween(11 * h, 15 * h, 10 * h, 2 * h));
+		assertEquals(39, at.tpollheimer.greenhousetool.plants.PlantStages.stageNow(37, 11 * h, 15 * h, 120, 10 * h, 2 * h));
+		assertEquals(8, at.tpollheimer.greenhousetool.plants.PlantStages.stageNow(7, 0, 100 * h, 8, 0, 2 * h));
+		// at stage 118/120, next tick in 30 min, cycle 2h: full in 30 min + 2h
+		assertEquals(150 * 60_000L, at.tpollheimer.greenhousetool.plants.PlantStages.untilFull(118, 120, 30 * 60_000L, 0, 2 * h));
+	}
+
+	@Test
 	void dyeItems() {
 		assertTrue(DropText.isDye("DYE_WILD_STRAWBERRY", "Wild Strawberry Dye"));
 		assertTrue(DropText.isDye("", "Mango Dye"));

@@ -10,7 +10,8 @@
     "PackSourceMixin",
     "PackStatusMixin",
     "CameraMixin",
-    "HudMixin"
+    "HudMixin",
+    "MouseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

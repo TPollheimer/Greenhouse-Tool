@@ -85,6 +85,10 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("Hologram keybinds", "Optional, unbound by default: Controls → Greenhouse Tool",
 				new Action(() -> "Controls…", () -> Platform.openKeyBinds(this), false)));
 
+		section("Plant timers");
+		rows.add(new Row("Stage & timers over plants", "37/120 · next stage · fully grown in, over every mutation (learns stages from the Diagnostics Tool)",
+				toggle(() -> cfg.plantTimers, v -> cfg.plantTimers = v)));
+
 		section("Gear check");
 		rows.add(new Row("Gear check", "Pet, armor, equipment and the right hoe while in the Garden", toggle(() -> cfg.gearCheck, v -> cfg.gearCheck = v)));
 		rows.add(new Row("Show the gear box", "Green = right, red = wrong, grey = not known yet", toggle(() -> cfg.gearHud, v -> cfg.gearHud = v)));
@@ -184,6 +188,9 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("How far", "How much closer it gets (percent less field of view)", new Stepper(
 				() -> cfg.etherZoomPercent + "%", () -> cfg.etherZoomPercent = Math.max(5, cfg.etherZoomPercent - 5),
 				() -> cfg.etherZoomPercent = Math.min(80, cfg.etherZoomPercent + 5))));
+		rows.add(new Row("Mouse while zoomed", "Slower turning while zoomed in, for precise aim (100% = unchanged)", new Stepper(
+				() -> cfg.etherZoomMouse + "%", () -> cfg.etherZoomMouse = Math.max(10, cfg.etherZoomMouse - 10),
+				() -> cfg.etherZoomMouse = Math.min(100, cfg.etherZoomMouse + 10))));
 		rows.add(new Row("How smooth", "How long zooming in and out takes", new Stepper(
 				() -> cfg.etherZoomTime <= 0 ? "instant" : String.format(java.util.Locale.ROOT, "%.2f s", cfg.etherZoomTime),
 				() -> cfg.etherZoomTime = Math.max(0, Math.round((cfg.etherZoomTime - 0.05) * 100) / 100.0),

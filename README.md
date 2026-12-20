@@ -89,9 +89,13 @@ After **Show on plot** (or for the flow you're tracking), a small panel on scree
 
 You can also bind keys for all of these under *Greenhouse Tool* in Controls (unbound by default).
 
+### Plant timers
+
+Over every mutation in the greenhouse you're on: its name, its growth stage (e.g. 37/120 for a Magic Jellybean), the time to the next stage and how long until it's fully grown. The mod learns each plant's stage once from the Plant Diagnostics Tool (its floating text, its menu, or chat/action bar while you look at the plant) and then counts the growth-stage ticks forward, also while you're offline; plants it hasn't seen yet show "?/120". Saved in `config/greenhouse-tool/plants.json`. Settings → Plant timers.
+
 ### Etherwarp zoom
 
-Sneak with an Aspect of the End/Void that has the Etherwarp Merger (or hold the Etherwarp Conduit and sneak) and the view zooms in smoothly; let go and it zooms back out. Settings → Etherwarp zoom: on/off, how far (5–80 %, default 30 %) and how smooth (instant to 1 s, default 0.2 s). Only the field of view on your screen changes; the hand stays as it is.
+Sneak with an Aspect of the End/Void that has the Etherwarp Merger (or hold the Etherwarp Conduit and sneak) and the view zooms in smoothly; let go and it zooms back out. Settings → Etherwarp zoom: on/off, how far (5–80 %, default 30 %) how smooth (instant to 1 s, default 0.2 s) and how fast the mouse turns while zoomed (default 50 %, for precise aim). Only the field of view on your screen changes; the hand stays as it is.
 
 ### Meme: gemstone cat & drop montage
 

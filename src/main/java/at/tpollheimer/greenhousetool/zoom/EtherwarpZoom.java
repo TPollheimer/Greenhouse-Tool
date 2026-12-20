@@ -68,6 +68,24 @@ public final class EtherwarpZoom {
 		return 1 - amount * e;
 	}
 
+	/**
+	 * The mouse sensitivity to use right now: unchanged when not zoomed, scaled down towards the "mouse while zoomed"
+	 * setting as the zoom comes in. Minecraft turns by (0.6·s + 0.2)³, so the scale goes through the cube root.
+	 */
+	public static Object sensitivity(double s) {
+		float f = mouseFactor(progress, ModConfig.get().etherZoomMouse);
+		if (f >= 0.999f) return s;
+		double base = s * 0.6 + 0.2;
+		return (base * Math.cbrt(f) - 0.2) / 0.6;
+	}
+
+	/** Turning speed multiplier at a point of the zoom (1 = normal). */
+	public static float mouseFactor(float progress, int percent) {
+		float e = progress * progress * (3 - 2 * progress);
+		float target = Math.max(10, Math.min(100, percent)) / 100f;
+		return 1 - (1 - target) * e;
+	}
+
 	/** How far in the zoom is right now (0 = not zoomed, 1 = fully). */
 	public static float progress() {
 		return progress;

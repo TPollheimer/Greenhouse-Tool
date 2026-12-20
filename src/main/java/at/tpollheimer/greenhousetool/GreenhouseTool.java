@@ -87,7 +87,10 @@ public class GreenhouseTool implements ClientModInitializer {
 		hologramKey("next_layout", Platform.UNBOUND, () -> Hologram.cycle(1));
 		hologramKey("previous_layout", Platform.UNBOUND, () -> Hologram.cycle(-1));
 		Platform.onChatClick(HologramHud::click);
-		if (isSkyblockerLoaded()) GroundPreview.init();
+		if (isSkyblockerLoaded()) {
+			GroundPreview.init();
+			at.tpollheimer.greenhousetool.plants.PlantTimers.init();
+		}
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (pendingScreen != null) {
@@ -106,7 +109,10 @@ public class GreenhouseTool implements ClientModInitializer {
 			GearCheck.tick();
 			GemstoneMeme.tick();
 			EtherwarpZoom.tick();
-			if (isSkyblockerLoaded()) GroundPreview.tick();
+			if (isSkyblockerLoaded()) {
+				GroundPreview.tick();
+				at.tpollheimer.greenhousetool.plants.PlantTimers.tick();
+			}
 			if (Prices.mode().usesBazaar() && client.player != null) Prices.refreshBazaarIfStale();
 		});
 
@@ -124,6 +130,7 @@ public class GreenhouseTool implements ClientModInitializer {
 			try {
 				if (!overlay) HarvestTracker.onChat(message);
 				HarvestTracker.onAnyText(message.getString(), overlay ? "action bar" : "chat");
+				if (isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlantTimers.onText(message.getString());
 				GemstoneMeme.onText(message.getString() + "\n" + HarvestTracker.hoverText(message));
 				if (!overlay) GemstoneMeme.onDyeText(message.getString());
 				if (!overlay) GemstoneMeme.onRareText(message.getString());

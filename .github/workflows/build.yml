@@ -60,10 +60,11 @@ jobs:
             if grep -qF "$m" pack-members.txt; then echo "ok   $m"; else echo "MISSING $m"; fail=1; fi
           done
           # Etherwarp zoom and "the montage hides the HUD"
-          javap -p -cp "$JAR" net.minecraft.client.Camera net.minecraft.client.gui.Hud > hook-members.txt
+          javap -p -cp "$JAR" net.minecraft.client.Camera net.minecraft.client.gui.Hud net.minecraft.client.MouseHandler > hook-members.txt
           for m in "private float calculateFov(float)" "public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor, net.minecraft.client.DeltaTracker)"; do
             if grep -qF "$m" hook-members.txt; then echo "ok   $m"; else echo "MISSING $m"; fail=1; fi
           done
+          grep -E "turnPlayer\(" hook-members.txt || { echo "MISSING MouseHandler.turnPlayer"; fail=1; }
           exit $fail
 
       - name: Upload jar
