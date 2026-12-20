@@ -33,7 +33,8 @@ public final class ModConfig {
 	/** Expected coins/day of the active flow at {@link #every}, saved when you pick it. */
 	public double activeFlowExpected = 0;
 	/** One greenhouse growth cycle. Max stats ~1h 44m 20s; set yours with /ght cycle. */
-	public double cycleMinutes = 104.33;
+	public static final double DEFAULT_CYCLE_MINUTES = 104.33;
+	public double cycleMinutes = DEFAULT_CYCLE_MINUTES;
 	public boolean alertWhenReady = true;
 
 	// Accounts
@@ -47,8 +48,11 @@ public final class ModConfig {
 	// HUD
 	public boolean hudEnabled = true;
 	public boolean hudOnlyInGarden = true;
-	/** Show the hologram's layout and key hints in the HUD. */
-	public boolean hudHologram = true;
+	/** The hologram control panel (rotate / switch layout buttons, clicked with chat open). */
+	public boolean holoPanel = true;
+	public boolean holoOnlyInGarden = true;
+	public int holoX = 4;
+	public int holoY = 112;
 	public int hudX = 4;
 	public int hudY = 40;
 

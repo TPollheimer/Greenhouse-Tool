@@ -15,6 +15,7 @@ import at.tpollheimer.greenhousetool.api.SkyShardsApi;
 import at.tpollheimer.greenhousetool.integration.Hologram;
 import at.tpollheimer.greenhousetool.ui.GreenhouseScreen;
 import at.tpollheimer.greenhousetool.ui.HudEditScreen;
+import at.tpollheimer.greenhousetool.ui.SettingsScreen;
 
 /**
  * Starts the real game, opens every screen in every theme with live SkyShards data and saves screenshots
@@ -45,7 +46,10 @@ public class ScreenshotTest implements FabricClientGameTest {
 		// Everything else is used in-game: item icons only exist once a world is loaded
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
-			context.runOnClient(mc -> ModConfig.get().hudOnlyInGarden = false);
+			context.runOnClient(mc -> {
+				ModConfig.get().hudOnlyInGarden = false;
+				ModConfig.get().holoOnlyInGarden = false;
+			});
 			for (Theme theme : Themes.all()) {
 				String id = theme.id;
 				context.runOnClient(mc -> Themes.select(id));
@@ -104,6 +108,10 @@ public class ScreenshotTest implements FabricClientGameTest {
 				context.getInput().setCursorPos(2, 1078);
 				context.waitTicks(3);
 				context.takeScreenshot("hud-edit-" + id);
+				context.setScreen(() -> new SettingsScreen(null));
+				context.getInput().setCursorPos(2, 1078);
+				context.waitTicks(3);
+				context.takeScreenshot("settings-" + id);
 			}
 			context.setScreen(() -> null);
 		}

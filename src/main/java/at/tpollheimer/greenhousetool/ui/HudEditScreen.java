@@ -1,23 +1,88 @@
 package at.tpollheimer.greenhousetool.ui;
 
+import java.util.List;
+
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import at.tpollheimer.greenhousetool.compat.BaseScreen;
 import at.tpollheimer.greenhousetool.compat.Gfx;
+import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.theme.Theme;
 import at.tpollheimer.greenhousetool.tracker.TrackerHud;
 
-/** {@code /ght hud}: drag the HUD where you want it. Arrow keys nudge it (Shift: 10 pixels), R puts it back. */
+/**
+ * {@code /ght hud}: drag the tracker HUD and the hologram panel where you want them. Arrow keys nudge the last one
+ * touched (Shift: 10 pixels), R puts both back.
+ */
 public class HudEditScreen extends BaseScreen {
-	private static final int DEFAULT_X = 4, DEFAULT_Y = 40, SNAP = 6;
+	private static final int SNAP = 6;
 
+	/** One movable box. */
+	private abstract static class Box {
+		final String name;
+		int w = 100, h = 40;
+
+		Box(String name) {
+			this.name = name;
+		}
+
+		abstract boolean enabled();
+
+		abstract void toggle();
+
+		abstract int x();
+
+		abstract int y();
+
+		abstract void move(int x, int y);
+
+		abstract void reset();
+
+		abstract int[] draw(Gfx g, long now);
+	}
+
+	private final Screen parent;
 	private final Hits hits = new Hits();
-	private boolean dragging;
-	private int grabX, grabY, hudW = 120, hudH = 60;
+	private final List<Box> boxes;
+	private Box dragging, active;
+	private int grabX, grabY;
 
 	public HudEditScreen() {
-		super(Component.literal("Move the Greenhouse HUD"));
+		this(null);
+	}
+
+	public HudEditScreen(Screen parent) {
+		super(Component.literal("Move the Greenhouse HUDs"));
+		this.parent = parent;
+		Box tracker = new Box("Tracker HUD") {
+			boolean enabled() { return ModConfig.get().hudEnabled; }
+			void toggle() { ModConfig.get().hudEnabled = !ModConfig.get().hudEnabled; }
+			int x() { return ModConfig.get().hudX; }
+			int y() { return ModConfig.get().hudY; }
+			void move(int x, int y) { ModConfig.get().hudX = x; ModConfig.get().hudY = y; }
+			void reset() { move(4, 40); }
+			int[] draw(Gfx g, long now) {
+				int[] size = TrackerHud.size(g, now);
+				TrackerHud.draw(g, x(), y(), now);
+				return size;
+			}
+		};
+		Box hologram = new Box("Hologram panel") {
+			boolean enabled() { return ModConfig.get().holoPanel; }
+			void toggle() { ModConfig.get().holoPanel = !ModConfig.get().holoPanel; }
+			int x() { return ModConfig.get().holoX; }
+			int y() { return ModConfig.get().holoY; }
+			void move(int x, int y) { ModConfig.get().holoX = x; ModConfig.get().holoY = y; }
+			void reset() { move(4, 112); }
+			int[] draw(Gfx g, long now) {
+				// Its buttons don't react here: this screen is for moving it
+				return HologramHud.draw(g, new Hits(), x(), y(), -1000, -1000, false);
+			}
+		};
+		boxes = List.of(tracker, hologram);
+		active = tracker;
 	}
 
 	@Override
@@ -25,91 +90,94 @@ public class HudEditScreen extends BaseScreen {
 		hits.begin();
 		Painter p = new Painter(g, hits, mx, my);
 		Theme t = p.t;
-		ModConfig cfg = ModConfig.get();
 		long now = System.currentTimeMillis();
-		int[] size = TrackerHud.size(g, now);
-		hudW = size[0];
-		hudH = size[1];
 
 		boolean snappedX = false, snappedY = false;
-		if (dragging) {
+		if (dragging != null) {
 			int x = mx - grabX, y = my - grabY;
-			// Snap to the screen's edges and centre lines
-			int cx = (width - hudW) / 2, cy = (height - hudH) / 2;
+			int cx = (width - dragging.w) / 2, cy = (height - dragging.h) / 2;
 			if (Math.abs(x - cx) <= SNAP) { x = cx; snappedX = true; }
 			if (Math.abs(y - cy) <= SNAP) { y = cy; snappedY = true; }
 			if (x <= SNAP) x = 0;
 			if (y <= SNAP) y = 0;
-			if (x + hudW >= width - SNAP) x = width - hudW;
-			if (y + hudH >= height - SNAP) y = height - hudH;
-			cfg.hudX = x;
-			cfg.hudY = y;
+			if (x + dragging.w >= width - SNAP) x = width - dragging.w;
+			if (y + dragging.h >= height - SNAP) y = height - dragging.h;
+			// Line up with the other box: same left edge, or stacked just above/below it
+			for (Box o : boxes) {
+				if (o == dragging || !o.enabled()) continue;
+				if (Math.abs(x - o.x()) <= SNAP) x = o.x();
+				if (Math.abs(y - (o.y() + o.h + 4)) <= SNAP) y = o.y() + o.h + 4;
+				if (Math.abs(y + dragging.h + 4 - o.y()) <= SNAP) y = o.y() - dragging.h - 4;
+			}
+			dragging.move(x, y);
 		}
-		clamp();
-
 		int guide = Painter.alpha(t.accentPrimary, 0x90);
 		if (snappedX) g.fill(width / 2, 0, width / 2 + 1, height, guide);
 		if (snappedY) g.fill(0, height / 2, width, height / 2 + 1, guide);
 
-		TrackerHud.draw(g, cfg.hudX, cfg.hudY, now);
-		boolean over = p.hover(cfg.hudX, cfg.hudY, hudW, hudH);
-		int outline = dragging || over ? t.accentPrimary : Painter.alpha(t.text, 0x80);
-		p.border(cfg.hudX - 2, cfg.hudY - 2, cfg.hudX + hudW + 2, cfg.hudY + hudH + 2, outline);
+		for (Box b : boxes) {
+			if (!b.enabled()) continue;
+			int[] size = b.draw(g, now);
+			b.w = size[0];
+			b.h = size[1];
+			clamp(b);
+			boolean over = dragging == null && p.hover(b.x(), b.y(), b.w, b.h);
+			int outline = dragging == b || over ? t.accentPrimary : b == active ? Painter.alpha(t.accentPrimary, 0xA0) : Painter.alpha(t.text, 0x70);
+			p.border(b.x() - 2, b.y() - 2, b.x() + b.w + 2, b.y() + b.h + 2, outline);
+		}
 
-		// Help box, sized to what's in it: centre of the screen, or out of the HUD's way
-		String line1 = "Drag it with the mouse. Arrow keys nudge it";
-		String line2 = "(hold Shift for 10). R resets, Esc or Enter saves.";
-		String[] chips = {"HUD " + (cfg.hudEnabled ? "on" : "off"), "Garden only", "Hologram", "Reset"};
+		helpBox(g, p, t);
+	}
+
+	private void helpBox(Gfx g, Painter p, Theme t) {
+		String line1 = "Drag the boxes with the mouse. Arrow keys nudge";
+		String line2 = "the last one (Shift: 10). R resets, Esc saves.";
 		int chipsW = 0;
-		for (String c : chips) chipsW += g.width(t.chipLabel(c)) + 8 + 3;
+		for (Box b : boxes) chipsW += g.width(t.chipLabel(b.name)) + 8 + 3;
+		chipsW += g.width(t.chipLabel("Reset")) + 8;
 		int doneW = Math.max(40, g.width(t.chipLabel("Done")) + 12);
 		int pw = Math.max(Math.max(g.width(line1), g.width(line2)), chipsW + 6 + doneW) + 16, ph = 62;
-		int px = (width - pw) / 2;
-		int py = (height - ph) / 2;
-		boolean overlaps = cfg.hudX < px + pw && cfg.hudX + hudW > px && cfg.hudY < py + ph && cfg.hudY + hudH > py;
-		if (overlaps) py = cfg.hudY + hudH / 2 < height / 2 ? height - ph - 24 : 24;
+		int px = (width - pw) / 2, py = (height - ph) / 2;
+		for (Box b : boxes) {
+			if (b.enabled() && b.x() < px + pw && b.x() + b.w > px && b.y() < py + ph && b.y() + b.h > py) {
+				py = b.y() + b.h / 2 < height / 2 ? height - ph - 24 : 24;
+			}
+		}
 		p.panel(t.panel, px, py, px + pw, py + ph);
-		p.title("MOVE HUD", px + 8, py + 6);
-		p.rightText(cfg.hudX + ", " + cfg.hudY, px + pw - 8, py + 6, t.textFaint);
+		p.title("MOVE HUDS", px + 8, py + 6);
+		p.rightText(active.name + "  " + active.x() + ", " + active.y(), px + pw - 8, py + 6, t.textFaint);
 		g.text(line1, px + 8, py + 20, t.textSecondary, false);
 		g.text(line2, px + 8, py + 30, t.textSecondary, false);
 		int bx = px + 8, by = py + ph - 16;
-		bx += p.chip(bx, by, chips[0], cfg.hudEnabled, t.accentBoard, () -> cfg.hudEnabled = !cfg.hudEnabled) + 3;
-		bx += p.chip(bx, by, chips[1], cfg.hudOnlyInGarden, t.accentBoard, () -> cfg.hudOnlyInGarden = !cfg.hudOnlyInGarden) + 3;
-		bx += p.chip(bx, by, chips[2], cfg.hudHologram, t.accentBoard, () -> cfg.hudHologram = !cfg.hudHologram) + 3;
-		p.chip(bx, by, chips[3], false, t.accentDanger, this::resetPosition);
+		for (Box b : boxes) bx += p.chip(bx, by, b.name, b.enabled(), t.accentBoard, b::toggle) + 3;
+		p.chip(bx, by, "Reset", false, t.accentDanger, () -> boxes.forEach(Box::reset));
 		p.button(px + pw - 8 - doneW, by - 2, doneW, "Done", t.accentPrimary, true, true, this::onClose, null);
 	}
 
-	private void clamp() {
-		ModConfig cfg = ModConfig.get();
-		cfg.hudX = Math.max(0, Math.min(cfg.hudX, width - hudW));
-		cfg.hudY = Math.max(0, Math.min(cfg.hudY, height - hudH));
-	}
-
-	private void resetPosition() {
-		ModConfig.get().hudX = DEFAULT_X;
-		ModConfig.get().hudY = DEFAULT_Y;
+	private void clamp(Box b) {
+		b.move(Math.max(0, Math.min(b.x(), width - b.w)), Math.max(0, Math.min(b.y(), height - b.h)));
 	}
 
 	@Override
 	protected boolean click(double x, double y, int button) {
 		if (button != 0) return false;
 		if (hits.click(x, y)) return true;
-		ModConfig cfg = ModConfig.get();
-		if (x >= cfg.hudX && x < cfg.hudX + hudW && y >= cfg.hudY && y < cfg.hudY + hudH) {
-			dragging = true;
-			grabX = (int) x - cfg.hudX;
-			grabY = (int) y - cfg.hudY;
-			return true;
+		for (int i = boxes.size() - 1; i >= 0; i--) {
+			Box b = boxes.get(i);
+			if (b.enabled() && x >= b.x() && x < b.x() + b.w && y >= b.y() && y < b.y() + b.h) {
+				dragging = active = b;
+				grabX = (int) x - b.x();
+				grabY = (int) y - b.y();
+				return true;
+			}
 		}
 		return false;
 	}
 
 	@Override
 	protected boolean release(double x, double y, int button) {
-		if (button == 0 && dragging) {
-			dragging = false;
+		if (button == 0 && dragging != null) {
+			dragging = null;
 			return true;
 		}
 		return false;
@@ -117,17 +185,22 @@ public class HudEditScreen extends BaseScreen {
 
 	@Override
 	protected boolean key(int keyCode, boolean shift) {
-		ModConfig cfg = ModConfig.get();
 		int step = shift ? 10 : 1;
-		if (keyCode == KEY_LEFT) cfg.hudX -= step;
-		else if (keyCode == KEY_RIGHT) cfg.hudX += step;
-		else if (keyCode == KEY_UP) cfg.hudY -= step;
-		else if (keyCode == KEY_DOWN) cfg.hudY += step;
-		else if (keyCode == KEY_R) resetPosition();
+		Box b = active;
+		if (keyCode == KEY_LEFT) b.move(b.x() - step, b.y());
+		else if (keyCode == KEY_RIGHT) b.move(b.x() + step, b.y());
+		else if (keyCode == KEY_UP) b.move(b.x(), b.y() - step);
+		else if (keyCode == KEY_DOWN) b.move(b.x(), b.y() + step);
+		else if (keyCode == KEY_R) boxes.forEach(Box::reset);
 		else if (keyCode == KEY_ENTER) onClose();
 		else return false;
-		clamp();
+		clamp(b);
 		return true;
+	}
+
+	@Override
+	public void onClose() {
+		Platform.setScreen(parent);
 	}
 
 	@Override

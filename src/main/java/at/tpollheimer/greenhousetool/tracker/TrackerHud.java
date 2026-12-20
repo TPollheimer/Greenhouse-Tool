@@ -5,10 +5,8 @@ import java.util.List;
 
 import net.minecraft.client.Minecraft;
 
-import at.tpollheimer.greenhousetool.GreenhouseTool;
 import at.tpollheimer.greenhousetool.compat.Gfx;
 import at.tpollheimer.greenhousetool.compat.Platform;
-import at.tpollheimer.greenhousetool.integration.Hologram;
 import at.tpollheimer.greenhousetool.ui.HudEditScreen;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
@@ -65,27 +63,6 @@ public final class TrackerHud {
 	private record Line(String label, String value, int color) {
 	}
 
-	/** "[R] rotate · [N]/[B] layout · [H] hide", only for keys that are bound. */
-	private static String keyHints() {
-		List<String> parts = new ArrayList<>();
-		String rot = join(GreenhouseTool.keyName("rotate_left"), GreenhouseTool.keyName("rotate_right"));
-		if (!rot.isEmpty()) parts.add(rot + " rotate");
-		String mir = GreenhouseTool.keyName("mirror");
-		if (!mir.isEmpty()) parts.add("[" + mir + "] mirror");
-		String lay = join(GreenhouseTool.keyName("next_layout"), GreenhouseTool.keyName("previous_layout"));
-		if (!lay.isEmpty()) parts.add(lay + " layout");
-		String tog = GreenhouseTool.keyName("toggle_hologram");
-		if (!tog.isEmpty()) parts.add("[" + tog + "] " + (Hologram.shown() ? "hide" : "show"));
-		return String.join(" · ", parts);
-	}
-
-	private static String join(String a, String b) {
-		if (a.isEmpty() && b.isEmpty()) return "";
-		if (a.isEmpty()) return "[" + b + "]";
-		if (b.isEmpty()) return "[" + a + "]";
-		return "[" + a + "]/[" + b + "]";
-	}
-
 	private static List<Line> lines(long now, Theme t) {
 		ModConfig cfg = ModConfig.get();
 		TrackerData data = TrackerData.get();
@@ -105,14 +82,6 @@ public final class TrackerHud {
 		out.add(new Line("Today", Fmt.coins(data.valueSince(dayStart)), t.coins));
 		out.add(new Line("Per day (7d)", Fmt.coins(data.perDay(7, now)), t.coins));
 		if (cfg.activeFlowExpected > 0) out.add(new Line("SkyShards expects", Fmt.coins(cfg.activeFlowExpected) + "/d", t.textSecondary));
-		if (cfg.hudHologram && (Hologram.hasFlow() || cfg.activeFlowId != null)) {
-			if (Hologram.hasFlow()) {
-				out.add(new Line("Hologram", Hologram.shown() ? "on" : "hidden", Hologram.shown() ? t.good : t.textFaint));
-				out.add(new Line(" " + Hologram.describe(), "", 0));
-			}
-			String hints = keyHints();
-			if (!hints.isEmpty()) out.add(new Line(" " + hints, "", 0));
-		}
 		return out;
 	}
 }

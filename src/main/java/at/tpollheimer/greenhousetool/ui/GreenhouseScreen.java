@@ -306,6 +306,8 @@ public class GreenhouseScreen extends BaseScreen {
 		p.chip(x, ly0 + 6, "Tracker", tab == Tab.TRACKER, t.accentBoard, () -> switchTab(Tab.TRACKER));
 		x -= p.g.width(t.chipLabel("Flows")) + 8 + 3;
 		p.chip(x, ly0 + 6, "Flows", tab == Tab.FLOWS, t.accentBoard, () -> switchTab(Tab.FLOWS));
+		x -= p.g.width(t.chipLabel("⚙")) + 8 + 3;
+		p.chip(x, ly0 + 6, "⚙", false, t.accentPrimary, () -> Platform.setScreen(new SettingsScreen(this)));
 		p.g.text(p.g.clip(sub, x - lx0 - 16 - titleW), lx0 + 8 + titleW, ly0 + 8, t.textFaint, false);
 	}
 

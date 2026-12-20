@@ -45,6 +45,8 @@ import at.tpollheimer.greenhousetool.tracker.TrackerHud;
 import at.tpollheimer.greenhousetool.ui.AccountsScreen;
 import at.tpollheimer.greenhousetool.ui.GreenhouseScreen;
 import at.tpollheimer.greenhousetool.ui.HudEditScreen;
+import at.tpollheimer.greenhousetool.ui.HologramHud;
+import at.tpollheimer.greenhousetool.ui.SettingsScreen;
 import at.tpollheimer.greenhousetool.integration.Hologram;
 import at.tpollheimer.greenhousetool.util.Fmt;
 
@@ -67,12 +69,14 @@ public class GreenhouseTool implements ClientModInitializer {
 		if (!Themes.select(ModConfig.get().theme)) ModConfig.get().theme = Themes.current().id;
 
 		openKey = Platform.registerKey(NAMESPACE, "key.greenhouse_tool.open", InputConstants.KEY_J);
-		hologramKey("toggle_hologram", InputConstants.KEY_H, Hologram::toggle);
-		hologramKey("rotate_right", InputConstants.KEY_R, () -> Hologram.rotate(false));
+		// Optional: the hologram panel (clicked with chat open) does the same; these start unbound
+		hologramKey("toggle_hologram", Platform.UNBOUND, Hologram::toggle);
+		hologramKey("rotate_right", Platform.UNBOUND, () -> Hologram.rotate(false));
 		hologramKey("rotate_left", Platform.UNBOUND, () -> Hologram.rotate(true));
 		hologramKey("mirror", Platform.UNBOUND, Hologram::mirror);
-		hologramKey("next_layout", InputConstants.KEY_N, () -> Hologram.cycle(1));
-		hologramKey("previous_layout", InputConstants.KEY_B, () -> Hologram.cycle(-1));
+		hologramKey("next_layout", Platform.UNBOUND, () -> Hologram.cycle(1));
+		hologramKey("previous_layout", Platform.UNBOUND, () -> Hologram.cycle(-1));
+		Platform.onChatClick(HologramHud::click);
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (pendingScreen != null) {
@@ -122,6 +126,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		});
 
 		Platform.registerHud(NAMESPACE, "tracker", TrackerHud::render);
+		Platform.registerHud(NAMESPACE, "hologram", HologramHud::render);
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			dispatcher.register(commands("ght"));
@@ -136,6 +141,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		return ClientCommands.literal(name)
 				.executes(ctx -> open(new GreenhouseScreen()))
 				.then(ClientCommands.literal("tracker").executes(ctx -> open(new GreenhouseScreen(GreenhouseScreen.Tab.TRACKER))))
+				.then(ClientCommands.literal("settings").executes(ctx -> open(new SettingsScreen(null))))
 				.then(ClientCommands.literal("accounts").executes(ctx -> open(new AccountsScreen(null))))
 				.then(ClientCommands.literal("theme")
 						.executes(ctx -> {

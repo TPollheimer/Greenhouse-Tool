@@ -14,7 +14,7 @@ Plus Fabric API and Java 25. Skyblocker provides the plot preview, the crop icon
 
 ## Using it
 
-Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`.
+Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght` (`/ghl` works too). The ⚙ button opens the settings.
 
 **Flows tab** – the community flows from greenhouse.skyshards.com, ranked like on the site:
 
@@ -57,20 +57,16 @@ Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved 
 | `/ght theme [name]` | List themes, or switch to one |
 | `/ght every <n>` | Set how many growth cycles you wait between harvests |
 | `/ght cycle <time>` | Set your growth cycle length, e.g. `/ght cycle 1h 44m 20s` (default ~1h 44m, max stats) |
-| `/ght hud` | Drag the HUD where you want it (arrow keys nudge, Shift ×10, R resets) |
+| `/ght settings` | Settings: turn things off, theme, HUDs, tracker, rankings, accounts, files |
+| `/ght hud` | Drag the tracker HUD and the hologram panel where you want them (arrow keys nudge, Shift ×10, R resets) |
 | `/ght hud on` / `off` / `<x> <y>` | Turn the HUD on or off, or place it exactly |
 | `/ght reset confirm` | Delete your harvest history |
 
-### Hologram keys
+### Hologram panel
 
-After **Show on plot** (or for the flow you're tracking), control Skyblocker's hologram without opening the window. The HUD shows which layout is up and the keys. Rebind them under *Greenhouse Tool* in Controls.
+After **Show on plot** (or for the flow you're tracking), a small panel on screen shows which layout is on the plot and has buttons to rotate, mirror, go to the previous/next layout of the flow, and show/hide it. While playing, the mouse belongs to the game: **open chat (T) and click the buttons**. Switching layouts keeps your rotation and mirroring.
 
-| Default key | What it does |
-|---|---|
-| **H** | Show / hide the hologram (shows the tracked flow's first layout if nothing was shown yet) |
-| **R** | Rotate right (rotate left is unbound by default) |
-| **N** / **B** | Next / previous layout of the flow (each plot's steps, then the next plot); rotation and mirroring are kept |
-| *unbound* | Mirror |
+You can also bind keys for all of these under *Greenhouse Tool* in Controls (unbound by default).
 
 ## Building and testing
 

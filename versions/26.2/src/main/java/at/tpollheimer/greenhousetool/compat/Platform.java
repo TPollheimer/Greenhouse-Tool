@@ -1,15 +1,20 @@
 package at.tpollheimer.greenhousetool.compat;
 
 import java.util.function.Consumer;
+import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -77,5 +82,33 @@ public final class Platform {
 		if (category == null) category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(namespace, "main"));
 		KeyMapping key = KeyMappingHelper.registerKeyMapping(new KeyMapping(translationKey, defaultKey, category));
 		return new Key(key::consumeClick, () -> key.isUnbound() ? "" : key.getTranslatedKeyMessage().getString());
+	}
+
+	/** True while the chat box is open (the mouse is free, so HUD buttons can be clicked). */
+	public static boolean chatOpen() {
+		return screen() instanceof ChatScreen;
+	}
+
+	/** The mouse position in GUI coordinates (the same ones HUD drawing uses). */
+	public static double[] mouseGui() {
+		Minecraft mc = Minecraft.getInstance();
+		var window = mc.getWindow();
+		double x = mc.mouseHandler.xpos() * window.getGuiScaledWidth() / Math.max(1, window.getScreenWidth());
+		double y = mc.mouseHandler.ypos() * window.getGuiScaledHeight() / Math.max(1, window.getScreenHeight());
+		return new double[] {x, y};
+	}
+
+	/** Left clicks while chat is open go to {@code handler} first; returning true swallows the click. */
+	public static void onChatClick(BiPredicate<Double, Double> handler) {
+		ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+			if (!(screen instanceof ChatScreen)) return;
+			ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !(event.button() == 0 && handler.test(event.x(), event.y())));
+		});
+	}
+
+	/** Minecraft's Controls → Key Binds screen. */
+	public static void openKeyBinds(Screen parent) {
+		Minecraft mc = Minecraft.getInstance();
+		setScreen(new KeyBindsScreen(parent, mc.options));
 	}
 }
