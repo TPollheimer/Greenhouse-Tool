@@ -444,4 +444,43 @@ public final class Painter {
 		g.fill(x, y0, x + 2, y1, alpha(t.chipBorder, 0x40));
 		g.fill(x, by, x + 2, by + bar, alpha(t.text, 0x90));
 	}
+
+	// Small pixel icons for buttons: the game font has no clear glyphs for these
+	public static final String[] ICON_ROTATE_RIGHT = {
+			"..###..",
+			".#...#.",
+			"#...###",
+			"#....#.",
+			"#......",
+			".#...#.",
+			"..###.."};
+	public static final String[] ICON_ROTATE_LEFT = flip(ICON_ROTATE_RIGHT);
+	public static final String[] ICON_MIRROR = {
+			"....#....",
+			"..#...#..",
+			".##.#.##.",
+			"###...###",
+			".##.#.##.",
+			"..#...#..",
+			"....#...."};
+
+	private static String[] flip(String[] icon) {
+		String[] out = new String[icon.length];
+		for (int i = 0; i < icon.length; i++) out[i] = new StringBuilder(icon[i]).reverse().toString();
+		return out;
+	}
+
+	/** A 16-wide button with a pixel icon instead of a label. */
+	public int iconButton(int x, int y, String[] icon, boolean enabled, Runnable action, String tooltip) {
+		int w = button(x, y, 16, "", t.text, false, enabled, action, tooltip);
+		int iw = icon[0].length(), ih = icon.length;
+		int ix = x + (w - iw) / 2, iy = y + (15 - ih) / 2;
+		int c = enabled ? t.text : alpha(t.textFaint, 0xA0);
+		for (int r = 0; r < ih; r++) {
+			for (int col = 0; col < iw; col++) {
+				if (icon[r].charAt(col) == '#') g.fill(ix + col, iy + r, ix + col + 1, iy + r + 1, c);
+			}
+		}
+		return w;
+	}
 }

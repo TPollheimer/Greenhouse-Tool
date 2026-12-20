@@ -756,9 +756,9 @@ public class GreenhouseScreen extends BaseScreen {
 			onClose();
 			Hologram.show(shownDetail, shownPlot, shownStep);
 		}, "Stand on your greenhouse plot: Skyblocker draws this step's layout there. Then use the hologram keys (Controls → Greenhouse Tool) to rotate it or switch layouts.") + 3;
-		x += p.button(x, y, 16, "⟲", t.text, false, true, () -> Hologram.rotate(true), "Rotate the preview left") + 2;
-		x += p.button(x, y, 16, "⟳", t.text, false, true, () -> Hologram.rotate(false), "Rotate the preview right") + 2;
-		x += p.button(x, y, 16, "⇋", t.text, false, true, Hologram::mirror, "Mirror the preview") + 2;
+		x += p.iconButton(x, y, Painter.ICON_ROTATE_LEFT, true, () -> Hologram.rotate(true), "Rotate the preview left") + 2;
+		x += p.iconButton(x, y, Painter.ICON_ROTATE_RIGHT, true, () -> Hologram.rotate(false), "Rotate the preview right") + 2;
+		x += p.iconButton(x, y, Painter.ICON_MIRROR, true, Hologram::mirror, "Mirror the preview") + 2;
 		p.button(x, y, 16, "✕", t.accentDanger, false, true, Hologram::clear, "Remove the preview");
 
 		int y2 = y + 18, x2 = rx0 + 8;

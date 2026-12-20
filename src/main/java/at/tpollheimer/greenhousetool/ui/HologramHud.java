@@ -79,9 +79,9 @@ public final class HologramHud {
 		Painter p = new Painter(g, hits, mx, my);
 		boolean on = Hologram.shown();
 		int bx = x + PAD, by = y + 27;
-		bx += p.button(bx, by, 16, "⟲", t.text, false, on, () -> Hologram.rotate(true), null) + BTN_GAP;
-		bx += p.button(bx, by, 16, "⟳", t.text, false, on, () -> Hologram.rotate(false), null) + BTN_GAP;
-		bx += p.button(bx, by, 16, "⇋", t.text, false, on, Hologram::mirror, null) + GROUP_GAP;
+		bx += p.iconButton(bx, by, Painter.ICON_ROTATE_LEFT, on, () -> Hologram.rotate(true), null) + BTN_GAP;
+		bx += p.iconButton(bx, by, Painter.ICON_ROTATE_RIGHT, on, () -> Hologram.rotate(false), null) + BTN_GAP;
+		bx += p.iconButton(bx, by, Painter.ICON_MIRROR, on, Hologram::mirror, null) + GROUP_GAP;
 		bx += p.button(bx, by, 16, "◀", t.text, false, true, () -> Hologram.cycle(-1), null) + BTN_GAP;
 		bx += p.button(bx, by, 16, "▶", t.text, false, true, () -> Hologram.cycle(1), null) + GROUP_GAP;
 		p.button(bx, by, 36, on ? "Hide" : "Show", t.accentPrimary, !on, true, Hologram::toggle, null);
@@ -92,7 +92,8 @@ public final class HologramHud {
 	private static int[] layout(Gfx g, Theme t) {
 		ModConfig cfg = ModConfig.get();
 		int buttons = 0;
-		for (String b : new String[] {"⟲", "⟳", "⇋", "◀", "▶"}) buttons += buttonWidth(g, t, b, 16);
+		buttons += 3 * 16;
+		for (String b : new String[] {"◀", "▶"}) buttons += buttonWidth(g, t, b, 16);
 		buttons += 3 * BTN_GAP + 2 * GROUP_GAP + Math.max(buttonWidth(g, t, "Hide", 36), buttonWidth(g, t, "Show", 36));
 		int w = buttons;
 		String flow = Hologram.hasFlow() ? Hologram.flowTitle() : cfg.activeFlowTitle == null ? "" : cfg.activeFlowTitle;
