@@ -56,8 +56,14 @@ public class HudEditScreen extends BaseScreen {
 		int outline = dragging || over ? t.accentPrimary : Painter.alpha(t.text, 0x80);
 		p.border(cfg.hudX - 2, cfg.hudY - 2, cfg.hudX + hudW + 2, cfg.hudY + hudH + 2, outline);
 
-		// Help box: centre of the screen, or out of the HUD's way
-		int pw = 250, ph = 62;
+		// Help box, sized to what's in it: centre of the screen, or out of the HUD's way
+		String line1 = "Drag it with the mouse. Arrow keys nudge it";
+		String line2 = "(hold Shift for 10). R resets, Esc or Enter saves.";
+		String[] chips = {"HUD " + (cfg.hudEnabled ? "on" : "off"), "Garden only", "Hologram", "Reset"};
+		int chipsW = 0;
+		for (String c : chips) chipsW += g.width(t.chipLabel(c)) + 8 + 3;
+		int doneW = Math.max(40, g.width(t.chipLabel("Done")) + 12);
+		int pw = Math.max(Math.max(g.width(line1), g.width(line2)), chipsW + 6 + doneW) + 16, ph = 62;
 		int px = (width - pw) / 2;
 		int py = (height - ph) / 2;
 		boolean overlaps = cfg.hudX < px + pw && cfg.hudX + hudW > px && cfg.hudY < py + ph && cfg.hudY + hudH > py;
@@ -65,14 +71,14 @@ public class HudEditScreen extends BaseScreen {
 		p.panel(t.panel, px, py, px + pw, py + ph);
 		p.title("MOVE HUD", px + 8, py + 6);
 		p.rightText(cfg.hudX + ", " + cfg.hudY, px + pw - 8, py + 6, t.textFaint);
-		g.text("Drag it with the mouse. Arrow keys nudge it", px + 8, py + 20, t.textSecondary, false);
-		g.text("(hold Shift for 10). R resets, Esc or Enter saves.", px + 8, py + 30, t.textSecondary, false);
+		g.text(line1, px + 8, py + 20, t.textSecondary, false);
+		g.text(line2, px + 8, py + 30, t.textSecondary, false);
 		int bx = px + 8, by = py + ph - 16;
-		bx += p.chip(bx, by, "HUD " + (cfg.hudEnabled ? "on" : "off"), cfg.hudEnabled, t.accentBoard, () -> cfg.hudEnabled = !cfg.hudEnabled) + 3;
-		bx += p.chip(bx, by, "Garden only", cfg.hudOnlyInGarden, t.accentBoard, () -> cfg.hudOnlyInGarden = !cfg.hudOnlyInGarden) + 3;
-		bx += p.chip(bx, by, "Hologram", cfg.hudHologram, t.accentBoard, () -> cfg.hudHologram = !cfg.hudHologram) + 3;
-		p.chip(bx, by, "Reset", false, t.accentDanger, this::resetPosition);
-		p.button(px + pw - 48, by - 2, 40, "Done", t.accentPrimary, true, true, this::onClose, null);
+		bx += p.chip(bx, by, chips[0], cfg.hudEnabled, t.accentBoard, () -> cfg.hudEnabled = !cfg.hudEnabled) + 3;
+		bx += p.chip(bx, by, chips[1], cfg.hudOnlyInGarden, t.accentBoard, () -> cfg.hudOnlyInGarden = !cfg.hudOnlyInGarden) + 3;
+		bx += p.chip(bx, by, chips[2], cfg.hudHologram, t.accentBoard, () -> cfg.hudHologram = !cfg.hudHologram) + 3;
+		p.chip(bx, by, chips[3], false, t.accentDanger, this::resetPosition);
+		p.button(px + pw - 8 - doneW, by - 2, doneW, "Done", t.accentPrimary, true, true, this::onClose, null);
 	}
 
 	private void clamp() {

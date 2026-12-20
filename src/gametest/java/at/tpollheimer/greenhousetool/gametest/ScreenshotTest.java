@@ -97,10 +97,14 @@ public class ScreenshotTest implements FabricClientGameTest {
 			context.runOnClient(mc -> Hologram.setForTest(flow, 0, 0, 1, true));
 			context.waitTicks(3);
 			context.takeScreenshot("hud-hologram");
-			context.setScreen(HudEditScreen::new);
-			context.getInput().setCursorPos(2, 1078);
-			context.waitTicks(3);
-			context.takeScreenshot("hud-edit");
+			for (Theme theme : Themes.all()) {
+				String id = theme.id;
+				context.runOnClient(mc -> Themes.select(id));
+				context.setScreen(HudEditScreen::new);
+				context.getInput().setCursorPos(2, 1078);
+				context.waitTicks(3);
+				context.takeScreenshot("hud-edit-" + id);
+			}
 			context.setScreen(() -> null);
 		}
 		context.runOnClient(mc -> Themes.select("glass"));
