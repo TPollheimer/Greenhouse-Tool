@@ -76,7 +76,7 @@ public class AccountsScreen extends BaseScreen {
 		p.backdrop(width, height);
 		List<Row> rows = rows();
 		int w = Math.min(440, width - 24);
-		int h = Math.max(190, Math.min(height - 36, 120 + rows.size() * ROW_H + (status != null ? 20 : 0)));
+		int h = Math.max(150, Math.min(height - 36, 110 + rows.size() * ROW_H + (status != null ? 20 : 0)));
 		int x0 = (width - w) / 2, x1 = x0 + w, y0 = (height - h) / 2, y1 = y0 + h;
 		if (t.hasFrame) p.frame(x0 - 8, y0 - 8, x1 + 8, y1 + 8);
 		p.panel(t.panel, x0, y0, x1, y1);

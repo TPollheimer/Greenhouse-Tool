@@ -25,7 +25,6 @@ public class ScreenshotTest implements FabricClientGameTest {
 			seedTracker();
 		});
 		context.getInput().resizeWindow(1920, 1080);
-		context.getInput().setCursorPos(2, 1078); // out of the way, so no tooltips
 		context.waitTicks(10);
 
 		// The account screens work from the title screen
@@ -33,6 +32,7 @@ public class ScreenshotTest implements FabricClientGameTest {
 			String id = theme.id;
 			context.runOnClient(mc -> Themes.select(id));
 			context.setScreen(() -> new AccountsScreen(null));
+			context.getInput().setCursorPos(2, 1078); // opening a screen recenters the mouse; move it off the UI so no tooltip shows
 			context.waitTicks(3);
 			context.takeScreenshot("accounts-" + id);
 		}
@@ -50,6 +50,7 @@ public class ScreenshotTest implements FabricClientGameTest {
 				context.takeScreenshot("hud-" + id);
 
 				context.setScreen(() -> new GreenhouseScreen(GreenhouseScreen.Tab.FLOWS));
+				context.getInput().setCursorPos(2, 1078); // opening a screen recenters the mouse; move it off the UI so no tooltip shows
 				context.waitFor(mc -> Platform.screen() instanceof GreenhouseScreen s && s.settled(), 20 * 60);
 				context.runOnClient(mc -> {
 					if (Platform.screen() instanceof GreenhouseScreen s && s.hasRows()) s.selectIndex(1);

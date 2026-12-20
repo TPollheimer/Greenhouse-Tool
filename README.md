@@ -1,12 +1,16 @@
 # Greenhouse Tool
 
-A Fabric mod for **Minecraft 26.2** that brings the [SkyShards Greenhouse](https://greenhouse.skyshards.com/) flow rankings into Hypixel SkyBlock, previews layouts on your plot through Skyblocker, and tracks what your greenhouse actually earns.
+A Fabric mod for **Minecraft 26.2 and 26.3** that brings the [SkyShards Greenhouse](https://greenhouse.skyshards.com/) flow rankings into Hypixel SkyBlock, previews layouts on your plot through Skyblocker, and tracks what your greenhouse actually earns.
 
 ## Requirements
 
-- Minecraft 26.2, Fabric Loader 0.19.3+, Fabric API
-- [Skyblocker](https://modrinth.com/mod/skyblocker-liap) 6.11.0+ for 26.2 (plot preview, crop icons, Garden detection)
-- Java 25
+| | 26.2 | 26.3 |
+|---|---|---|
+| Jar | `greenhouse-tool-<ver>+26.2.jar` | `greenhouse-tool-<ver>+26.3.jar` |
+| Fabric Loader | 0.19.3+ | 0.20.1+ |
+| [Skyblocker](https://modrinth.com/mod/skyblocker-liap) | 6.11.0+ | 6.12.0-beta.2+ |
+
+Plus Fabric API and Java 25. Skyblocker provides the plot preview, the crop icons and Garden detection.
 
 ## Using it
 
@@ -18,6 +22,8 @@ Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`.
 - Click a flow to see its guide: coins/day at every login frequency, what it grows and uses, starting items, the author's description, and every plot's steps with the conditions to move on, a 10×10 picture of the layout, and the author's script notes.
 - **Show on plot**: stand on your greenhouse and press it. The mod hands the step's layout to Skyblocker (`/skyblocker garden greenhouse paste`), which draws it as ghost crops. ⟲ ⟳ rotate, ⇋ mirrors, ✕ removes the preview.
 - **Track this flow** puts the flow on the HUD and compares your real profit with what SkyShards expects.
+
+**Themes**: click the theme button in the top bar (or `/ght theme <name>`) to switch between **Greenhouse Glass**, **Botanist's Ledger** and **Night Lab**. Themes are plain JSON: drop your own into `config/greenhouse-tool/themes/` (start with `"extends": "glass"` and change only the colors you want; see `src/main/resources/assets/greenhouse-tool/themes/` for every key).
 
 **Tracker tab** (`/ght tracker`) – your logged harvests, profit today / last 24h / per day (7-day average) / all time, average per harvest, next growth stage, next harvest, and an item breakdown.
 
@@ -48,18 +54,36 @@ Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved 
 | `/ght` | Open the flow rankings |
 | `/ght tracker` | Open the tracker |
 | `/ght accounts` | Open the account switcher |
+| `/ght theme [name]` | List themes, or switch to one |
 | `/ght every <n>` | Set how many growth cycles you wait between harvests |
 | `/ght cycle <time>` | Set your growth cycle length, e.g. `/ght cycle 1h 44m 20s` (default ~1h 44m, max stats) |
 | `/ght hud` / `/ght hud <x> <y>` | Toggle or move the HUD |
 | `/ght reset confirm` | Delete your harvest history |
 
-## Building
+## Building and testing
 
 ```sh
-./gradlew build
+./gradlew build                          # both versions, with unit tests
+./gradlew :26.2:build                    # one version
+./gradlew :26.2:runClientGameTest        # start the game, open every screen in every theme, save screenshots
 ```
 
-The jar ends up in `build/libs/`. GitHub Actions builds it on every push (download it from the run's *Artifacts*); pushing a tag like `v1.0.0` also publishes a release with the jar.
+Jars end up in `versions/<mc>/build/libs/`. GitHub Actions builds both on every push (download them from the run's *Artifacts*), runs the in-game test and pushes its screenshots to the `screenshots-<mc>` branches. Pushing a tag like `v1.1.0` publishes a release with both jars.
+
+What the tests check:
+
+- **Unit tests** (`src/test`): layout codes decode to the same counts the site shows; coins/day match greenhouse.skyshards.com's Ironman numbers exactly; guide steps and exits; sack-message parsing; tracker maths; every theme loads and its text passes WCAG contrast on its own panels.
+- **In-game test** (`src/gametest`): the real client starts with Skyblocker, loads the live rankings, and opens the rankings, guide, tracker, accounts screen and HUD in every theme.
+- **Mixin check** (CI): every Minecraft field the account switcher touches exists in that version's game jar.
+
+## Supporting a new Minecraft version
+
+Shared code lives in `src/`. Everything that depends on the Minecraft version is in `versions/<mc>/`:
+
+- `gradle.properties`: Minecraft, Fabric and Skyblocker versions
+- `compat/Gfx.java` (drawing), `compat/BaseScreen.java` (screen hooks and input), `compat/Platform.java` (screens, clipboard, keybinds, HUD, sounds), `compat/Sessions.java` + `mixin/MinecraftAccessor.java` (account switching)
+
+To add a version: copy the newest `versions/<mc>` folder, update its `gradle.properties`, add it to the CI matrix, then fix whatever those files no longer compile against. The rest of the mod doesn't change.
 
 ## Credits
 
