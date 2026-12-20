@@ -126,6 +126,7 @@ public class GreenhouseTool implements ClientModInitializer {
 				HarvestTracker.onAnyText(message.getString(), overlay ? "action bar" : "chat");
 				GemstoneMeme.onText(message.getString() + "\n" + HarvestTracker.hoverText(message));
 				if (!overlay) GemstoneMeme.onDyeText(message.getString());
+				if (!overlay) GemstoneMeme.onRareText(message.getString());
 			} catch (Exception e) {
 				LOGGER.warn("Couldn't read a chat message", e);
 			}
@@ -182,6 +183,18 @@ public class GreenhouseTool implements ClientModInitializer {
 						}))
 						.then(ClientCommands.literal("dye").executes(ctx -> {
 							GemstoneMeme.onDye("Wild Strawberry Dye", net.minecraft.world.item.ItemStack.EMPTY);
+							return Command.SINGLE_SUCCESS;
+						}))
+						.then(ClientCommands.literal("phoenix").executes(ctx -> {
+							GemstoneMeme.onRare(at.tpollheimer.greenhousetool.meme.DropText.Rare.PHOENIX, net.minecraft.world.item.ItemStack.EMPTY);
+							return Command.SINGLE_SUCCESS;
+						}))
+						.then(ClientCommands.literal("dragon").executes(ctx -> {
+							GemstoneMeme.onRare(at.tpollheimer.greenhousetool.meme.DropText.Rare.ENDER_DRAGON, net.minecraft.world.item.ItemStack.EMPTY);
+							return Command.SINGLE_SUCCESS;
+						}))
+						.then(ClientCommands.literal("daedalus").executes(ctx -> {
+							GemstoneMeme.onRare(at.tpollheimer.greenhousetool.meme.DropText.Rare.DAEDALUS_STICK, net.minecraft.world.item.ItemStack.EMPTY);
 							return Command.SINGLE_SUCCESS;
 						}))
 						.then(ClientCommands.literal("reload").executes(ctx -> {

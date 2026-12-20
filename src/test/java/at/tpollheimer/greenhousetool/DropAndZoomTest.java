@@ -30,6 +30,30 @@ class DropAndZoomTest {
 	}
 
 	@Test
+	void rareDrops() {
+		assertEquals(DropText.Rare.PHOENIX, DropText.rareDrop("PET DROP! Phoenix (+300% ✯ Magic Find)", "Tobi"));
+		assertEquals(DropText.Rare.DAEDALUS_STICK, DropText.rareDrop("RARE DROP! Daedalus Stick (+250 ✯ Magic Find)", "Tobi"));
+		assertEquals(DropText.Rare.ENDER_DRAGON, DropText.rareDrop("CRAZY RARE DROP! Ender Dragon", "Tobi"));
+		assertEquals(DropText.Rare.ENDER_DRAGON, DropText.rareDrop("WOW! You found an Ender Dragon!", "Tobi"));
+		assertNull(DropText.rareDrop("Autopet equipped your [Lvl 100] Ender Dragon! VIEW RULE", "Tobi"));
+		assertNull(DropText.rareDrop("You summoned your Phoenix!", "Tobi"));
+		assertNull(DropText.rareDrop("The Ender Dragon has been slain!", "Tobi"));
+		assertNull(DropText.rareDrop("[MVP+] Tobi: daedalus stick when? Daedalus Stick pls", "Tobi"));
+		assertNull(DropText.rareDrop("[Bazaar] Bought 1x Daedalus Stick for 30,000,000 coins!", "Tobi"));
+		assertNull(DropText.rareDrop("WOW! [MVP+] Someone found a Phoenix!", "Tobi"));
+	}
+
+	@Test
+	void rareItems() {
+		assertEquals(DropText.Rare.PHOENIX, DropText.rareItem("PET", "[Lvl 1] Phoenix"));
+		assertEquals(DropText.Rare.ENDER_DRAGON, DropText.rareItem("PET", "[Lvl 1] Ender Dragon"));
+		assertEquals(DropText.Rare.DAEDALUS_STICK, DropText.rareItem("DAEDALUS_STICK", "Daedalus Stick"));
+		assertNull(DropText.rareItem("PET", "[Lvl 100] Rose Dragon"));
+		assertNull(DropText.rareItem("DAEDALUS_AXE", "Daedalus Axe"));
+		assertNull(DropText.rareItem("PHOENIX_FEATHER", "Phoenix Feather"));
+	}
+
+	@Test
 	void dyeItems() {
 		assertTrue(DropText.isDye("DYE_WILD_STRAWBERRY", "Wild Strawberry Dye"));
 		assertTrue(DropText.isDye("", "Mango Dye"));

@@ -46,6 +46,8 @@ public final class ModConfig {
 	public int memeChaos = 3;
 	/** Any dye drop starts the montage too. */
 	public boolean memeDyes = true;
+	/** These drops start the montage too. */
+	public boolean memePhoenix = true, memeEnderDragon = true, memeDaedalus = true;
 	/** All other HUDs (hotbar, chat, scoreboard, other mods) are hidden while the montage plays. */
 	public boolean memeHideHud = true;
 	/** Zoom in while sneaking with an etherwarp item. */

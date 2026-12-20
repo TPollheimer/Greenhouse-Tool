@@ -151,9 +151,12 @@ public class SettingsScreen extends BaseScreen {
 				toggle(() -> cfg.keepServerPacks, v -> cfg.keepServerPacks = v)));
 
 		section("Memes");
-		rows.add(new Row("Gemstone cat & drop montage", "A cat mines every gemstone you break; a Glossy or dye drop goes full MLG",
+		rows.add(new Row("Gemstone cat & drop montage", "A cat mines every gemstone you break; a big drop goes full MLG",
 				toggle(() -> cfg.memeGemstones, v -> cfg.memeGemstones = v)));
 		rows.add(new Row("Dye drops too", "Any dye you drop starts the montage as well", toggle(() -> cfg.memeDyes, v -> cfg.memeDyes = v)));
+		rows.add(new Row("Phoenix drops too", "A Phoenix pet drop starts the montage", toggle(() -> cfg.memePhoenix, v -> cfg.memePhoenix = v)));
+		rows.add(new Row("Ender Dragon drops too", "An Ender Dragon pet drop starts the montage", toggle(() -> cfg.memeEnderDragon, v -> cfg.memeEnderDragon = v)));
+		rows.add(new Row("Daedalus Stick drops too", "A Daedalus Stick drop starts the montage", toggle(() -> cfg.memeDaedalus, v -> cfg.memeDaedalus = v)));
 		rows.add(new Row("Hide other HUDs", "Hotbar, chat, scoreboard and other mods' HUDs vanish while it plays",
 				toggle(() -> cfg.memeHideHud, v -> cfg.memeHideHud = v)));
 		rows.add(new Row("Chaos", "How much happens at once on a Glossy drop", new Choice(

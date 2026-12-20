@@ -158,6 +158,7 @@ public final class GemstoneMeme {
 	private static final Map<BlockPos, Watched> watched = new java.util.HashMap<>();
 	private static long lastAttack;
 	private static int glossyInInventory = -1, dyesInInventory = -1;
+	private static final int[] rareInInventory = {-1, -1, -1};
 	/** What dropped: the banner text and, for dyes, the item itself (empty = the Glossy pixel art). */
 	private static String dropBanner = "+1 GLOSSY GEMSTONE";
 	private static ItemStack dropIcon = ItemStack.EMPTY;
@@ -273,6 +274,26 @@ public final class GemstoneMeme {
 		onDrop("+1 " + name.toUpperCase(java.util.Locale.ROOT), stack.isEmpty() ? new ItemStack(net.minecraft.world.item.Items.DYE.magenta()) : stack.copyWithCount(1));
 	}
 
+	public static boolean enabled(DropText.Rare r) {
+		ModConfig cfg = ModConfig.get();
+		return switch (r) {
+			case PHOENIX -> cfg.memePhoenix;
+			case ENDER_DRAGON -> cfg.memeEnderDragon;
+			case DAEDALUS_STICK -> cfg.memeDaedalus;
+		};
+	}
+
+	/** A Phoenix, Ender Dragon or Daedalus Stick dropped; {@code stack} is the item if known, else empty. */
+	public static void onRare(DropText.Rare r, ItemStack stack) {
+		if (!enabled(r)) return;
+		ItemStack icon = !stack.isEmpty() ? stack.copyWithCount(1) : new ItemStack(switch (r) {
+			case PHOENIX -> net.minecraft.world.item.Items.BLAZE_POWDER;
+			case ENDER_DRAGON -> net.minecraft.world.item.Items.DRAGON_HEAD;
+			case DAEDALUS_STICK -> net.minecraft.world.item.Items.STICK;
+		});
+		onDrop("+1 " + r.name.toUpperCase(java.util.Locale.ROOT), icon);
+	}
+
 	/** True while the montage (or its ending) is on screen and should have the screen to itself. */
 	public static boolean hidesHud() {
 		ModConfig cfg = ModConfig.get();
@@ -335,12 +356,21 @@ public final class GemstoneMeme {
 		if (dye != null) onDye(dye, ItemStack.EMPTY);
 	}
 
+	/** Chat about a Phoenix, Ender Dragon or Daedalus Stick drop of yours. */
+	public static void onRareText(String text) {
+		if (!ModConfig.get().memeGemstones) return;
+		Minecraft mc = Minecraft.getInstance();
+		DropText.Rare r = DropText.rareDrop(net.minecraft.ChatFormatting.stripFormatting(text), mc.player == null ? null : mc.player.getName().getString());
+		if (r != null) onRare(r, ItemStack.EMPTY);
+	}
+
 	public static void tick() {
 		Minecraft mc = Minecraft.getInstance();
 		loadInBackground();
 		if (!ModConfig.get().memeGemstones || mc.player == null || mc.level == null || !SkyblockerBridge.isOnSkyblock()) {
 			watched.clear();
 			glossyInInventory = dyesInInventory = -1;
+			java.util.Arrays.fill(rareInInventory, -1);
 			return;
 		}
 		long now = System.currentTimeMillis();
@@ -370,21 +400,39 @@ public final class GemstoneMeme {
 		if (++tick % 10 == 0) {
 			if (Platform.screen() != null) {
 				glossyInInventory = dyesInInventory = -1;
+				java.util.Arrays.fill(rareInInventory, -1);
 				return;
 			}
 			int glossy = 0, dyes = 0;
+			int[] rare = new int[rareInInventory.length];
+			ItemStack[] rareStack = new ItemStack[rareInInventory.length];
 			ItemStack newestDye = ItemStack.EMPTY;
 			boolean lookForDyes = ModConfig.get().memeDyes;
 			var inv = mc.player.getInventory();
 			for (int i = 0; i < 36 && i < inv.getContainerSize(); i++) {
 				ItemStack s = inv.getItem(i);
 				if (s.isEmpty()) continue;
-				String name = s.getHoverName().getString();
-				if (name.contains("Glossy Gemstone")) glossy += s.getCount();
-				else if (lookForDyes && DropText.isDye(SkyblockerBridge.itemId(s), net.minecraft.ChatFormatting.stripFormatting(name))) {
+				String name = net.minecraft.ChatFormatting.stripFormatting(s.getHoverName().getString());
+				if (name.contains("Glossy Gemstone")) {
+					glossy += s.getCount();
+					continue;
+				}
+				String id = SkyblockerBridge.itemId(s);
+				if (lookForDyes && DropText.isDye(id, name)) {
 					dyes += s.getCount();
 					newestDye = s;
+					continue;
 				}
+				DropText.Rare r = DropText.rareItem(id, name);
+				if (r != null) {
+					rare[r.ordinal()] += s.getCount();
+					rareStack[r.ordinal()] = s;
+				}
+			}
+			for (DropText.Rare r : DropText.Rare.values()) {
+				int i = r.ordinal();
+				if (rareInInventory[i] >= 0 && rare[i] > rareInInventory[i]) onRare(r, rareStack[i]);
+				rareInInventory[i] = rare[i];
 			}
 			if (glossyInInventory >= 0 && glossy > glossyInInventory) onGlossy();
 			if (dyesInInventory >= 0 && dyes > dyesInInventory) onDye(net.minecraft.ChatFormatting.stripFormatting(newestDye.getHoverName().getString()), newestDye);
