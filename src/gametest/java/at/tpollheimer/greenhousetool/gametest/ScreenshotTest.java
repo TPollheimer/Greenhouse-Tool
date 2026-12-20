@@ -81,7 +81,7 @@ public class ScreenshotTest implements FabricClientGameTest {
 			s.start = now - i * 9 * 3_600_000L - 7_200_000L;
 			s.end = s.start + 95_000;
 			s.cells = 40 + (i * 7) % 23;
-			for (String[] d : drops) s.items.put(d[0], Double.parseDouble(d[1]) * (0.8 + (i % 5) * 0.1));
+			for (String[] d : drops) s.items.put(d[0], (double) Math.round(Double.parseDouble(d[1]) * (0.8 + (i % 5) * 0.1)));
 			data.sessions.addFirst(s);
 		}
 		ModConfig.get().activeFlowTitle = "Chloronite";
