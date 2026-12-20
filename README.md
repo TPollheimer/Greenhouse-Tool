@@ -58,6 +58,7 @@ Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved 
 | `/ght every <n>` | Set how many growth cycles you wait between harvests |
 | `/ght cycle <time>` | Set your growth cycle length, e.g. `/ght cycle 1h 44m 20s` (default ~1h 44m, max stats) |
 | `/ght gear` | Print the gear check in chat |
+| `/ght meme cat` / `glossy` / `reload` | Try the meme, or reload your meme files |
 | `/ght stage <time>` | Set the time to the next growth stage by hand, e.g. `/ght stage 1h 20m` |
 | `/ght settings` | Settings: turn things off, theme, HUDs, tracker, rankings, accounts, files |
 | `/ght hud` | Drag the tracker HUD and the hologram panel where you want them (arrow keys nudge, Shift ×10, R resets) |
@@ -87,6 +88,12 @@ The pet and equipment come from Skyblocker, which only knows them after you've o
 After **Show on plot** (or for the flow you're tracking), a small panel on screen shows which layout is on the plot and has buttons to rotate, mirror, go to the previous/next layout of the flow, and show/hide it. While playing, the mouse belongs to the game: **open chat (T) and click the buttons**. Switching layouts keeps your rotation and mirroring.
 
 You can also bind keys for all of these under *Greenhouse Tool* in Controls (unbound by default).
+
+### Meme: gemstone cat & Glossy montage
+
+Break a gemstone and a cat mines it in the top-right corner for 3 seconds (the next gemstone swaps in and restarts the timer; at the end it zooms into the camera). A Glossy Gemstone drop sets off 10 seconds of MLG chaos, then an optional ending clip. Settings → Memes: on/off, speed, ending on/off and its own speed, sounds. Try it with `/ght meme cat` and `/ght meme glossy`.
+
+Your own animations go in `config/greenhouse-tool/meme/`: `cat.png`, `ending.png` and `chaos/*.png` (frames side by side) each with a `.json` (`{"frames":120,"fps":12,"width":56,"height":96,"sound":"greenhouse_tool:meme.x"}`). Sounds come from a resource pack with `assets/greenhouse_tool/sounds.json`. `/ght meme reload` picks up changes. None of these files are part of the mod.
 
 ## Staying within Hypixel's rules
 
