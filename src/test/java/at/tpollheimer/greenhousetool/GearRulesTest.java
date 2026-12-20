@@ -39,7 +39,7 @@ class GearRulesTest {
 		best("Blastberry", "Newton Nether Wart Hoe", "turbo_coco");
 		best("Snoozling", "Eclipse Hoe", "turbo_cane", "turbo_cactus");
 		best("Thunderling", "Wild Rose Hoe", "turbo_melon", "turbo_cactus");
-		assertEquals(27, RULES.best.size());
+		assertEquals(38, RULES.best.size());
 	}
 
 	@Test
@@ -50,9 +50,19 @@ class GearRulesTest {
 	}
 
 	@Test
+	void mutationsAddedFromTheirDrops() {
+		best("Creambloom", "Cocoa Chopper");
+		best("Dustgrain", "Euclid's Wheat Hoe");
+		best("Veilshroom", "Fungi Cutter");
+		best("Chloronite", "Fungi Cutter", "turbo_potato", "turbo_carrot", "turbo_rose");
+		best("Duskbloom", "Eclipse Hoe", "turbo_wheat");
+		best("Ashwreath", "Newton Nether Wart Hoe");
+	}
+
+	@Test
 	void struckOutAndUnlistedMutationsHaveNoBestHoe() {
 		assertNull(RULES.bestFor("Godseed"));
-		assertNull(RULES.bestFor("Chloronite"));
+		assertNull(RULES.bestFor("Jerryflower"));
 		assertNull(RULES.bestFor(null));
 	}
 

@@ -18,6 +18,13 @@ public final class Fmt {
 	}
 
 	/** 3 significant digits: 521, 45.4, 1.94, 0.085 */
+	/** An item count: whole numbers without decimals ("2304", "22"), big ones shortened ("1.3M"). */
+	public static String count(double v) {
+		if (Math.abs(v) >= 100_000) return coins(v);
+		if (Math.abs(v - Math.rint(v)) < 1e-9) return String.format(Locale.ROOT, "%.0f", v);
+		return amount(v);
+	}
+
 	public static String amount(double v) {
 		double a = Math.abs(v);
 		if (a >= 100_000) return coins(v);

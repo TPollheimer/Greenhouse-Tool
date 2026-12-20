@@ -15,6 +15,7 @@ import at.tpollheimer.greenhousetool.compat.Gfx;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.data.GameData;
+import at.tpollheimer.greenhousetool.data.Prices;
 import at.tpollheimer.greenhousetool.gear.GearCheck;
 import at.tpollheimer.greenhousetool.theme.Theme;
 import at.tpollheimer.greenhousetool.theme.Themes;
@@ -110,6 +111,16 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("Reset growth cycle", "Back to the default length", new Action(() -> "Default", () -> {
 			cfg.cycleMinutes = ModConfig.DEFAULT_CYCLE_MINUTES;
 			showToast("Growth cycle reset");
+		}, false)));
+		rows.add(new Row("Value harvests at", "NPC price (Ironman), or Bazaar prices from Hypixel", new Choice(() -> Prices.mode().label, () -> {
+			Prices.Mode next = Prices.mode().next();
+			Prices.setMode(next);
+			cfg.priceMode = next.name();
+		})));
+		rows.add(new Row("Refresh prices", "Fetch Hypixel's item list and Bazaar again", new Action(() -> "Refresh", () -> {
+			Prices.refreshItems();
+			Prices.refreshBazaarIfStale();
+			showToast("Fetching prices from Hypixel");
 		}, false)));
 		rows.add(new Row("Ready alert", "Sound and message when the next harvest is due", toggle(() -> cfg.alertWhenReady, v -> cfg.alertWhenReady = v)));
 		rows.add(new Row("Delete harvest history", "Removes every logged harvest", new Action(

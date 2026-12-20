@@ -180,4 +180,16 @@ public final class GameData {
 		String id = displayName.toLowerCase(Locale.ROOT).replaceAll("§.", "").replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
 		return NAME_ALIASES.getOrDefault(id, id);
 	}
+
+	/** Words that mark an item as a crop or something made from crops ("Enchanted Hay Bale", "Mutant Nether Wart"). */
+	private static final java.util.List<String> FARM_WORDS = java.util.List.of(
+			"wheat", "seeds", "hay", "bread", "carrot", "potato", "pumpkin", "melon", "cocoa", "cookie", "sugar", "cactus",
+			"mushroom", "wart", "sunflower", "moonflower", "rose", "cropie", "squash", "fermento", "helianthus", "vine");
+
+	/** True for crops, mutations, rare crop drops and their enchanted/compacted forms; false for menus, blocks, tools. */
+	public static boolean isFarmingItem(String id) {
+		if (ITEMS.containsKey(id)) return true;
+		for (String w : FARM_WORDS) if (id.contains(w)) return true;
+		return false;
+	}
 }

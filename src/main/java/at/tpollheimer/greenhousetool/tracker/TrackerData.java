@@ -30,7 +30,7 @@ public final class TrackerData {
 		public String flowId;
 
 		public double value() {
-			return GameData.npcValue(items);
+			return at.tpollheimer.greenhousetool.data.Prices.value(items);
 		}
 	}
 

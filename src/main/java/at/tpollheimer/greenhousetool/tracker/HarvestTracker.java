@@ -41,9 +41,13 @@ import at.tpollheimer.greenhousetool.util.Fmt;
 public final class HarvestTracker {
 	private static final Minecraft CLIENT = Minecraft.getInstance();
 	private static final long SESSION_TIMEOUT_MS = 40_000;
+	/** Sack summaries come every 30 s, so one can arrive after a harvest was logged; it still belongs to it. */
+	private static final long LATE_SACKS_MS = 35_000;
 	private static final Pattern NEXT_STAGE = Pattern.compile("Next Stage: ((?:\\d+[dhms] ?)+)");
 
 	private static TrackerData.Session open;
+	private static TrackerData.Session lastClosed;
+	private static long lastClosedAt;
 	private static long lastAction;
 	private static final Set<Long> cellsThisSession = new HashSet<>();
 	private static Map<String, Integer> inventorySnapshot;
@@ -122,12 +126,17 @@ public final class HarvestTracker {
 
 	/** Reads "[Sacks] +1,234 items" hover text: "+64 Wheat (Agronomy Sack)" lines. */
 	public static void onChat(Component message) {
-		if (open == null) return;
+		boolean late = open == null && lastClosed != null && System.currentTimeMillis() - lastClosedAt < LATE_SACKS_MS;
+		if (open == null && !late) return;
 		String plain = ChatFormatting.stripFormatting(message.getString());
 		if (plain == null || !plain.startsWith("[Sacks]")) return;
 		StringBuilder hovers = new StringBuilder();
 		collectHoverText(message, hovers, 0);
-		SackParser.added(hovers.toString()).forEach((id, n) -> open.items.merge(id, n, Double::sum));
+		Map<String, Double> added = SackParser.added(hovers.toString());
+		if (added.isEmpty()) return;
+		TrackerData.Session target = late ? lastClosed : open;
+		added.forEach((id, n) -> target.items.merge(id, n, Double::sum));
+		if (late) TrackerData.save();
 	}
 
 	private static void collectHoverText(Component c, StringBuilder out, int depth) {
@@ -150,12 +159,24 @@ public final class HarvestTracker {
 		if (tickCounter % 20 == 0) checkAlert(now);
 	}
 
+	/**
+	 * Crops that land in the inventory (not in sacks). Counts the net change per item, so a super compactor turning
+	 * 160 crops into 1 enchanted one doesn't count twice, and only crop items (no menus, blocks or tools). While a
+	 * menu is open the inventory can read as empty for a moment, so nothing is counted then and the next count starts
+	 * from scratch.
+	 */
 	private static void collectInventoryGains() {
+		if (Platform.screen() != null) {
+			inventorySnapshot = null;
+			return;
+		}
 		Map<String, Integer> current = inventoryCounts();
-		if (inventorySnapshot != null && CLIENT.player != null && inGreenhouseGrid(CLIENT.player.getX(), CLIENT.player.getY(), CLIENT.player.getZ())) {
-			for (Map.Entry<String, Integer> e : current.entrySet()) {
-				int before = inventorySnapshot.getOrDefault(e.getKey(), 0);
-				if (e.getValue() > before) open.items.merge(e.getKey(), (double) (e.getValue() - before), Double::sum);
+		if (inventorySnapshot != null) {
+			Set<String> keys = new HashSet<>(current.keySet());
+			keys.addAll(inventorySnapshot.keySet());
+			for (String key : keys) {
+				int delta = current.getOrDefault(key, 0) - inventorySnapshot.getOrDefault(key, 0);
+				if (delta != 0 && GameData.isFarmingItem(key)) open.items.merge(key, (double) delta, Double::sum);
 			}
 		}
 		inventorySnapshot = current;
@@ -184,6 +205,8 @@ public final class HarvestTracker {
 		session.items.entrySet().removeIf(e -> e.getValue() <= 0);
 		TrackerData.get().sessions.add(session);
 		TrackerData.save();
+		lastClosed = session;
+		lastClosedAt = System.currentTimeMillis();
 		if (CLIENT.player != null) {
 			CLIENT.player.sendSystemMessage(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
 					.append(Component.literal("Harvest logged: ").withStyle(ChatFormatting.GRAY))

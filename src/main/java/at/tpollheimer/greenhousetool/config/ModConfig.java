@@ -33,6 +33,8 @@ public final class ModConfig {
 	/** Expected coins/day of the active flow at {@link #every}, saved when you pick it. */
 	public double activeFlowExpected = 0;
 	/** One greenhouse growth cycle. Max stats ~1h 44m 20s; set yours with /ght cycle. */
+	/** How harvests are valued: NPC, BAZAAR_SELL, BAZAAR_OFFER or BEST (see Prices.Mode). */
+	public String priceMode = "NPC";
 	public static final double DEFAULT_CYCLE_MINUTES = 104.33;
 	public double cycleMinutes = DEFAULT_CYCLE_MINUTES;
 	public boolean alertWhenReady = true;

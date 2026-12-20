@@ -22,6 +22,7 @@ import at.tpollheimer.greenhousetool.compat.Gfx;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.data.GameData;
+import at.tpollheimer.greenhousetool.data.Prices;
 import at.tpollheimer.greenhousetool.data.Layout;
 import at.tpollheimer.greenhousetool.integration.Hologram;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
@@ -831,7 +832,7 @@ public class GreenhouseScreen extends BaseScreen {
 		String best = null;
 		double bestValue = -1;
 		for (Map.Entry<String, Double> e : s.items.entrySet()) {
-			double v = e.getValue() * Math.max(GameData.npcPrice(e.getKey()), GameData.isMutation(e.getKey()) ? 1e9 : 0);
+			double v = e.getValue() * Math.max(Prices.price(e.getKey()), GameData.isMutation(e.getKey()) ? 1e9 : 0);
 			if (v > bestValue) {
 				bestValue = v;
 				best = e.getKey();
@@ -901,9 +902,19 @@ public class GreenhouseScreen extends BaseScreen {
 			header = "Items, last 7 days";
 		}
 		p.label(header, x0, y);
-		y += 11;
+		// What the coins are based on; click to switch
+		String valueLabel = Prices.mode().label + "  ▸";
+		int vw = g.width(t.chipLabel(valueLabel)) + 8;
+		p.chip(x1 - vw, y - 3, valueLabel, false, t.accentSort, () -> {
+			Prices.Mode next = Prices.mode().next();
+			Prices.setMode(next);
+			cfg.priceMode = next.name();
+			ModConfig.save();
+			showToast("Harvests valued at: " + next.label);
+		});
+		y += 13;
 		List<Map.Entry<String, Double>> sorted = new ArrayList<>(items.entrySet());
-		sorted.sort((a, b) -> Double.compare(b.getValue() * GameData.npcPrice(b.getKey()), a.getValue() * GameData.npcPrice(a.getKey())));
+		sorted.sort((a, b) -> Double.compare(b.getValue() * Prices.price(b.getKey()), a.getValue() * Prices.price(a.getKey())));
 		int bottom = ly1 - 22;
 		for (int i = 0; i < sorted.size(); i++) {
 			Map.Entry<String, Double> e = sorted.get(i);
@@ -912,9 +923,9 @@ public class GreenhouseScreen extends BaseScreen {
 				break;
 			}
 			p.icon(e.getKey(), x0, y - 1, 10);
-			g.text(g.clip(Fmt.amount(e.getValue()) + "× " + GameData.name(e.getKey()), w - 60), x0 + 13, y, t.rarityColor(rarityName(e.getKey())), false);
-			boolean priced = GameData.isPriced(e.getKey());
-			p.rightText(priced ? Fmt.coins(e.getValue() * GameData.npcPrice(e.getKey())) : "no NPC price", x1, y, priced ? t.coins : t.textFaint);
+			g.text(g.clip(Fmt.count(e.getValue()) + "× " + GameData.name(e.getKey()), w - 60), x0 + 13, y, t.rarityColor(rarityName(e.getKey())), false);
+			boolean priced = Prices.isPriced(e.getKey());
+			p.rightText(priced ? Fmt.coins(e.getValue() * Prices.price(e.getKey())) : Prices.mode() == Prices.Mode.NPC ? "no NPC price" : "no price", x1, y, priced ? t.coins : t.textFaint);
 			y += 11;
 		}
 

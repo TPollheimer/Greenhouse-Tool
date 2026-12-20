@@ -48,6 +48,7 @@ import at.tpollheimer.greenhousetool.ui.HudEditScreen;
 import at.tpollheimer.greenhousetool.ui.HologramHud;
 import at.tpollheimer.greenhousetool.ui.GearHud;
 import at.tpollheimer.greenhousetool.gear.GearCheck;
+import at.tpollheimer.greenhousetool.data.Prices;
 import at.tpollheimer.greenhousetool.ui.SettingsScreen;
 import at.tpollheimer.greenhousetool.integration.Hologram;
 import at.tpollheimer.greenhousetool.util.Fmt;
@@ -68,6 +69,8 @@ public class GreenhouseTool implements ClientModInitializer {
 		GameData.load();
 		TrackerData.load();
 		GearCheck.load();
+		Prices.setMode(Prices.Mode.of(ModConfig.get().priceMode));
+		Prices.load(configDir());
 		Themes.load(configDir().resolve("themes"));
 		if (!Themes.select(ModConfig.get().theme)) ModConfig.get().theme = Themes.current().id;
 
@@ -96,6 +99,7 @@ public class GreenhouseTool implements ClientModInitializer {
 			}
 			HarvestTracker.tick();
 			GearCheck.tick();
+			if (Prices.mode().usesBazaar() && client.player != null) Prices.refreshBazaarIfStale();
 		});
 
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
