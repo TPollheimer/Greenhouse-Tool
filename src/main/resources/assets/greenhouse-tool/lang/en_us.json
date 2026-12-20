@@ -1,4 +1,10 @@
 {
   "key.greenhouse_tool.open": "Open Greenhouse Tool",
+  "key.greenhouse_tool.toggle_hologram": "Show/hide hologram",
+  "key.greenhouse_tool.rotate_right": "Rotate hologram right",
+  "key.greenhouse_tool.rotate_left": "Rotate hologram left",
+  "key.greenhouse_tool.mirror": "Mirror hologram",
+  "key.greenhouse_tool.next_layout": "Next layout of the flow",
+  "key.greenhouse_tool.previous_layout": "Previous layout of the flow",
   "key.category.greenhouse_tool.main": "Greenhouse Tool"
 }

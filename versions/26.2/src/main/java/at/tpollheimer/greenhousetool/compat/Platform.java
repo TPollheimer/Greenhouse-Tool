@@ -2,6 +2,7 @@ package at.tpollheimer.greenhousetool.compat;
 
 import java.util.function.Consumer;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -61,9 +62,20 @@ public final class Platform {
 	}
 
 	/** Registers a key binding; the returned supplier is true once per press. */
+	/** Key code for "not bound" (the player can bind it in Controls). */
+	public static final int UNBOUND = -1;
+
+	/** A keybind: {@code pressed} consumes one press; {@code name} is the bound key as shown in Controls, or "" when unbound. */
+	public record Key(BooleanSupplier pressed, Supplier<String> name) {
+	}
+
 	public static BooleanSupplier registerKey(String namespace, String translationKey, int defaultKey) {
+		return registerNamedKey(namespace, translationKey, defaultKey).pressed();
+	}
+
+	public static Key registerNamedKey(String namespace, String translationKey, int defaultKey) {
 		if (category == null) category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(namespace, "main"));
 		KeyMapping key = KeyMappingHelper.registerKeyMapping(new KeyMapping(translationKey, defaultKey, category));
-		return key::consumeClick;
+		return new Key(key::consumeClick, () -> key.isUnbound() ? "" : key.getTranslatedKeyMessage().getString());
 	}
 }

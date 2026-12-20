@@ -23,6 +23,7 @@ import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.data.GameData;
 import at.tpollheimer.greenhousetool.data.Layout;
+import at.tpollheimer.greenhousetool.integration.Hologram;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
 import at.tpollheimer.greenhousetool.theme.Theme;
 import at.tpollheimer.greenhousetool.theme.Themes;
@@ -747,15 +748,16 @@ public class GreenhouseScreen extends BaseScreen {
 		p.g.fill(rx0 + 2, detailBottom, rx1 - 2, detailBottom + 1, Painter.alpha(t.chipBorder, 0x80));
 		FlowDetail.Step step = currentStep();
 		boolean canPaste = step != null && step.code != null;
+		FlowDetail shownDetail = detail;
+		int shownPlot = selectedPlot, shownStep = selectedStep;
 		x += p.button(x, y, 76, "Show on plot", t.accentPrimary, true, canPaste, () -> {
-			String link = step.designerLink();
 			onClose();
-			SkyblockerBridge.previewOnPlot(link);
-		}, "Stand on your greenhouse plot: Skyblocker draws this step's layout there.") + 3;
-		x += p.button(x, y, 16, "⟲", t.text, false, true, () -> SkyblockerBridge.rotate(true), "Rotate the preview left") + 2;
-		x += p.button(x, y, 16, "⟳", t.text, false, true, () -> SkyblockerBridge.rotate(false), "Rotate the preview right") + 2;
-		x += p.button(x, y, 16, "⇋", t.text, false, true, SkyblockerBridge::mirror, "Mirror the preview") + 2;
-		p.button(x, y, 16, "✕", t.accentDanger, false, true, SkyblockerBridge::clearPreview, "Remove the preview");
+			Hologram.show(shownDetail, shownPlot, shownStep);
+		}, "Stand on your greenhouse plot: Skyblocker draws this step's layout there. Then use the hologram keys (Controls → Greenhouse Tool) to rotate it or switch layouts.") + 3;
+		x += p.button(x, y, 16, "⟲", t.text, false, true, () -> Hologram.rotate(true), "Rotate the preview left") + 2;
+		x += p.button(x, y, 16, "⟳", t.text, false, true, () -> Hologram.rotate(false), "Rotate the preview right") + 2;
+		x += p.button(x, y, 16, "⇋", t.text, false, true, Hologram::mirror, "Mirror the preview") + 2;
+		p.button(x, y, 16, "✕", t.accentDanger, false, true, Hologram::clear, "Remove the preview");
 
 		int y2 = y + 18, x2 = rx0 + 8;
 		x2 += p.button(x2, y2, 54, "Copy link", t.text, false, selected != null, () -> {
@@ -923,10 +925,11 @@ public class GreenhouseScreen extends BaseScreen {
 			cfg.hudOnlyInGarden = !cfg.hudOnlyInGarden;
 			ModConfig.save();
 		}) + 3;
-		p.chip(bx, by, "Ready alert", cfg.alertWhenReady, t.accentBoard, () -> {
+		bx += p.chip(bx, by, "Ready alert", cfg.alertWhenReady, t.accentBoard, () -> {
 			cfg.alertWhenReady = !cfg.alertWhenReady;
 			ModConfig.save();
-		});
+		}) + 3;
+		p.chip(bx, by, "Move HUD", false, t.accentBoard, () -> Platform.setScreen(new HudEditScreen()));
 		boolean armed = System.currentTimeMillis() < resetArmedUntil;
 		String reset = armed ? "Click again" : "Reset";
 		p.chip(x1 - g.width(t.chipLabel(reset)) - 8, by, reset, armed, t.accentDanger, () -> {

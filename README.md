@@ -51,14 +51,26 @@ Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved 
 
 | Command | What it does |
 |---|---|
-| `/ght` | Open the flow rankings |
+| `/ght` | Open the window where you left it (same flow and tab) |
 | `/ght tracker` | Open the tracker |
 | `/ght accounts` | Open the account switcher |
 | `/ght theme [name]` | List themes, or switch to one |
 | `/ght every <n>` | Set how many growth cycles you wait between harvests |
 | `/ght cycle <time>` | Set your growth cycle length, e.g. `/ght cycle 1h 44m 20s` (default ~1h 44m, max stats) |
-| `/ght hud` / `/ght hud <x> <y>` | Toggle or move the HUD |
+| `/ght hud` | Drag the HUD where you want it (arrow keys nudge, Shift ×10, R resets) |
+| `/ght hud on` / `off` / `<x> <y>` | Turn the HUD on or off, or place it exactly |
 | `/ght reset confirm` | Delete your harvest history |
+
+### Hologram keys
+
+After **Show on plot** (or for the flow you're tracking), control Skyblocker's hologram without opening the window. The HUD shows which layout is up and the keys. Rebind them under *Greenhouse Tool* in Controls.
+
+| Default key | What it does |
+|---|---|
+| **H** | Show / hide the hologram (shows the tracked flow's first layout if nothing was shown yet) |
+| **R** | Rotate right (rotate left is unbound by default) |
+| **N** / **B** | Next / previous layout of the flow (each plot's steps, then the next plot); rotation and mirroring are kept |
+| *unbound* | Mirror |
 
 ## Building and testing
 

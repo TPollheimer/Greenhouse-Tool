@@ -16,6 +16,10 @@ public abstract class BaseScreen extends Screen {
 	public static final int KEY_UP = InputConstants.KEY_UP;
 	public static final int KEY_DOWN = InputConstants.KEY_DOWN;
 	public static final int KEY_ESCAPE = InputConstants.KEY_ESCAPE;
+	public static final int KEY_LEFT = InputConstants.KEY_LEFT;
+	public static final int KEY_RIGHT = InputConstants.KEY_RIGHT;
+	public static final int KEY_ENTER = InputConstants.KEY_RETURN;
+	public static final int KEY_R = InputConstants.KEY_R;
 
 	protected BaseScreen(Component title) {
 		super(title);
@@ -40,6 +44,15 @@ public abstract class BaseScreen extends Screen {
 		return false;
 	}
 
+	/** Like {@link #key(int)}, also telling whether Shift is held. */
+	protected boolean key(int keyCode, boolean shift) {
+		return key(keyCode);
+	}
+
+	protected boolean release(double x, double y, int button) {
+		return false;
+	}
+
 	@Override
 	public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		Gfx g = new Gfx(graphics);
@@ -55,6 +68,12 @@ public abstract class BaseScreen extends Screen {
 	}
 
 	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		if (release(event.x(), event.y(), event.button())) return true;
+		return super.mouseReleased(event);
+	}
+
+	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 		if (scroll(x, y, scrollY)) return true;
 		return super.mouseScrolled(x, y, scrollX, scrollY);
@@ -62,7 +81,7 @@ public abstract class BaseScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (key(event.key())) return true;
+		if (key(event.key(), (event.modifiers() & 1) != 0)) return true; // 1 = GLFW_MOD_SHIFT
 		return super.keyPressed(event);
 	}
 

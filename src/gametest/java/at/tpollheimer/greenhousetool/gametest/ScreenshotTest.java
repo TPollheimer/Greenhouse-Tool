@@ -10,7 +10,11 @@ import at.tpollheimer.greenhousetool.theme.Theme;
 import at.tpollheimer.greenhousetool.theme.Themes;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
 import at.tpollheimer.greenhousetool.ui.AccountsScreen;
+import at.tpollheimer.greenhousetool.api.FlowDetail;
+import at.tpollheimer.greenhousetool.api.SkyShardsApi;
+import at.tpollheimer.greenhousetool.integration.Hologram;
 import at.tpollheimer.greenhousetool.ui.GreenhouseScreen;
+import at.tpollheimer.greenhousetool.ui.HudEditScreen;
 
 /**
  * Starts the real game, opens every screen in every theme with live SkyShards data and saves screenshots
@@ -86,6 +90,17 @@ public class ScreenshotTest implements FabricClientGameTest {
 			GreenhouseScreen.Tab reopenedTab = context.computeOnClient(mc -> ((GreenhouseScreen) Platform.screen()).tab());
 			if (reopenedTab != GreenhouseScreen.Tab.TRACKER) throw new AssertionError("Reopened on tab " + reopenedTab + " instead of TRACKER");
 			context.runOnClient(mc -> ModConfig.get().lastTab = "FLOWS");
+			context.setScreen(() -> null);
+
+			// The HUD with a hologram on the plot, and the HUD editor
+			FlowDetail flow = SkyShardsApi.detail(picked).join();
+			context.runOnClient(mc -> Hologram.setForTest(flow, 0, 0, 1, true));
+			context.waitTicks(3);
+			context.takeScreenshot("hud-hologram");
+			context.setScreen(HudEditScreen::new);
+			context.getInput().setCursorPos(2, 1078);
+			context.waitTicks(3);
+			context.takeScreenshot("hud-edit");
 			context.setScreen(() -> null);
 		}
 		context.runOnClient(mc -> Themes.select("glass"));

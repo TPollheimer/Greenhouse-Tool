@@ -44,6 +44,8 @@ import at.tpollheimer.greenhousetool.tracker.TrackerData;
 import at.tpollheimer.greenhousetool.tracker.TrackerHud;
 import at.tpollheimer.greenhousetool.ui.AccountsScreen;
 import at.tpollheimer.greenhousetool.ui.GreenhouseScreen;
+import at.tpollheimer.greenhousetool.ui.HudEditScreen;
+import at.tpollheimer.greenhousetool.integration.Hologram;
 import at.tpollheimer.greenhousetool.util.Fmt;
 
 public class GreenhouseTool implements ClientModInitializer {
@@ -52,6 +54,7 @@ public class GreenhouseTool implements ClientModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger("Greenhouse Tool");
 
 	private static BooleanSupplier openKey;
+	private static final java.util.Map<String, Platform.Key> KEYS = new java.util.LinkedHashMap<>();
 	private static Screen pendingScreen;
 	private static Boolean skyblockerLoaded;
 
@@ -64,6 +67,12 @@ public class GreenhouseTool implements ClientModInitializer {
 		if (!Themes.select(ModConfig.get().theme)) ModConfig.get().theme = Themes.current().id;
 
 		openKey = Platform.registerKey(NAMESPACE, "key.greenhouse_tool.open", InputConstants.KEY_J);
+		hologramKey("toggle_hologram", InputConstants.KEY_H, Hologram::toggle);
+		hologramKey("rotate_right", InputConstants.KEY_R, () -> Hologram.rotate(false));
+		hologramKey("rotate_left", Platform.UNBOUND, () -> Hologram.rotate(true));
+		hologramKey("mirror", Platform.UNBOUND, Hologram::mirror);
+		hologramKey("next_layout", InputConstants.KEY_N, () -> Hologram.cycle(1));
+		hologramKey("previous_layout", InputConstants.KEY_B, () -> Hologram.cycle(-1));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (pendingScreen != null) {
@@ -72,6 +81,11 @@ public class GreenhouseTool implements ClientModInitializer {
 			}
 			while (openKey.getAsBoolean()) {
 				if (Platform.screen() == null) Platform.setScreen(new GreenhouseScreen());
+			}
+			for (Runnable r : HOLOGRAM_ACTIONS.keySet()) {
+				while (HOLOGRAM_ACTIONS.get(r).getAsBoolean()) {
+					if (Platform.screen() == null && client.player != null) r.run();
+				}
 			}
 			HarvestTracker.tick();
 		});
@@ -112,6 +126,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			dispatcher.register(commands("ght"));
 			dispatcher.register(commands("greenhousetool"));
+			dispatcher.register(commands("ghl")); // easy to mistype ght as ghl
 		});
 
 		LOGGER.info("Greenhouse Tool loaded for Minecraft {} (Skyblocker {}), theme {}", Platform.MC_VERSION, isSkyblockerLoaded() ? "found" : "missing", Themes.current().id);
@@ -165,12 +180,9 @@ public class GreenhouseTool implements ClientModInitializer {
 							return Command.SINGLE_SUCCESS;
 						})))
 				.then(ClientCommands.literal("hud")
-						.executes(ctx -> {
-							ModConfig.get().hudEnabled = !ModConfig.get().hudEnabled;
-							ModConfig.save();
-							feedback(ctx.getSource(), "HUD " + (ModConfig.get().hudEnabled ? "on" : "off") + ".");
-							return Command.SINGLE_SUCCESS;
-						})
+						.executes(ctx -> open(new HudEditScreen()))
+						.then(ClientCommands.literal("on").executes(ctx -> setHud(ctx.getSource(), true)))
+						.then(ClientCommands.literal("off").executes(ctx -> setHud(ctx.getSource(), false)))
 						.then(ClientCommands.argument("x", IntegerArgumentType.integer(0, 4000))
 								.then(ClientCommands.argument("y", IntegerArgumentType.integer(0, 4000)).executes(ctx -> {
 									ModConfig.get().hudX = IntegerArgumentType.getInteger(ctx, "x");
@@ -192,8 +204,29 @@ public class GreenhouseTool implements ClientModInitializer {
 	}
 
 	/** A command closes the chat screen right after it runs, so screens open on the next tick. */
+	private static final java.util.Map<Runnable, BooleanSupplier> HOLOGRAM_ACTIONS = new java.util.LinkedHashMap<>();
+
+	private static void hologramKey(String name, int defaultKey, Runnable action) {
+		Platform.Key key = Platform.registerNamedKey(NAMESPACE, "key.greenhouse_tool." + name, defaultKey);
+		KEYS.put(name, key);
+		HOLOGRAM_ACTIONS.put(action, key.pressed());
+	}
+
+	/** The key bound to one of the mod's keybinds (as Controls shows it), or "" when unbound. */
+	public static String keyName(String name) {
+		Platform.Key key = KEYS.get(name);
+		return key == null ? "" : key.name().get();
+	}
+
 	private static int open(Screen screen) {
 		pendingScreen = screen;
+		return Command.SINGLE_SUCCESS;
+	}
+
+	private static int setHud(FabricClientCommandSource source, boolean on) {
+		ModConfig.get().hudEnabled = on;
+		ModConfig.save();
+		feedback(source, "HUD " + (on ? "on" : "off") + ".");
 		return Command.SINGLE_SUCCESS;
 	}
 

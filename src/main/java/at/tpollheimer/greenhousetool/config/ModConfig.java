@@ -47,6 +47,8 @@ public final class ModConfig {
 	// HUD
 	public boolean hudEnabled = true;
 	public boolean hudOnlyInGarden = true;
+	/** Show the hologram's layout and key hints in the HUD. */
+	public boolean hudHologram = true;
 	public int hudX = 4;
 	public int hudY = 40;
 
