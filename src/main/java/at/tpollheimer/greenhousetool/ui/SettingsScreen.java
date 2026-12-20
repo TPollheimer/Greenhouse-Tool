@@ -15,6 +15,7 @@ import at.tpollheimer.greenhousetool.compat.Gfx;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.data.GameData;
+import at.tpollheimer.greenhousetool.gear.GearCheck;
 import at.tpollheimer.greenhousetool.theme.Theme;
 import at.tpollheimer.greenhousetool.theme.Themes;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
@@ -79,6 +80,27 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("Only in the Garden", "Hide it everywhere else", toggle(() -> cfg.holoOnlyInGarden, v -> cfg.holoOnlyInGarden = v)));
 		rows.add(new Row("Hologram keybinds", "Optional, unbound by default: Controls → Greenhouse Tool",
 				new Action(() -> "Controls…", () -> Platform.openKeyBinds(this), false)));
+
+		section("Gear check");
+		rows.add(new Row("Gear check", "Pet, armor, equipment and the right hoe while in the Garden", toggle(() -> cfg.gearCheck, v -> cfg.gearCheck = v)));
+		rows.add(new Row("Show the gear box", "Green = right, red = wrong, grey = not known yet", toggle(() -> cfg.gearHud, v -> cfg.gearHud = v)));
+		rows.add(new Row("Only in the Garden", "Hide the box everywhere else", toggle(() -> cfg.gearOnlyInGarden, v -> cfg.gearOnlyInGarden = v)));
+		rows.add(new Row("One line when all good", "Shrink the box while your gear is right", toggle(() -> cfg.gearCompact, v -> cfg.gearCompact = v)));
+		rows.add(new Row("Hoe check", "With a hoe in hand: is it the best one for the mutation you look at?", toggle(() -> cfg.hoeCheck, v -> cfg.hoeCheck = v)));
+		rows.add(new Row("Chat warning", "Tell me what's wrong when I enter the Garden", toggle(() -> cfg.gearChatWarning, v -> cfg.gearChatWarning = v)));
+		rows.add(new Row("Edit rules", "gear.json: pet, armor, equipment, best hoe per mutation", new Action(() -> "Edit…", () -> {
+			try {
+				java.nio.file.Path file = GearCheck.exportDefaults();
+				Platform.openUri(file.getParent().toUri().toString());
+				showToast("Edit gear.json, then press Reload");
+			} catch (java.io.IOException e) {
+				showToast("Couldn't write gear.json: " + e.getMessage());
+			}
+		}, false)));
+		rows.add(new Row("Reload rules", "After editing gear.json", new Action(() -> "Reload", () -> {
+			GearCheck.load();
+			showToast("Gear rules reloaded");
+		}, false)));
 
 		section("Harvest tracker");
 		rows.add(new Row("Harvest every", "How many growth cycles you wait between harvests", new Stepper(

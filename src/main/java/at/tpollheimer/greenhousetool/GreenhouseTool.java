@@ -46,6 +46,8 @@ import at.tpollheimer.greenhousetool.ui.AccountsScreen;
 import at.tpollheimer.greenhousetool.ui.GreenhouseScreen;
 import at.tpollheimer.greenhousetool.ui.HudEditScreen;
 import at.tpollheimer.greenhousetool.ui.HologramHud;
+import at.tpollheimer.greenhousetool.ui.GearHud;
+import at.tpollheimer.greenhousetool.gear.GearCheck;
 import at.tpollheimer.greenhousetool.ui.SettingsScreen;
 import at.tpollheimer.greenhousetool.integration.Hologram;
 import at.tpollheimer.greenhousetool.util.Fmt;
@@ -65,6 +67,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		ModConfig.load();
 		GameData.load();
 		TrackerData.load();
+		GearCheck.load();
 		Themes.load(configDir().resolve("themes"));
 		if (!Themes.select(ModConfig.get().theme)) ModConfig.get().theme = Themes.current().id;
 
@@ -92,6 +95,7 @@ public class GreenhouseTool implements ClientModInitializer {
 				}
 			}
 			HarvestTracker.tick();
+			GearCheck.tick();
 		});
 
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
@@ -127,6 +131,7 @@ public class GreenhouseTool implements ClientModInitializer {
 
 		Platform.registerHud(NAMESPACE, "tracker", TrackerHud::render);
 		Platform.registerHud(NAMESPACE, "hologram", HologramHud::render);
+		Platform.registerHud(NAMESPACE, "gear", GearHud::render);
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			dispatcher.register(commands("ght"));
@@ -142,6 +147,21 @@ public class GreenhouseTool implements ClientModInitializer {
 				.executes(ctx -> open(new GreenhouseScreen()))
 				.then(ClientCommands.literal("tracker").executes(ctx -> open(new GreenhouseScreen(GreenhouseScreen.Tab.TRACKER))))
 				.then(ClientCommands.literal("settings").executes(ctx -> open(new SettingsScreen(null))))
+				.then(ClientCommands.literal("gear").executes(ctx -> {
+					GearCheck.load();
+					var lines = new java.util.ArrayList<>(GearCheck.gear());
+					if (GearCheck.hoe() != null) lines.add(GearCheck.hoe());
+					if (lines.isEmpty()) feedback(ctx.getSource(), "Gear check is off (Settings → Gear check).");
+					for (GearCheck.Line l : lines) {
+						String mark = switch (l.state()) {
+							case OK -> "§a■ ";
+							case BAD -> "§c■ ";
+							case UNKNOWN -> "§8■ ";
+						};
+						feedback(ctx.getSource(), mark + "§7" + l.label() + (l.detail().isEmpty() ? "" : " §8– §f" + l.detail()));
+					}
+					return Command.SINGLE_SUCCESS;
+				}))
 				.then(ClientCommands.literal("accounts").executes(ctx -> open(new AccountsScreen(null))))
 				.then(ClientCommands.literal("theme")
 						.executes(ctx -> {

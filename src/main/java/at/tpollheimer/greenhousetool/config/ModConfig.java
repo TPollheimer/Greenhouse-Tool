@@ -52,6 +52,16 @@ public final class ModConfig {
 	public boolean holoPanel = true;
 	public boolean holoOnlyInGarden = true;
 	public int holoX = 4;
+	/** Gear check (pet, armor, equipment, best hoe for the mutation you look at). */
+	public boolean gearCheck = true;
+	public boolean gearHud = true;
+	public boolean gearOnlyInGarden = true;
+	/** Collapse the gear box to one line while everything is right. */
+	public boolean gearCompact = true;
+	public boolean hoeCheck = true;
+	public boolean gearChatWarning = true;
+	public int gearX = 4;
+	public int gearY = 176;
 	public int holoY = 112;
 	public int hudX = 4;
 	public int hudY = 40;

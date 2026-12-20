@@ -13,6 +13,8 @@ import at.tpollheimer.greenhousetool.ui.AccountsScreen;
 import at.tpollheimer.greenhousetool.api.FlowDetail;
 import at.tpollheimer.greenhousetool.api.SkyShardsApi;
 import at.tpollheimer.greenhousetool.integration.Hologram;
+import at.tpollheimer.greenhousetool.gear.GearCheck;
+import java.util.List;
 import at.tpollheimer.greenhousetool.ui.GreenhouseScreen;
 import at.tpollheimer.greenhousetool.ui.HudEditScreen;
 import at.tpollheimer.greenhousetool.ui.SettingsScreen;
@@ -49,6 +51,7 @@ public class ScreenshotTest implements FabricClientGameTest {
 			context.runOnClient(mc -> {
 				ModConfig.get().hudOnlyInGarden = false;
 				ModConfig.get().holoOnlyInGarden = false;
+				ModConfig.get().gearOnlyInGarden = false;
 			});
 			for (Theme theme : Themes.all()) {
 				String id = theme.id;
@@ -99,6 +102,12 @@ public class ScreenshotTest implements FabricClientGameTest {
 			// The HUD with a hologram on the plot, and the HUD editor
 			FlowDetail flow = SkyShardsApi.detail(picked).join();
 			context.runOnClient(mc -> Hologram.setForTest(flow, 0, 0, 1, true));
+			context.runOnClient(mc -> GearCheck.setForTest(List.of(
+					new GearCheck.Line("Rose Dragon", "", GearCheck.State.OK),
+					new GearCheck.Line("Helianthus armor", "4/4", GearCheck.State.OK),
+					new GearCheck.Line("Rooted equipment", "2/3", GearCheck.State.BAD),
+					new GearCheck.Line("Zorro's Cape", "open /equipment once", GearCheck.State.UNKNOWN)),
+					new GearCheck.Line("Coalroot", "missing Turbo-Warts", GearCheck.State.BAD)));
 			context.waitTicks(3);
 			context.takeScreenshot("hud-hologram");
 			for (Theme theme : Themes.all()) {

@@ -164,4 +164,59 @@ public final class SkyblockerBridge {
 			};
 		};
 	}
+
+	// ---- Gear check -------------------------------------------------------------------------------------------
+
+	/** Skyblocker's record of the active pet's type, e.g. "ROSE_DRAGON"; null when it doesn't know yet. */
+	public static String currentPetType() {
+		try {
+			var pet = de.hysky.skyblocker.skyblock.PetCache.getCurrentPet();
+			return pet == null || pet.isEmpty() ? null : pet.type();
+		} catch (Throwable t) {
+			return null;
+		}
+	}
+
+	/** Necklace, cloak, belt, gloves/bracelet as Skyblocker last saw them in /equipment (empty stacks if never). */
+	public static ItemStack[] equipment() {
+		try {
+			return de.hysky.skyblocker.skyblock.item.SkyblockInventoryScreen.getCurrentEquipmentSet();
+		} catch (Throwable t) {
+			return new ItemStack[] {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
+		}
+	}
+
+	/** The item's SkyBlock ID ("" for vanilla items). */
+	public static String itemId(ItemStack stack) {
+		try {
+			return de.hysky.skyblocker.utils.ItemUtils.getItemId(stack);
+		} catch (Throwable t) {
+			return "";
+		}
+	}
+
+	/** SkyBlock enchant IDs on the item, e.g. turbo_potato. */
+	public static java.util.Set<String> enchantments(ItemStack stack) {
+		try {
+			return de.hysky.skyblocker.utils.ItemUtils.getCustomData(stack).getCompoundOrEmpty("enchantments").keySet();
+		} catch (Throwable t) {
+			return java.util.Set.of();
+		}
+	}
+
+	/** Which greenhouse crop a crop armor stand's head is (the way Skyblocker's paste preview tells), or null. */
+	public static String greenhouseCrop(ItemStack head) {
+		try {
+			String name = head.getHoverName().getString();
+			for (var crop : de.hysky.skyblocker.skyblock.garden.GreenhouseCrops.CROP_ID_MAP.values()) {
+				if (crop.isHead() && name.contains(crop.armorStandName())) return crop.name();
+			}
+			var texture = de.hysky.skyblocker.utils.ItemUtils.getHeadTextureOptional(head);
+			if (texture.isEmpty()) return null;
+			var crop = de.hysky.skyblocker.skyblock.garden.GreenhouseCrops.CROP_BY_HEAD_TEXTURE_HASH.get(texture.get());
+			return crop == null ? null : crop.name();
+		} catch (Throwable t) {
+			return null;
+		}
+	}
 }

@@ -81,7 +81,16 @@ public class HudEditScreen extends BaseScreen {
 				return HologramHud.draw(g, new Hits(), x(), y(), -1000, -1000, false);
 			}
 		};
-		boxes = List.of(tracker, hologram);
+		Box gear = new Box("Gear check") {
+			boolean enabled() { return ModConfig.get().gearCheck && ModConfig.get().gearHud; }
+			void toggle() { ModConfig.get().gearHud = !ModConfig.get().gearHud; }
+			int x() { return ModConfig.get().gearX; }
+			int y() { return ModConfig.get().gearY; }
+			void move(int x, int y) { ModConfig.get().gearX = x; ModConfig.get().gearY = y; }
+			void reset() { move(4, 176); }
+			int[] draw(Gfx g, long now) { return GearHud.draw(g, x(), y()); }
+		};
+		boxes = List.of(tracker, hologram, gear);
 		active = tracker;
 	}
 
