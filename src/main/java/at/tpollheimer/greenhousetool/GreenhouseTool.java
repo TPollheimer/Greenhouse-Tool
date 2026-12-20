@@ -168,7 +168,7 @@ public class GreenhouseTool implements ClientModInitializer {
 						})))
 				.then(ClientCommands.literal("meme")
 						.then(ClientCommands.literal("cat").executes(ctx -> {
-							GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.RED_STAINED_GLASS);
+							GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.STAINED_GLASS.red());
 							return Command.SINGLE_SUCCESS;
 						}))
 						.then(ClientCommands.literal("glossy").executes(ctx -> {

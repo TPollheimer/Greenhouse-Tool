@@ -156,7 +156,7 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("Meme sounds", "Minecraft's own sounds: goat horn, hit dings, fireworks", toggle(() -> cfg.memeSound, v -> cfg.memeSound = v)));
 		rows.add(new Row("Try it", "/ght meme cat and /ght meme glossy do the same", new Action(() -> "Glossy!", () -> {
 			Platform.setScreen(null);
-			GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.PURPLE_STAINED_GLASS);
+			GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.STAINED_GLASS.purple());
 			GemstoneMeme.onGlossy();
 		}, false)));
 

@@ -116,12 +116,12 @@ public class ScreenshotTest implements FabricClientGameTest {
 			// Meme: the cat mining a gemstone, then the Glossy montage (muted in the test)
 			context.runOnClient(mc -> {
 				ModConfig.get().memeSound = false;
-				GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.RED_STAINED_GLASS);
+				GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.STAINED_GLASS.red());
 			});
 			context.waitTicks(10);
 			context.takeScreenshot("meme-cat");
 			context.runOnClient(mc -> {
-				GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.PURPLE_STAINED_GLASS);
+				GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.STAINED_GLASS.purple());
 				GemstoneMeme.onGlossy();
 			});
 			context.waitTicks(20);

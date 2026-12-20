@@ -35,18 +35,18 @@ public final class GemstoneMeme {
 
 	/** Gemstone blocks (stained glass and panes) → the block shown being mined. */
 	private static final Map<Block, Item> GEMS = Map.ofEntries(
-			Map.entry(Blocks.RED_STAINED_GLASS, Items.RED_STAINED_GLASS), Map.entry(Blocks.RED_STAINED_GLASS_PANE, Items.RED_STAINED_GLASS),
-			Map.entry(Blocks.ORANGE_STAINED_GLASS, Items.ORANGE_STAINED_GLASS), Map.entry(Blocks.ORANGE_STAINED_GLASS_PANE, Items.ORANGE_STAINED_GLASS),
-			Map.entry(Blocks.LIGHT_BLUE_STAINED_GLASS, Items.LIGHT_BLUE_STAINED_GLASS), Map.entry(Blocks.LIGHT_BLUE_STAINED_GLASS_PANE, Items.LIGHT_BLUE_STAINED_GLASS),
-			Map.entry(Blocks.LIME_STAINED_GLASS, Items.LIME_STAINED_GLASS), Map.entry(Blocks.LIME_STAINED_GLASS_PANE, Items.LIME_STAINED_GLASS),
-			Map.entry(Blocks.PURPLE_STAINED_GLASS, Items.PURPLE_STAINED_GLASS), Map.entry(Blocks.PURPLE_STAINED_GLASS_PANE, Items.PURPLE_STAINED_GLASS),
-			Map.entry(Blocks.YELLOW_STAINED_GLASS, Items.YELLOW_STAINED_GLASS), Map.entry(Blocks.YELLOW_STAINED_GLASS_PANE, Items.YELLOW_STAINED_GLASS),
-			Map.entry(Blocks.MAGENTA_STAINED_GLASS, Items.MAGENTA_STAINED_GLASS), Map.entry(Blocks.MAGENTA_STAINED_GLASS_PANE, Items.MAGENTA_STAINED_GLASS),
-			Map.entry(Blocks.WHITE_STAINED_GLASS, Items.WHITE_STAINED_GLASS), Map.entry(Blocks.WHITE_STAINED_GLASS_PANE, Items.WHITE_STAINED_GLASS),
-			Map.entry(Blocks.BLUE_STAINED_GLASS, Items.BLUE_STAINED_GLASS), Map.entry(Blocks.BLUE_STAINED_GLASS_PANE, Items.BLUE_STAINED_GLASS),
-			Map.entry(Blocks.BROWN_STAINED_GLASS, Items.BROWN_STAINED_GLASS), Map.entry(Blocks.BROWN_STAINED_GLASS_PANE, Items.BROWN_STAINED_GLASS),
-			Map.entry(Blocks.GREEN_STAINED_GLASS, Items.GREEN_STAINED_GLASS), Map.entry(Blocks.GREEN_STAINED_GLASS_PANE, Items.GREEN_STAINED_GLASS),
-			Map.entry(Blocks.BLACK_STAINED_GLASS, Items.BLACK_STAINED_GLASS), Map.entry(Blocks.BLACK_STAINED_GLASS_PANE, Items.BLACK_STAINED_GLASS));
+			Map.entry(Blocks.STAINED_GLASS.red(), Items.STAINED_GLASS.red()), Map.entry(Blocks.STAINED_GLASS_PANE.red(), Items.STAINED_GLASS.red()) /* Ruby */,
+			Map.entry(Blocks.STAINED_GLASS.orange(), Items.STAINED_GLASS.orange()), Map.entry(Blocks.STAINED_GLASS_PANE.orange(), Items.STAINED_GLASS.orange()) /* Amber */,
+			Map.entry(Blocks.STAINED_GLASS.lightBlue(), Items.STAINED_GLASS.lightBlue()), Map.entry(Blocks.STAINED_GLASS_PANE.lightBlue(), Items.STAINED_GLASS.lightBlue()) /* Sapphire */,
+			Map.entry(Blocks.STAINED_GLASS.lime(), Items.STAINED_GLASS.lime()), Map.entry(Blocks.STAINED_GLASS_PANE.lime(), Items.STAINED_GLASS.lime()) /* Jade */,
+			Map.entry(Blocks.STAINED_GLASS.purple(), Items.STAINED_GLASS.purple()), Map.entry(Blocks.STAINED_GLASS_PANE.purple(), Items.STAINED_GLASS.purple()) /* Amethyst */,
+			Map.entry(Blocks.STAINED_GLASS.yellow(), Items.STAINED_GLASS.yellow()), Map.entry(Blocks.STAINED_GLASS_PANE.yellow(), Items.STAINED_GLASS.yellow()) /* Topaz */,
+			Map.entry(Blocks.STAINED_GLASS.magenta(), Items.STAINED_GLASS.magenta()), Map.entry(Blocks.STAINED_GLASS_PANE.magenta(), Items.STAINED_GLASS.magenta()) /* Jasper */,
+			Map.entry(Blocks.STAINED_GLASS.white(), Items.STAINED_GLASS.white()), Map.entry(Blocks.STAINED_GLASS_PANE.white(), Items.STAINED_GLASS.white()) /* Opal */,
+			Map.entry(Blocks.STAINED_GLASS.blue(), Items.STAINED_GLASS.blue()), Map.entry(Blocks.STAINED_GLASS_PANE.blue(), Items.STAINED_GLASS.blue()) /* Aquamarine */,
+			Map.entry(Blocks.STAINED_GLASS.brown(), Items.STAINED_GLASS.brown()), Map.entry(Blocks.STAINED_GLASS_PANE.brown(), Items.STAINED_GLASS.brown()) /* Citrine */,
+			Map.entry(Blocks.STAINED_GLASS.green(), Items.STAINED_GLASS.green()), Map.entry(Blocks.STAINED_GLASS_PANE.green(), Items.STAINED_GLASS.green()) /* Peridot */,
+			Map.entry(Blocks.STAINED_GLASS.black(), Items.STAINED_GLASS.black()), Map.entry(Blocks.STAINED_GLASS_PANE.black(), Items.STAINED_GLASS.black()) /* Onyx */);
 
 	// ---- Pixel art (drawn by this mod) --------------------------------------------------------------------------
 
@@ -303,7 +303,7 @@ public final class GemstoneMeme {
 
 		// The Glossy, huge and spinning
 		if (glossyIcon == null || glossyIcon.isEmpty()) glossyIcon = SkyblockerBridge.repoItem("GLOSSY_GEMSTONE");
-		ItemStack icon = glossyIcon == null || glossyIcon.isEmpty() ? new ItemStack(Items.WHITE_STAINED_GLASS) : glossyIcon;
+		ItemStack icon = glossyIcon == null || glossyIcon.isEmpty() ? new ItemStack(Items.STAINED_GLASS.white()) : glossyIcon;
 		float size = Math.min(w, h) * 0.42f * (1 + 0.08f * (float) Math.sin(t * 12));
 		g.push();
 		g.translate(cx, cy);
