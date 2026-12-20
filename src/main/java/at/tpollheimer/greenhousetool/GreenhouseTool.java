@@ -14,7 +14,15 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import at.tpollheimer.greenhousetool.accounts.SessionSwitcher;
+import at.tpollheimer.greenhousetool.ui.AccountsScreen;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -88,6 +96,17 @@ public class GreenhouseTool implements ClientModInitializer {
 			return message;
 		});
 
+		// Accounts: remember who the launcher started us as, and add an "Accounts" button to the title and server list
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> SessionSwitcher.rememberLaunchUser());
+		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+			if (!ModConfig.get().accountsButtonOnTitle) return;
+			if (!(screen instanceof TitleScreen) && !(screen instanceof JoinMultiplayerScreen)) return;
+			String label = "Accounts: " + client.getUser().getName();
+			int w = Math.min(160, client.font.width(label) + 16);
+			Screens.getWidgets(screen).add(Button.builder(Component.literal(label), b -> client.gui.setScreen(new AccountsScreen(screen)))
+					.bounds(4, 4, w, 20).build());
+		});
+
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath("greenhouse_tool", "tracker"), TrackerHud::render);
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
@@ -102,6 +121,10 @@ public class GreenhouseTool implements ClientModInitializer {
 		return ClientCommands.literal(name)
 				.executes(ctx -> open(GreenhouseScreen.Tab.FLOWS))
 				.then(ClientCommands.literal("tracker").executes(ctx -> open(GreenhouseScreen.Tab.TRACKER)))
+				.then(ClientCommands.literal("accounts").executes(ctx -> {
+					pendingScreen = new AccountsScreen(null);
+					return Command.SINGLE_SUCCESS;
+				}))
 				.then(ClientCommands.literal("every")
 						.then(ClientCommands.argument("cycles", IntegerArgumentType.integer(1, 12)).executes(ctx -> {
 							int every = IntegerArgumentType.getInteger(ctx, "cycles");
@@ -149,6 +172,10 @@ public class GreenhouseTool implements ClientModInitializer {
 							feedback(ctx.getSource(), "Harvest history deleted.");
 							return Command.SINGLE_SUCCESS;
 						})));
+	}
+
+	public static void openAccounts(Screen parent) {
+		Minecraft.getInstance().gui.setScreen(new AccountsScreen(parent));
 	}
 
 	private static int open(GreenhouseScreen.Tab tab) {

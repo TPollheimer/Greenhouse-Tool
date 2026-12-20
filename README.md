@@ -28,12 +28,26 @@ Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`.
 - **Next growth stage**: open the Plant Diagnostics menu once. The mod reads its *Next Stage* timer and keeps counting from there.
 - **Next harvest** = *Every N* growth cycles after the cycle your last harvest fell in. You get a chat ping and a sound when it's time (toggle in the Tracker tab).
 
+### Switching accounts without restarting
+
+Click **Accounts: <name>** in the top-left of the title screen or the server list (or run `/ght accounts`).
+
+- **Import from Prism** copies the Microsoft accounts you're already signed in to in Prism Launcher (read from Prism's `accounts.json`; nothing in Prism changes).
+- **Add account** signs in with Microsoft: open microsoft.com/link, enter the code shown, sign in. The game never sees your password.
+- Select an account and press **Switch** (or double-click it). Switching works from the menus; leave a server first.
+- The account Prism started the game with is listed too, so you can switch back during the session.
+
+Saved accounts live in `config/greenhouse-tool/accounts.dat`, encrypted with a key tied to this computer and OS user (`accounts.key`). That keeps a copied file from working elsewhere, but programs running as you can still read it, like Prism's own `accounts.json`. **Never share your config folder.**
+
+Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved apps sign in to Minecraft. If you get your own app approved, set `msaClientId` in `config/greenhouse-tool/config.json`.
+
 ### Commands
 
 | Command | What it does |
 |---|---|
 | `/ght` | Open the flow rankings |
 | `/ght tracker` | Open the tracker |
+| `/ght accounts` | Open the account switcher |
 | `/ght every <n>` | Set how many growth cycles you wait between harvests |
 | `/ght cycle <time>` | Set your growth cycle length, e.g. `/ght cycle 1h 44m 20s` (default ~1h 44m, max stats) |
 | `/ght hud` / `/ght hud <x> <y>` | Toggle or move the HUD |

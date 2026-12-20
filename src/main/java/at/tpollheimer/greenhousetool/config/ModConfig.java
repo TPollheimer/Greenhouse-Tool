@@ -31,6 +31,14 @@ public final class ModConfig {
 	public double cycleMinutes = 104.33;
 	public boolean alertWhenReady = true;
 
+	// Accounts
+	/**
+	 * Microsoft app id used for new sign-ins. Empty = Prism Launcher's (Mojang only lets approved apps sign in to
+	 * Minecraft). If you register and get your own app approved, put its id here.
+	 */
+	public String msaClientId = "";
+	public boolean accountsButtonOnTitle = true;
+
 	// HUD
 	public boolean hudEnabled = true;
 	public boolean hudOnlyInGarden = true;

@@ -14,6 +14,9 @@
   "entrypoints": {
     "client": ["at.tpollheimer.greenhousetool.GreenhouseTool"]
   },
+  "mixins": [
+    "greenhouse-tool.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric-api": "*",
