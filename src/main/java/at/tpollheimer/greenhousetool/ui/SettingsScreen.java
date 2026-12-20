@@ -154,6 +154,11 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("Gemstone cat & Glossy montage", "A cat mines every gemstone you break; a Glossy drop goes full MLG",
 				toggle(() -> cfg.memeGemstones, v -> cfg.memeGemstones = v)));
 		rows.add(new Row("Meme sounds", "Minecraft's own sounds: goat horn, hit dings, fireworks", toggle(() -> cfg.memeSound, v -> cfg.memeSound = v)));
+		rows.add(new Row("Your own cat & chaos clips", "cat.png and chaos/*.png in config/greenhouse-tool/meme", new Action(() -> "Open", () -> {
+			GemstoneMeme.loadFiles();
+			Platform.openUri(GemstoneMeme.folder().toUri().toString());
+		}, false)));
+		rows.add(new Row("Reload meme files", "After adding or changing them", new Action(() -> "Reload", () -> showToast("Loaded " + GemstoneMeme.loadFiles()), false)));
 		rows.add(new Row("Try it", "/ght meme cat and /ght meme glossy do the same", new Action(() -> "Glossy!", () -> {
 			Platform.setScreen(null);
 			GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.STAINED_GLASS.purple());

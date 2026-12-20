@@ -73,6 +73,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		GearCheck.load();
 		Prices.setMode(Prices.Mode.of(ModConfig.get().priceMode));
 		Prices.load(configDir());
+		LOGGER.info("Meme files: {}", GemstoneMeme.loadFiles());
 		Themes.load(configDir().resolve("themes"));
 		if (!Themes.select(ModConfig.get().theme)) ModConfig.get().theme = Themes.current().id;
 
@@ -173,6 +174,10 @@ public class GreenhouseTool implements ClientModInitializer {
 						}))
 						.then(ClientCommands.literal("glossy").executes(ctx -> {
 							GemstoneMeme.onGlossy();
+							return Command.SINGLE_SUCCESS;
+						}))
+						.then(ClientCommands.literal("reload").executes(ctx -> {
+							feedback(ctx.getSource(), "Meme files: " + GemstoneMeme.loadFiles() + ".");
 							return Command.SINGLE_SUCCESS;
 						})))
 				.then(ClientCommands.literal("gear").executes(ctx -> {

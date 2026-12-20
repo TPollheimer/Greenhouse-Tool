@@ -115,6 +115,9 @@ public final class GemstoneMeme {
 	private static ItemStack glossyIcon;
 	private static final List<Bit> bits = new ArrayList<>();
 	private static long lastFrame;
+	/** Your own animations from config/greenhouse-tool/meme/: cat.png (+ .json) and chaos/*.png (+ .json). */
+	private static FrameClip customCat;
+	private static List<FrameClip> chaosClips = List.of();
 
 	private static BlockPos watchPos;
 	private static Item watchItem;
@@ -132,6 +135,31 @@ public final class GemstoneMeme {
 		long born, life;
 		String word;
 		int color;
+		FrameClip clip;
+	}
+
+	// ---- Your own files ---------------------------------------------------------------------------------------
+
+	public static java.nio.file.Path folder() {
+		return at.tpollheimer.greenhousetool.GreenhouseTool.configDir().resolve("meme");
+	}
+
+	/** (Re)loads cat.png and chaos/*.png from the meme folder; returns a short summary. */
+	public static String loadFiles() {
+		java.nio.file.Path dir = folder();
+		try {
+			java.nio.file.Files.createDirectories(dir.resolve("chaos"));
+		} catch (java.io.IOException ignored) {
+			// read-only folder: nothing to load anyway
+		}
+		try {
+			customCat = FrameClip.load(dir, "cat");
+		} catch (java.io.IOException | RuntimeException e) {
+			customCat = null;
+			at.tpollheimer.greenhousetool.GreenhouseTool.LOGGER.warn("Couldn't load the meme cat: {}", e.toString());
+		}
+		chaosClips = FrameClip.loadAll(dir.resolve("chaos"));
+		return (customCat != null ? "your cat (" + customCat.frames + " frames)" : "the built-in cat") + ", " + chaosClips.size() + " chaos clip(s)";
 	}
 
 	// ---- Triggers -------------------------------------------------------------------------------------------
@@ -201,7 +229,7 @@ public final class GemstoneMeme {
 		}
 
 		// A Glossy Gemstone landing in the inventory
-		if (++tick % 10 == 0 && mc.screen == null) {
+		if (++tick % 10 == 0 && Platform.screen() == null) {
 			int count = 0;
 			var inv = mc.player.getInventory();
 			for (int i = 0; i < 36 && i < inv.getContainerSize(); i++) {
@@ -242,6 +270,11 @@ public final class GemstoneMeme {
 		g.scale(px);
 		g.translate(-17, -9.5f);
 
+		if (customCat != null) {
+			drawCustomCat(g, t);
+			g.pop();
+			return;
+		}
 		// Swing: head of the pickaxe comes down on the gemstone about four times a second
 		float swing = (float) Math.abs(Math.sin(t * Math.PI * 4));
 		boolean impact = swing > 0.92f;
@@ -272,6 +305,25 @@ public final class GemstoneMeme {
 		g.pop();
 		g.pop();
 		g.pop();
+	}
+
+	/** Your cat clip, about as tall as the built-in group, with the gemstone at its feet. */
+	private static void drawCustomCat(Gfx g, float t) {
+		FrameClip c = customCat;
+		int frame = c.frameAt((long) (t * 1000));
+		float unit = 30f / c.height; // a bit taller than the built-in cat (in sprite pixels)
+		g.push();
+		g.translate(17 - c.width * unit / 2, -5);
+		g.scale(unit);
+		c.draw(g, frame, 0, 0);
+		g.pop();
+		boolean impact = Math.abs(Math.sin(t * Math.PI * 4)) > 0.92;
+		float shake = impact ? (RND.nextFloat() - 0.5f) * 1.2f : 0;
+		g.push();
+		g.translate(24 + shake, 9 + shake);
+		g.item(gem, 0, 0, 10);
+		g.pop();
+		if (impact) sparkle(g, 26 + RND.nextInt(8), 10 + RND.nextInt(8), 0xFFFFFFFF);
 	}
 
 	private static void drawGlossy(Gfx g, long now, float dt, int w, int h) {
@@ -361,14 +413,19 @@ public final class GemstoneMeme {
 			case 2 -> { b.x = RND.nextFloat() * w; b.y = RND.nextFloat() * by; }
 			default -> { b.x = RND.nextFloat() * w; b.y = h - RND.nextFloat() * by; }
 		}
-		b.type = RND.nextInt(8);
+		b.type = !chaosClips.isEmpty() && RND.nextInt(10) < 4 ? 8 : RND.nextInt(8);
+		if (b.type == 8) b.clip = chaosClips.get(RND.nextInt(chaosClips.size()));
 		b.vx = (RND.nextFloat() - 0.5f) * 120;
 		b.vy = (RND.nextFloat() - 0.5f) * 120 + (b.type == 4 ? 60 : 0);
 		b.rot = RND.nextFloat() * 360;
 		b.vr = (RND.nextFloat() - 0.5f) * 540;
 		b.scale = 1.5f + RND.nextFloat() * 2f;
 		b.born = now;
-		b.life = 500 + RND.nextInt(1100);
+		b.life = b.type == 8 ? 1200 + RND.nextInt(1400) : 500 + RND.nextInt(1100);
+		if (b.type == 8) {
+			b.vr *= 0.15f;
+			b.scale = (h * (0.16f + RND.nextFloat() * 0.12f)) / b.clip.height;
+		}
 		b.word = WORDS[RND.nextInt(WORDS.length)];
 		b.color = rainbow(RND.nextFloat() * 6);
 		return b;
@@ -387,6 +444,7 @@ public final class GemstoneMeme {
 			case 4 -> money(g);
 			case 5 -> bitmap(g, EYE, -6, -5);
 			case 6 -> bitmap(g, HORN, -6, -4);
+			case 8 -> b.clip.draw(g, b.clip.frameAt(now - b.born), -b.clip.width / 2, -b.clip.height / 2);
 			default -> {
 				g.rotateDegrees((float) Math.sin((now - b.born) / 60.0) * 10);
 				g.text(b.word, -g.width(b.word) / 2, -4, 0xFF000000 | b.color, true);
