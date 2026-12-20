@@ -36,7 +36,7 @@ public final class Platform {
 	}
 
 	public static void openUri(String uri) {
-		Util.getPlatform().openUri(uri);
+		Util.getPlatform().openUri(java.net.URI.create(uri));
 	}
 
 	/** Runs a client command (Fabric handles it locally; nothing is sent to the server for client commands). */

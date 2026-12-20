@@ -403,6 +403,39 @@ public final class Painter {
 		}
 	}
 
+	/** A crop/mutation icon, or a small colored square while icons aren't available. */
+	public void icon(String itemId, int x, int y, int size) {
+		var stack = at.tpollheimer.greenhousetool.integration.SkyblockerBridge.icon(itemId);
+		if (stack != null) {
+			g.item(stack, x, y, size);
+			return;
+		}
+		if (itemId == null) return;
+		int c = fallbackColor(itemId);
+		int inset = Math.max(1, size / 6);
+		g.fill(x + inset, y + inset, x + size - inset, y + size - inset, c);
+		g.fill(x + inset, y + inset, x + size - inset, y + inset + 1, lighten(c, 0.35f));
+	}
+
+	private int fallbackColor(String itemId) {
+		return switch (itemId) {
+			case "wheat", "seeds", "sunflower" -> 0xFFE3C64A;
+			case "potato" -> 0xFFC99A4B;
+			case "carrot", "pumpkin" -> 0xFFE38A2B;
+			case "melon", "cactus", "sugar_cane" -> 0xFF5DAE3A;
+			case "cocoa_beans" -> 0xFF7A4A26;
+			case "nether_wart", "red_mushroom", "wild_rose" -> 0xFFB8363F;
+			case "brown_mushroom", "dead_plant" -> 0xFF8A6A48;
+			case "moonflower" -> 0xFF6C8CE0;
+			case "fire" -> 0xFFFF8A2A;
+			case "fermento" -> 0xFFB07AD0;
+			default -> {
+				at.tpollheimer.greenhousetool.data.GameData.Rarity r = at.tpollheimer.greenhousetool.data.GameData.rarity(itemId);
+				yield r == at.tpollheimer.greenhousetool.data.GameData.Rarity.NONE ? 0xFF9AA4AE : t.rarityColor(r.name());
+			}
+		};
+	}
+
 	public void scrollbar(int x, int y0, int y1, double scroll, double maxScroll) {
 		if (maxScroll <= 0) return;
 		int track = y1 - y0;

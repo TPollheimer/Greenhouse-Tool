@@ -98,9 +98,21 @@ public final class SkyblockerBridge {
 
 	// ---- Icons --------------------------------------------------------------------------------------------------
 
+	/**
+	 * The item to draw for a crop or mutation, or null if items can't be created yet (Minecraft binds item
+	 * components only once a world is loaded, so on the title screen there are no icons).
+	 */
 	public static ItemStack icon(String itemId) {
-		if (itemId == null) return new ItemStack(Items.BARRIER);
-		return ICONS.computeIfAbsent(itemId, SkyblockerBridge::createIcon);
+		if (itemId == null) return null;
+		ItemStack cached = ICONS.get(itemId);
+		if (cached != null) return cached;
+		try {
+			ItemStack stack = createIcon(itemId);
+			ICONS.put(itemId, stack);
+			return stack;
+		} catch (RuntimeException notReady) {
+			return null;
+		}
 	}
 
 	private static ItemStack createIcon(String itemId) {

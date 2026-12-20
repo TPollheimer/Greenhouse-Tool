@@ -61,6 +61,7 @@ public final class Gfx {
 
 	/** An item icon scaled to {@code size} pixels (16 = normal). */
 	public void item(ItemStack stack, int x, int y, int size) {
+		if (stack == null || stack.isEmpty()) return;
 		if (size == 16) {
 			g.item(stack, x, y);
 			return;

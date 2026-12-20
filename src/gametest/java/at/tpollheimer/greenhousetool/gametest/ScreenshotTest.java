@@ -27,38 +27,41 @@ public class ScreenshotTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(1920, 1080);
 		context.waitTicks(10);
 
+		// The account screens work from the title screen
 		for (Theme theme : Themes.all()) {
 			String id = theme.id;
 			context.runOnClient(mc -> Themes.select(id));
-
-			context.setScreen(() -> new GreenhouseScreen(GreenhouseScreen.Tab.FLOWS));
-			context.waitFor(mc -> Platform.screen() instanceof GreenhouseScreen s && s.settled(), 20 * 60);
-			context.runOnClient(mc -> {
-				if (Platform.screen() instanceof GreenhouseScreen s && s.hasRows()) s.selectIndex(1);
-			});
-			context.waitFor(mc -> Platform.screen() instanceof GreenhouseScreen s && s.settled(), 20 * 60);
-			context.waitTicks(40); // player-head icons load in the background
-			context.takeScreenshot("flows-" + id);
-
-			context.runOnClient(mc -> ((GreenhouseScreen) Platform.screen()).showTab(GreenhouseScreen.Tab.TRACKER));
-			context.waitTicks(3);
-			context.takeScreenshot("tracker-" + id);
-
 			context.setScreen(() -> new AccountsScreen(null));
 			context.waitTicks(3);
 			context.takeScreenshot("accounts-" + id);
 		}
-
 		context.setScreen(() -> null);
+
+		// Everything else is used in-game: item icons only exist once a world is loaded
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			context.runOnClient(mc -> ModConfig.get().hudOnlyInGarden = false);
 			for (Theme theme : Themes.all()) {
 				String id = theme.id;
 				context.runOnClient(mc -> Themes.select(id));
+				context.setScreen(() -> null);
 				context.waitTicks(3);
 				context.takeScreenshot("hud-" + id);
+
+				context.setScreen(() -> new GreenhouseScreen(GreenhouseScreen.Tab.FLOWS));
+				context.waitFor(mc -> Platform.screen() instanceof GreenhouseScreen s && s.settled(), 20 * 60);
+				context.runOnClient(mc -> {
+					if (Platform.screen() instanceof GreenhouseScreen s && s.hasRows()) s.selectIndex(1);
+				});
+				context.waitFor(mc -> Platform.screen() instanceof GreenhouseScreen s && s.settled(), 20 * 60);
+				context.waitTicks(40); // player-head textures download in the background
+				context.takeScreenshot("flows-" + id);
+
+				context.runOnClient(mc -> ((GreenhouseScreen) Platform.screen()).showTab(GreenhouseScreen.Tab.TRACKER));
+				context.waitTicks(3);
+				context.takeScreenshot("tracker-" + id);
 			}
+			context.setScreen(() -> null);
 		}
 		context.runOnClient(mc -> Themes.select("glass"));
 	}

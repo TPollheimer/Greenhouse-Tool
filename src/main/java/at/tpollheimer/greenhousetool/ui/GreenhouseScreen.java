@@ -354,8 +354,7 @@ public class GreenhouseScreen extends BaseScreen {
 			String rarity = rarityName(e.mainTarget);
 			int color = t.rarityColor(rarity);
 			nx += p.marker(nx, ry + 3, color);
-			SkyblockerBridge.icon(e.mainTarget);
-			g.item(SkyblockerBridge.icon(e.mainTarget), nx, ry + 1, 11);
+			p.icon(e.mainTarget, nx, ry + 1, 11);
 			nx += 14;
 			g.text(g.clip(e.title, upRight - upWidth - 6 - nx), nx, ry + 3, color, t.textShadow);
 			if (e.verified()) {
@@ -410,7 +409,7 @@ public class GreenhouseScreen extends BaseScreen {
 		int coinsW = (int) (g.width(coins) * 1.5f);
 		int color = t.rarityColor(rarityName(e.mainTarget));
 		int tx = x0 + p.marker(x0, y + 4, color);
-		g.item(SkyblockerBridge.icon(e.mainTarget), tx, y + 1, 14);
+		p.icon(e.mainTarget, tx, y + 1, 14);
 		tx += 17;
 		g.text(g.clip(e.title, x1 - coinsW - 8 - tx), tx, y + 4, color, t.textShadow);
 		g.push();
@@ -572,7 +571,7 @@ public class GreenhouseScreen extends BaseScreen {
 		p.label(label, x0, y);
 		y += 10;
 		for (Map.Entry<String, Integer> e : counts.entrySet()) {
-			p.g.item(SkyblockerBridge.icon(e.getKey()), x0, y - 1, 9);
+			p.icon(e.getKey(), x0, y - 1, 9);
 			String s = e.getValue() + "× " + GameData.name(e.getKey());
 			p.g.text(p.g.clip(s, x1 - x0 - 12), x0 + 11, y, p.t.rarityColor(rarityName(e.getKey())), false);
 			y += 10;
@@ -652,7 +651,7 @@ public class GreenhouseScreen extends BaseScreen {
 					}
 				}
 			} else {
-				g.item(SkyblockerBridge.icon(pl.itemId()), px, py, Math.max(6, span));
+				p.icon(pl.itemId(), px, py, Math.max(6, span));
 			}
 			if (inside && p.hover(px, py, span, span)) {
 				g.fill(px, py, px + span, py + span, 0x40FFFFFF);
@@ -741,7 +740,7 @@ public class GreenhouseScreen extends BaseScreen {
 			g.text(when.toLocalDate().equals(today) ? "Today " + TIME.format(when) : DATE.format(when), x0 + 5, ry + 3, t.text, t.textShadow);
 			String top = topItem(s);
 			if (top != null) {
-				g.item(SkyblockerBridge.icon(top), x0 + 86, ry + 1, 11);
+				p.icon(top, x0 + 86, ry + 1, 11);
 				g.text(g.clip(GameData.name(top), x1 - x0 - 210), x0 + 100, ry + 3, t.textSecondary, false);
 			}
 			p.rightText(s.cells + " plants", x1 - 56, ry + 3, t.textFaint);
@@ -822,7 +821,7 @@ public class GreenhouseScreen extends BaseScreen {
 				g.text("+" + (sorted.size() - i) + " more", x0, y, t.textFaint, false);
 				break;
 			}
-			g.item(SkyblockerBridge.icon(e.getKey()), x0, y - 1, 10);
+			p.icon(e.getKey(), x0, y - 1, 10);
 			g.text(g.clip(Fmt.amount(e.getValue()) + "× " + GameData.name(e.getKey()), w - 60), x0 + 13, y, t.rarityColor(rarityName(e.getKey())), false);
 			boolean priced = GameData.isPriced(e.getKey());
 			p.rightText(priced ? Fmt.coins(e.getValue() * GameData.npcPrice(e.getKey())) : "no NPC price", x1, y, priced ? t.coins : t.textFaint);
