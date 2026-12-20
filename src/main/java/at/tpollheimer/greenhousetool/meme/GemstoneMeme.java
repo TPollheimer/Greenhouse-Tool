@@ -32,7 +32,13 @@ import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
 public final class GemstoneMeme {
 	private static final long CAT_MS = 3000, ZOOM_MS = 380, GLOSSY_MS = 10000;
 	/** Your sounds (from the "Greenhouse Tool Meme Sounds" resource pack), if it's enabled. */
-	private static final String[] PACK_SOUNDS = {"greenhouse_tool:meme.airhorn", "greenhouse_tool:meme.vineboom", "greenhouse_tool:meme.explosion", "greenhouse_tool:meme.oh"};
+	private static final String[] PACK_SOUNDS = {"greenhouse_tool:meme.airhorn", "greenhouse_tool:meme.vineboom", "greenhouse_tool:meme.explosion", "greenhouse_tool:meme.oh",
+			"greenhouse_tool:meme.airhorn2", "greenhouse_tool:meme.headshot", "greenhouse_tool:meme.damnson", "greenhouse_tool:meme.explosion2",
+			"greenhouse_tool:meme.illuminati", "greenhouse_tool:meme.momcamera", "greenhouse_tool:meme.triple", "greenhouse_tool:meme.punch",
+			"greenhouse_tool:meme.sike", "greenhouse_tool:meme.legitness", "greenhouse_tool:meme.watchasay", "greenhouse_tool:meme.wombo",
+			"greenhouse_tool:meme.wow"};
+	/** The ones the enabled resource pack actually has (checked when a montage starts). */
+	private static List<String> packSounds = List.of();
 	private static final Random RND = new Random();
 
 	/** Gemstone blocks (stained glass and panes) → the block shown being mined. */
@@ -124,7 +130,8 @@ public final class GemstoneMeme {
 			"......kck......",
 			".......k......."};
 
-	private static final String[] WORDS = {"OH MY GOD", "OH BABY", "WOW", "MLG", "GET REKT", "OOOOH", "360", "WOMBO COMBO", "GLOSSY!!!"};
+	private static final String[] WORDS = {"OH MY GOD", "OH BABY A TRIPLE", "WOW", "MLG", "GET REKT", "OOOOH", "360 NOSCOPE", "WOMBO COMBO",
+			"GLOSSY!!!", "MOM GET THE CAMERA", "REKT", "DAMN SON", "ILLUMINATI CONFIRMED", "SKRRRT", "HEADSHOT", "LEGIT", "SIKE", "#GLOSSY"};
 
 	// ---- State ------------------------------------------------------------------------------------------------
 
@@ -165,6 +172,11 @@ public final class GemstoneMeme {
 
 	private static float speed() {
 		return (float) Math.max(0.5, Math.min(4, ModConfig.get().memeSpeed));
+	}
+
+	/** 1..3, see ModConfig.memeChaos. */
+	private static int chaos() {
+		return Math.max(1, Math.min(3, ModConfig.get().memeChaos));
 	}
 
 	private static float endingSpeed() {
@@ -248,12 +260,16 @@ public final class GemstoneMeme {
 		bits.clear();
 		hornAgain = true;
 		nextDing = now + 250;
-		usePackSounds = Platform.hasSound(PACK_SOUNDS[0]);
+		List<String> found = new ArrayList<>();
+		for (String id : PACK_SOUNDS) if (Platform.hasSound(id)) found.add(id);
+		packSounds = found;
+		usePackSounds = !found.isEmpty();
 		if (ModConfig.get().memeSound) {
 			float pitch = Math.min(2, speed());
 			if (usePackSounds) {
-				Platform.playSound(PACK_SOUNDS[0], pitch, 1.0f);
-				Platform.playSound(PACK_SOUNDS[2], pitch, 1.0f);
+				// Everything at once to start: airhorn, explosion and a few more on top
+				Platform.playSound(found.get(0), pitch, 1.0f);
+				for (int i = 0; i < chaos() + 1; i++) Platform.playSound(found.get(RND.nextInt(found.size())), pitch, 1.0f);
 			} else {
 				Platform.playSound("minecraft:item.goat_horn.sound.0", pitch, 1.0f);
 				Platform.playSound("minecraft:entity.firework_rocket.blast", pitch, 1.0f);
@@ -394,8 +410,18 @@ public final class GemstoneMeme {
 			overlayStart = now;
 			current = overlaySequence.get(overlayIndex % overlaySequence.size());
 			if (ModConfig.get().memeSound && current.sound != null) Platform.playSound(current.sound, Math.min(2, s), 1.0f);
+			if (chaos() == 3 && ModConfig.get().memeSound && overlaySequence.size() > 1) {
+				FrameClip other = overlaySequence.get((overlayIndex + 1) % overlaySequence.size());
+				if (other.sound != null) Platform.playSound(other.sound, Math.min(2, s), 1.0f);
+			}
 		}
-		fullscreen(g, current, (long) ((now - overlayStart) * s), w, h);
+		// More chaos, more overlays at once: 1 = one at a time, 2 = two, 3 = all of them (each at its own point)
+		int n = overlaySequence.size();
+		int show = chaos() == 1 ? 1 : chaos() == 2 ? Math.min(2, n) : n;
+		for (int k = show - 1; k >= 0; k--) {
+			FrameClip c = overlaySequence.get((overlayIndex + k) % n);
+			fullscreen(g, c, (long) ((now - overlayStart) * s) + k * 700L, w, h);
+		}
 	}
 
 	private static void fullscreen(Gfx g, FrameClip c, long elapsed, int w, int h) {
@@ -446,11 +472,14 @@ public final class GemstoneMeme {
 	private static void drawGlossy(Gfx g, long now, float dt, int w, int h) {
 		float t = (now - glossyStart) / 1000f * speed();
 		float fade = Math.min(1, Math.min(t / 0.25f, (glossyUntil - now) / 400f));
-		int shakeX = (int) ((RND.nextFloat() - 0.5f) * 10 * fade), shakeY = (int) ((RND.nextFloat() - 0.5f) * 10 * fade);
+		int amp = 10 + 6 * (chaos() - 1);
+		int shakeX = (int) ((RND.nextFloat() - 0.5f) * amp * fade), shakeY = (int) ((RND.nextFloat() - 0.5f) * amp * fade);
 
 		// Colour / "thermal" flicker
 		int[] flicker = {0xFF00FF, 0xFFFF00, 0x00FFFF, 0xFF3300, 0x33FF00};
-		if (RND.nextInt(3) > 0) g.fill(0, 0, w, h, (int) (0x38 * fade) << 24 | flicker[(int) (t * 14) % flicker.length]);
+		if (RND.nextInt(3) > 0) g.fill(0, 0, w, h, (int) ((0x30 + 0x10 * chaos()) * fade) << 24 | flicker[(int) (t * 14) % flicker.length]);
+		// Flashbang
+		if (chaos() >= 2 && RND.nextInt(chaos() == 3 ? 14 : 28) == 0) g.fill(0, 0, w, h, (int) (0x90 * fade) << 24 | 0xFFFFFF);
 
 		g.push();
 		g.translate(shakeX, shakeY);
@@ -468,6 +497,16 @@ public final class GemstoneMeme {
 			g.pop();
 		}
 		g.pop();
+
+		if (chaos() >= 2) {
+			// The eye, huge, slowly turning behind everything
+			g.push();
+			g.translate(cx, cy);
+			g.rotateDegrees(-t * 40);
+			g.scale(Math.min(w, h) * 0.07f * (1 + 0.15f * (float) Math.sin(t * 3)));
+			bitmap(g, EYE, -6, -5);
+			g.pop();
+		}
 
 		// The Glossy, huge and spinning (a spin around its vertical axis: squeeze the width)
 		float size = Math.min(w, h) * 0.42f * (1 + 0.08f * (float) Math.sin(t * 12));
@@ -487,6 +526,16 @@ public final class GemstoneMeme {
 
 		drawOverlays(g, now, w, h);
 
+		if (chaos() >= 2) {
+			// Flashing rainbow frame
+			int band = 4 + (int) (Math.abs(Math.sin(t * 9)) * 6);
+			int c = 0xFF000000 | rainbow(t * 4);
+			g.fill(0, 0, w, band, c);
+			g.fill(0, h - band, w, h, c);
+			g.fill(0, 0, band, h, c);
+			g.fill(w - band, 0, w, h, c);
+		}
+
 		// "+1 GLOSSY GEMSTONE"
 		String banner = "+1 GLOSSY GEMSTONE";
 		g.push();
@@ -505,10 +554,13 @@ public final class GemstoneMeme {
 			float pitch = Math.min(2, speed());
 			if (usePackSounds) {
 				// Your sounds, one after another in random order, the airhorn most often
+				// Sounds on top of each other: a new one every fraction of a second, they don't wait for the last
 				if (now >= nextDing) {
-					String id = RND.nextInt(3) == 0 ? PACK_SOUNDS[0] : PACK_SOUNDS[RND.nextInt(PACK_SOUNDS.length)];
+					String id = RND.nextInt(4) == 0 ? packSounds.get(0) : packSounds.get(RND.nextInt(packSounds.size()));
 					Platform.playSound(id, pitch, 1.0f);
-					nextDing = now + (long) ((450 + RND.nextInt(650)) / speed());
+					if (chaos() == 3 && RND.nextInt(3) == 0) Platform.playSound(packSounds.get(RND.nextInt(packSounds.size())), pitch, 1.0f);
+					int[] gap = {450, 260, 120};
+					nextDing = now + (long) ((gap[chaos() - 1] + RND.nextInt(gap[chaos() - 1])) / speed());
 				}
 			} else {
 				if (now >= nextDing) {
@@ -525,7 +577,8 @@ public final class GemstoneMeme {
 
 	private static void updateBits(long now, float dt, int w, int h, float fade) {
 		bits.removeIf(b -> now - b.born > b.life);
-		int want = (int) ((overlayLoops.isEmpty() && overlaySequence.isEmpty() ? 34 : 20) * fade);
+		int[] counts = {34, 60, 90};
+		int want = (int) (counts[chaos() - 1] * fade);
 		while (bits.size() < want) bits.add(spawn(now, w, h));
 		for (Bit b : bits) {
 			b.x += b.vx * dt;
@@ -537,13 +590,14 @@ public final class GemstoneMeme {
 	/** Something at a random spot in the outer band of the screen, never over the middle. */
 	private static Bit spawn(long now, int w, int h) {
 		Bit b = new Bit();
-		int band = RND.nextInt(4);
-		float bx = w * 0.2f, by = h * 0.18f;
+		int band = RND.nextInt(chaos() == 3 ? 5 : 4);
+		float bx = w * (0.2f + 0.05f * chaos()), by = h * (0.18f + 0.05f * chaos());
 		switch (band) {
 			case 0 -> { b.x = RND.nextFloat() * bx; b.y = RND.nextFloat() * h; }
 			case 1 -> { b.x = w - RND.nextFloat() * bx; b.y = RND.nextFloat() * h; }
 			case 2 -> { b.x = RND.nextFloat() * w; b.y = RND.nextFloat() * by; }
-			default -> { b.x = RND.nextFloat() * w; b.y = h - RND.nextFloat() * by; }
+			case 3 -> { b.x = RND.nextFloat() * w; b.y = h - RND.nextFloat() * by; }
+			default -> { b.x = RND.nextFloat() * w; b.y = RND.nextFloat() * h; } // MAXIMUM: anywhere
 		}
 		long clipsShown = bits.stream().filter(x -> x.type == 8).count();
 		b.type = !chaosClips.isEmpty() && clipsShown < 3 && RND.nextInt(10) < 4 ? 8 : RND.nextInt(8);
@@ -552,7 +606,7 @@ public final class GemstoneMeme {
 		b.vy = (RND.nextFloat() - 0.5f) * 120 + (b.type == 4 ? 60 : 0);
 		b.rot = RND.nextFloat() * 360;
 		b.vr = (RND.nextFloat() - 0.5f) * 540;
-		b.scale = 1.5f + RND.nextFloat() * 2f;
+		b.scale = 1.5f + RND.nextFloat() * (1.5f + chaos());
 		b.born = now;
 		b.life = (long) ((b.type == 8 ? Math.max(1200, b.clip.durationMs()) : 500 + RND.nextInt(1100)) / speed());
 		if (b.type == 8) {

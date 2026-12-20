@@ -42,6 +42,8 @@ public final class ModConfig {
 	public boolean memeSound = true;
 	/** Speeds up the whole meme (cat and chaos): 1, 1.5, 2 or 3. */
 	public double memeSpeed = 1.0;
+	/** 1 = some chaos, 2 = more, 3 = MAXIMUM (all overlays at once, everything everywhere, sounds on top of each other). */
+	public int memeChaos = 3;
 	/** The ending clip after the chaos, on its own switch and speed. */
 	public boolean memeEnding = true;
 	public double memeEndingSpeed = 1.0;
