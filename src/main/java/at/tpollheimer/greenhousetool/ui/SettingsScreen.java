@@ -46,7 +46,8 @@ public class SettingsScreen extends BaseScreen {
 	/** Groups that share a topic; every other group is its own topic. */
 	private static final java.util.Map<String, String> PAGE_OF = java.util.Map.of(
 			"Look", "General", "Server textures", "General", "Files", "General",
-			"Tracker HUD", "HUDs", "Hologram panel", "HUDs");
+			"Tracker HUD", "HUDs", "Hologram panel", "HUDs",
+			"Drops that start the montage", "Memes", "How it plays", "Memes", "Your meme files", "Memes");
 
 	/** The topic you had open last time. */
 	private static String lastPage = PAGES[0][0];
@@ -197,10 +198,12 @@ public class SettingsScreen extends BaseScreen {
 		section("Memes");
 		rows.add(new Row("Gemstone cat & drop montage", "A cat mines every gemstone you break; a big drop goes full MLG",
 				toggle(() -> cfg.memeGemstones, v -> cfg.memeGemstones = v)));
-		rows.add(new Row("Dye drops too", "Any dye you drop starts the montage as well", toggle(() -> cfg.memeDyes, v -> cfg.memeDyes = v)));
+		section("Drops that start the montage");
+		rows.add(new Row("Dye drops too", "Any dye you drop (Glossy Gemstones always do)", toggle(() -> cfg.memeDyes, v -> cfg.memeDyes = v)));
 		rows.add(new Row("Phoenix drops too", "A Phoenix pet drop starts the montage", toggle(() -> cfg.memePhoenix, v -> cfg.memePhoenix = v)));
 		rows.add(new Row("Ender Dragon drops too", "An Ender Dragon pet drop starts the montage", toggle(() -> cfg.memeEnderDragon, v -> cfg.memeEnderDragon = v)));
 		rows.add(new Row("Daedalus Stick drops too", "A Daedalus Stick drop starts the montage", toggle(() -> cfg.memeDaedalus, v -> cfg.memeDaedalus = v)));
+		section("How it plays");
 		rows.add(new Row("Hide other HUDs", "Hotbar, chat, scoreboard and other mods' HUDs vanish while it plays",
 				toggle(() -> cfg.memeHideHud, v -> cfg.memeHideHud = v)));
 		rows.add(new Row("Chaos", "How much happens at once on a Glossy drop", new Choice(
@@ -211,12 +214,13 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("Ending after the chaos", "Your ending clip (meme/ending.png) once the chaos is over", toggle(() -> cfg.memeEnding, v -> cfg.memeEnding = v)));
 		rows.add(new Row("Ending speed", "Speeds up just the ending", new Choice(() -> speedLabel(cfg.memeEndingSpeed), () -> cfg.memeEndingSpeed = nextSpeed(cfg.memeEndingSpeed))));
 		rows.add(new Row("Meme sounds", "Minecraft's own sounds: goat horn, hit dings, fireworks", toggle(() -> cfg.memeSound, v -> cfg.memeSound = v)));
+		section("Your meme files");
 		rows.add(new Row("Your own cat & chaos clips", "cat.png and chaos/*.png in config/greenhouse-tool/meme", new Action(() -> "Open", () -> {
 			GemstoneMeme.loadFiles();
 			Platform.openUri(GemstoneMeme.folder().toUri().toString());
 		}, false)));
 		rows.add(new Row("Reload meme files", "After adding or changing them", new Action(() -> "Reload", () -> showToast("Loaded " + GemstoneMeme.loadFiles()), false)));
-		rows.add(new Row("Try it", "/ght meme cat and /ght meme glossy do the same", new Action(() -> "Glossy!", () -> {
+		rows.add(new Row("Try it", "/ght meme cat, glossy, dye, phoenix, dragon, daedalus do the same", new Action(() -> "Glossy!", () -> {
 			Platform.setScreen(null);
 			GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.STAINED_GLASS.purple());
 			GemstoneMeme.onGlossy();
