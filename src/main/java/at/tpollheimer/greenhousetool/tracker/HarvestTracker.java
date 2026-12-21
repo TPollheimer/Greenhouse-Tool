@@ -168,6 +168,7 @@ public final class HarvestTracker {
 		if (CLIENT.player == null) return;
 		long now = System.currentTimeMillis();
 		tickCounter++;
+		if (tickCounter % 20 == 0) followServerTicks(now);
 		// A "harvest" that ended up with no crops at all (also after late sack messages) isn't one: drop it
 		if (lastClosed != null && lastClosed.items.isEmpty() && now - lastClosedAt > LATE_SACKS_MS) {
 			TrackerData.get().sessions.remove(lastClosed);
@@ -286,6 +287,12 @@ public final class HarvestTracker {
 	public static boolean onAnyText(String raw, String source) {
 		String text = ChatFormatting.stripFormatting(raw);
 		if (text == null || text.isEmpty()) return false;
+		// Time Warp: the greenhouse jumps an hour ahead
+		if (text.trim().equals("TIME WARP! You have successfully warped time for your Greenhouse!") && TrackerData.get().stageAnchor > 0) {
+			TrackerData.get().stageAnchor -= 3_600_000L;
+			TrackerData.get().lastReading = 0; // a jump, not a cycle: don't learn the length across it
+			TrackerData.save();
+		}
 		long remaining = StageText.remaining(text);
 		if (remaining >= 0) {
 			setNextStageIn(remaining);
@@ -298,13 +305,57 @@ public final class HarvestTracker {
 		return false;
 	}
 
-	/** Sets the next growth stage to {@code remaining} ms from now (from the tool, or /ght stage). */
+	/**
+	 * Sets the next growth stage to {@code remaining} ms from now (from the tool, or /ght stage). If an earlier reading
+	 * was some cycles ago, the cycle length is learnt from the two.
+	 */
 	public static void setNextStageIn(long remaining) {
-		long next = System.currentTimeMillis() + remaining;
+		long now = System.currentTimeMillis();
+		long next = now + remaining;
 		TrackerData data = TrackerData.get();
-		long predicted = nextStageAt(System.currentTimeMillis());
-		if (predicted < 0 || Math.abs(predicted - next) > 3000) {
-			data.stageAnchor = next;
+		long predicted = nextStageAt(now);
+		if (predicted > 0 && Math.abs(predicted - next) <= 1500) return; // already right
+		long len = ModConfig.get().cycleMillis();
+		long measured = GrowthClock.measuredCycle(data.lastReading, next, data.lagSinceReading, len);
+		if (measured > 0 && ModConfig.get().cycleAuto) {
+			data.learnedCycleMs = measured;
+			GreenhouseTool.LOGGER.info("[Greenhouse Tool] Growth cycle learnt: {} ms", measured);
+		}
+		data.stageAnchor = next;
+		data.lastReading = next;
+		data.lagSinceReading = 0;
+		TrackerData.save();
+	}
+
+	private static long lastGameTime = -1, lastGameReal;
+	private static Object lastLevel;
+	private static long unsavedLag;
+
+	/**
+	 * While you're in the Garden: real time the server didn't tick (lag) delays the greenhouse by as much, so the next
+	 * stage moves back. Summed over time this is exact (real time passed minus server ticks · 50 ms).
+	 */
+	private static void followServerTicks(long now) {
+		if (CLIENT.level == null) {
+			lastGameTime = -1;
+			return;
+		}
+		boolean inGarden = SkyblockerBridge.isInGarden();
+		long gameTime = CLIENT.level.getGameTime();
+		TrackerData data = TrackerData.get();
+		if (inGarden && lastGameTime >= 0 && lastLevel == CLIENT.level && data.stageAnchor > 0) {
+			long lag = GrowthClock.lag(now - lastGameReal, gameTime - lastGameTime);
+			if (lag != 0) {
+				data.stageAnchor += lag;
+				data.lagSinceReading += lag;
+				unsavedLag += Math.abs(lag);
+			}
+		}
+		lastGameTime = inGarden ? gameTime : -1;
+		lastGameReal = now;
+		lastLevel = CLIENT.level;
+		if (unsavedLag > 5_000) {
+			unsavedLag = 0;
 			TrackerData.save();
 		}
 	}

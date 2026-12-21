@@ -145,6 +145,7 @@ To add a version: copy the newest `versions/<mc>` folder, update its `gradle.pro
 - Layout rankings, guides, game data and NPC price table: [SkyShards Greenhouse](https://github.com/Campionnn/SkyShards-Greenhouse) by Campion, MIT License, Copyright (c) 2026 Campion. This mod only reads the public API the site itself uses.
 - Plot preview and crop textures: [Skyblocker](https://github.com/SkyblockerMod/Skyblocker).
 - Growth timer approach: inspired by SkyHanni's greenhouse growth cycle display.
+- Accurate growth-stage timer (following server ticks while in the Garden, learning the cycle length, Time Warp): approach from MagicAddons' greenhouse tick timing.
 - Growth stages from the look of a plant: the crop stage table of [MagicAddons](https://github.com/MagicHappened/MagicAddons) by MagicHappened, GPL-3.0. `tools/stage-export` exports it to `stages.json` (see `.github/workflows/stage-data.yml`); Greenhouse Tool matches the plants in your greenhouse against it.
 
 ## License

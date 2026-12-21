@@ -89,6 +89,21 @@ class DropAndZoomTest {
 	}
 
 	@Test
+	void growthClock() {
+		// 1 s real, 19 server ticks: 50 ms of lag
+		assertEquals(50, at.tpollheimer.greenhousetool.tracker.GrowthClock.lag(1000, 19));
+		assertEquals(0, at.tpollheimer.greenhousetool.tracker.GrowthClock.lag(60_000, 10)); // away
+		// Max upgrades with growth attribute 50: 1h 44m 20.87s
+		assertEquals(6_260_870, at.tpollheimer.greenhousetool.tracker.GrowthClock.formula(10, 200, 9, 50), 1);
+		// Two readings 3 cycles apart, the real cycle 2 s shorter than set
+		long len = 6_262_000, real = 6_260_000;
+		assertEquals(real, at.tpollheimer.greenhousetool.tracker.GrowthClock.measuredCycle(1_000_000, 1_000_000 + 3 * real, 0, len));
+		// With lag counted in between, that time isn't part of the cycle
+		assertEquals(real, at.tpollheimer.greenhousetool.tracker.GrowthClock.measuredCycle(1_000_000, 1_000_000 + 3 * real + 900, 900, len));
+		assertEquals(-1, at.tpollheimer.greenhousetool.tracker.GrowthClock.measuredCycle(1_000_000, 1_000_000 + 1000, 0, len));
+	}
+
+	@Test
 	void dyeItems() {
 		assertTrue(DropText.isDye("DYE_WILD_STRAWBERRY", "Wild Strawberry Dye"));
 		assertTrue(DropText.isDye("", "Mango Dye"));

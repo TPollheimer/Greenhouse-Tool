@@ -73,6 +73,8 @@ public final class ModConfig {
 	public double memeEndingSpeed = 1.0;
 	public static final double DEFAULT_CYCLE_MINUTES = 104.33;
 	public double cycleMinutes = DEFAULT_CYCLE_MINUTES;
+	/** Use the cycle length learnt from Diagnostics readings instead of {@link #cycleMinutes}. */
+	public boolean cycleAuto = true;
 	public boolean alertWhenReady = true;
 
 	// Accounts
@@ -154,6 +156,8 @@ public final class ModConfig {
 	public static final int[] EVERY_VALUES = {1, 2, 3, 4, 6, 8, 12};
 
 	public long cycleMillis() {
+		long learned = at.tpollheimer.greenhousetool.tracker.TrackerData.get().learnedCycleMs;
+		if (cycleAuto && learned > 0) return learned;
 		return Math.round(cycleMinutes * 60_000);
 	}
 }

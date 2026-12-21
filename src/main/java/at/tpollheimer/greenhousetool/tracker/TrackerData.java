@@ -37,6 +37,8 @@ public final class TrackerData {
 	public List<Session> sessions = new ArrayList<>();
 	/** Epoch ms of a known growth-stage tick (read from the Plant Diagnostics menu). 0 = unknown. */
 	public long stageAnchor = 0;
+	/** The last Diagnostics reading of the next stage, the lag counted since, and the cycle length learnt from them. */
+	public long lastReading = 0, lagSinceReading = 0, learnedCycleMs = 0;
 	public long trackingSince = 0;
 
 	public static TrackerData get() {

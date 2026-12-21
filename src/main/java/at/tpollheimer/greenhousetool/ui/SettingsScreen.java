@@ -154,10 +154,14 @@ public class SettingsScreen extends BaseScreen {
 		section("Harvest tracker");
 		rows.add(new Row("Harvest every", "How many growth cycles you wait between harvests", new Stepper(
 				() -> cfg.every + (cfg.every == 1 ? " cycle" : " cycles"), () -> stepEvery(-1), () -> stepEvery(1))));
-		rows.add(new Row("Growth cycle", "Length of one growth cycle (default 1h 44m 20s)", new Stepper(
-				() -> Fmt.duration(cfg.cycleMillis()), () -> stepCycle(-1), () -> stepCycle(1))));
-		rows.add(new Row("Reset growth cycle", "Back to the default length", new Action(() -> "Default", () -> {
+		rows.add(new Row("Growth cycle", "Learnt from two Diagnostics readings a few cycles apart; − / + sets it by hand", new Stepper(
+				() -> Fmt.duration(cfg.cycleMillis()) + (cfg.cycleAuto && TrackerData.get().learnedCycleMs > 0 ? " ✓" : ""),
+				() -> stepCycle(-1), () -> stepCycle(1))));
+		rows.add(new Row("Reset growth cycle", "Default length, and learn it again", new Action(() -> "Default", () -> {
 			cfg.cycleMinutes = ModConfig.DEFAULT_CYCLE_MINUTES;
+			cfg.cycleAuto = true;
+			TrackerData.get().learnedCycleMs = 0;
+			TrackerData.save();
 			showToast("Growth cycle reset");
 		}, false)));
 		rows.add(new Row("Value harvests at", "NPC price (Ironman), or Bazaar prices from Hypixel", new Choice(() -> Prices.mode().label, () -> {
@@ -292,7 +296,9 @@ public class SettingsScreen extends BaseScreen {
 
 	private static void stepCycle(int dir) {
 		ModConfig cfg = ModConfig.get();
-		cfg.cycleMinutes = Math.max(10, Math.min(600, Math.round(cfg.cycleMinutes) + dir));
+		// Setting it by hand: start from what's in use now, and stop learning
+		cfg.cycleMinutes = Math.max(10, Math.min(600, Math.round(cfg.cycleMillis() / 60_000.0) + dir));
+		cfg.cycleAuto = false;
 	}
 
 	private void showToast(String text) {
