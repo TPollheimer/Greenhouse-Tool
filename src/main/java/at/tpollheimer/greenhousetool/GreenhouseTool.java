@@ -169,6 +169,11 @@ public class GreenhouseTool implements ClientModInitializer {
 				.executes(ctx -> open(new GreenhouseScreen()))
 				.then(ClientCommands.literal("tracker").executes(ctx -> open(new GreenhouseScreen(GreenhouseScreen.Tab.TRACKER))))
 				.then(ClientCommands.literal("settings").executes(ctx -> open(new SettingsScreen(null))))
+				.then(ClientCommands.literal("plants").then(ClientCommands.literal("dump").executes(ctx -> {
+					ctx.getSource().sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
+							.append(Component.literal(at.tpollheimer.greenhousetool.plants.PlantTimers.dump()).withStyle(ChatFormatting.GRAY)));
+					return Command.SINGLE_SUCCESS;
+				})))
 				.then(ClientCommands.literal("stage")
 						.then(ClientCommands.argument("time", StringArgumentType.greedyString()).executes(ctx -> {
 							long ms = Fmt.parseDuration(StringArgumentType.getString(ctx, "time"));

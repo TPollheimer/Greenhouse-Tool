@@ -36,12 +36,14 @@ public final class GroundPreview {
 	}
 
 	public static final Map<String, Ground> GROUNDS = Map.of(
-			"farmland", new Ground("farmland", "farmland", new float[] {1.0f, 0.62f, 0.2f}),
-			"soul_sand", new Ground("soul_sand", "soul sand", new float[] {0.35f, 0.5f, 1.0f}),
-			"sand", new Ground("sand", "sand", new float[] {1.0f, 0.93f, 0.35f}),
-			"end_stone", new Ground("end_stone", "end stone", new float[] {0.3f, 0.95f, 0.95f}),
-			"mycelium", new Ground("mycelium", "mycelium", new float[] {0.85f, 0.35f, 1.0f}),
-			"netherrack", new Ground("netherrack", "netherrack", new float[] {1.0f, 0.3f, 0.3f}));
+			// Colours far apart on purpose (sand and dirt used to be two shades of orange), and none of them cyan:
+			// that's Skyblocker's paste outline
+			"farmland", new Ground("farmland", "dirt", new float[] {0.45f, 0.25f, 0.08f}),
+			"soul_sand", new Ground("soul_sand", "soul sand", new float[] {0.2f, 0.25f, 1.0f}),
+			"sand", new Ground("sand", "sand", new float[] {1.0f, 0.95f, 0.15f}),
+			"end_stone", new Ground("end_stone", "end stone", new float[] {0.55f, 1.0f, 0.35f}),
+			"mycelium", new Ground("mycelium", "mycelium", new float[] {0.85f, 0.25f, 0.95f}),
+			"netherrack", new Ground("netherrack", "netherrack", new float[] {1.0f, 0.15f, 0.15f}));
 
 	private static Field cornerField, targetField;
 	private static boolean unavailable, frozen;
@@ -73,15 +75,17 @@ public final class GroundPreview {
 	}
 
 	/** A box to draw: worked out once per tick, so a frame only hands over the finished boxes. */
-	private record Mark(AABB box, float[] rgb) {
+	private record Mark(AABB box, float[] rgb, net.minecraft.network.chat.Component label) {
 	}
 
 	private static volatile List<Mark> marks = List.of();
 
 	private static void render(PrimitiveCollector collector) {
 		for (Mark m : marks) {
-			collector.submitFilledBox(m.box(), m.rgb(), 0.32f, false);
-			collector.submitOutlinedBox(m.box(), m.rgb(), 0.95f, 2.5f, false);
+			collector.submitFilledBox(m.box(), m.rgb(), 0.45f, false);
+			collector.submitOutlinedBox(m.box(), m.rgb(), 1f, 3f, false);
+			// The block's name on top, small: colours alone weren't clear enough
+			collector.submitText(m.label(), m.box().getCenter().add(0, 0.62, 0), 0.5f, false);
 		}
 	}
 
@@ -126,7 +130,8 @@ public final class GroundPreview {
 				BlockPos pos = corner.offset(x, 0, z);
 				if (isGround(mc.level.getBlockState(pos), need)) continue;
 				counts.merge(need, 1, Integer::sum);
-				out.add(new Mark(new AABB(pos).inflate(0.004), ground.rgb()));
+				out.add(new Mark(new AABB(pos).inflate(0.004), ground.rgb(),
+						net.minecraft.network.chat.Component.literal(ground.label()).withColor(lighter(ground.rgb()))));
 			}
 		}
 		marks = out;
@@ -134,6 +139,12 @@ public final class GroundPreview {
 	}
 
 	private static int tickCount;
+
+	/** Text colour: the box colour mixed with some white, so dark ones (dirt) stay readable. */
+	private static int lighter(float[] rgb) {
+		int r = Math.round((rgb[0] * 0.6f + 0.4f) * 255), g = Math.round((rgb[1] * 0.6f + 0.4f) * 255), b = Math.round((rgb[2] * 0.6f + 0.4f) * 255);
+		return r << 16 | g << 8 | b;
+	}
 
 	private static void clear() {
 		if (!marks.isEmpty()) marks = List.of();
@@ -186,7 +197,8 @@ public final class GroundPreview {
 	private static boolean isGround(BlockState state, String ground) {
 		Block b = state.getBlock();
 		return switch (ground) {
-			case "farmland" -> b == Blocks.FARMLAND;
+			// Crops grow on dirt in the greenhouse: any soil counts
+			case "farmland" -> b == Blocks.FARMLAND || b == Blocks.DIRT || b == Blocks.COARSE_DIRT || b == Blocks.ROOTED_DIRT || b == Blocks.GRASS_BLOCK;
 			case "soul_sand" -> b == Blocks.SOUL_SAND;
 			case "sand" -> b == Blocks.SAND || b == Blocks.RED_SAND;
 			case "end_stone" -> b == Blocks.END_STONE;

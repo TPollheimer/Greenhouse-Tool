@@ -37,9 +37,7 @@ import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.data.GameData;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
-import at.tpollheimer.greenhousetool.tracker.HarvestTracker;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
-import at.tpollheimer.greenhousetool.util.Fmt;
 
 /**
  * A small label over every mutation in the greenhouse you're standing in: its growth stage ("37/120") and how long
@@ -63,14 +61,17 @@ public final class PlantTimers {
 		}
 	}
 
-	private record Plant(String id, BlockPos cell, Vec3 top, ArmorStand stand) {
+	/** {@code look}: what the plant looks like (head name, skin, size), to guess stages of plants with the same look. */
+	private record Plant(String id, BlockPos cell, Vec3 top, ArmorStand stand, String headName, String look) {
 	}
 
-	private record Label(Vec3 pos, Component name, Component info) {
+	private record Label(Vec3 pos, Component text) {
 	}
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static Map<String, Known> known = new HashMap<>();
+	/** look → lowest and highest stage seen with that look (from the Diagnostics Tool). */
+	private static Map<String, int[]> looks = new HashMap<>();
 	private static volatile List<Label> labels = List.of();
 	private static List<Plant> plants = List.of();
 	private static Plant lookedAt;
@@ -92,10 +93,7 @@ public final class PlantTimers {
 	}
 
 	private static void render(PrimitiveCollector collector) {
-		for (Label l : labels) {
-			collector.submitText(l.name(), l.pos(), 1f, false);
-			collector.submitText(l.info(), l.pos().add(0, -0.27, 0), 1f, false);
-		}
+		for (Label l : labels) collector.submitText(l.text(), l.pos(), 0.6f, false);
 	}
 
 	public static void tick() {
@@ -155,7 +153,12 @@ public final class PlantTimers {
 					break;
 				}
 			}
-			if (!dup) out.add(new Plant(id, cell, new Vec3(stand.getX(), stand.getY() + stand.getBbHeight() + 0.9, stand.getZ()), stand));
+			if (dup) continue;
+			String headName = head.getHoverName().getString();
+			String skin = SkyblockerBridge.headTexture(head);
+			String look = id + "|" + headName + "|" + Integer.toHexString(skin.hashCode()) + "|" + (stand.isSmall() ? "small" : "big") + "|"
+					+ Math.round(stand.getScale() * 100);
+			out.add(new Plant(id, cell, new Vec3(stand.getX(), stand.getY() + stand.getBbHeight() + 0.5, stand.getZ()), stand, headName, look));
 		}
 		return out;
 	}
@@ -231,6 +234,8 @@ public final class PlantTimers {
 		long now = System.currentTimeMillis();
 		if (k != null && k.id.equals(p.id()) && stageAt(k, now) == stage) return;
 		known.put(key, new Known(p.id(), stage, now));
+		// Remember: this look goes with this stage, for plants that look the same
+		looks.merge(p.look(), new int[] {stage, stage}, (a, b) -> new int[] {Math.min(a[0], b[0]), Math.max(a[1], b[1])});
 		dirty = true;
 	}
 
@@ -275,34 +280,62 @@ public final class PlantTimers {
 		return PlantStages.stageNow(k.stage, k.at, now, GameData.stages(k.id), TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
 	}
 
+	/**
+	 * One small line per growing mutation: "37/120" (seen with the tool, counted on), "~37/120" (guessed from its look)
+	 * or "?/120". Fully grown and placed mutations get no label.
+	 */
 	private static List<Label> buildLabels(long now) {
 		List<Label> out = new ArrayList<>();
-		long cycle = ModConfig.get().cycleMillis();
-		long next = HarvestTracker.nextStageAt(now);
 		for (Plant p : plants) {
 			int stages = GameData.stages(p.id());
 			Known k = known.get(key(p.cell()));
-			Component name = Component.literal(GameData.name(p.id())).withStyle(ChatFormatting.WHITE);
-			Component info;
-			if (k == null || !k.id.equals(p.id())) {
-				info = Component.literal("?/" + stages).withStyle(ChatFormatting.YELLOW)
-						.append(Component.literal(" · check with the Diagnostics Tool").withStyle(ChatFormatting.GRAY));
-			} else {
+			String text;
+			ChatFormatting colour = ChatFormatting.YELLOW;
+			int fromName = PlantStages.fromHeadName(p.headName(), stages);
+			int[] seen = looks.get(p.look());
+			if (k != null && k.id.equals(p.id())) {
 				int stage = stageAt(k, now);
-				if (stage >= stages) {
-					info = Component.literal(stage + "/" + stages).withStyle(ChatFormatting.GREEN)
-							.append(Component.literal(" · fully grown").withStyle(ChatFormatting.GREEN));
-				} else {
-					long nextTick = next > 0 ? next : k.at + (PlantStages.ticksBetween(k.at, now, 0, cycle) + 1) * cycle;
-					String nextIn = Fmt.duration(nextTick - now);
-					String full = Fmt.duration(PlantStages.untilFull(stage, stages, nextTick, now, cycle));
-					info = Component.literal(stage + "/" + stages).withStyle(ChatFormatting.YELLOW)
-							.append(Component.literal(" · next " + nextIn + " · full in " + full + (next > 0 ? "" : " (est.)")).withStyle(ChatFormatting.GRAY));
-				}
+				if (stage >= stages) continue;
+				text = stage + "/" + stages;
+			} else if (fromName >= 0) {
+				if (fromName >= stages) continue;
+				text = fromName + "/" + stages;
+			} else if (seen != null) {
+				if (seen[0] >= stages) continue;
+				text = PlantStages.range(seen[0], seen[1], stages);
+				colour = ChatFormatting.GOLD;
+			} else {
+				text = "?/" + stages;
+				colour = ChatFormatting.GRAY;
 			}
-			out.add(new Label(p.top(), name, info));
+			out.add(new Label(p.top(), Component.literal(text).withStyle(colour)));
 		}
 		return out;
+	}
+
+	/** For working out how Hypixel shows growth: every plant's head name, skin and size, written to a file. */
+	public static String dump() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.level == null) return "Not in a world.";
+		List<Plant> found = findPlants(mc);
+		StringBuilder sb = new StringBuilder("cell\tcrop\tstage(known)\thead name\tlook\tnames nearby\n");
+		for (Plant p : found) {
+			Known k = known.get(key(p.cell()));
+			StringBuilder names = new StringBuilder();
+			AABB box = new AABB(p.cell()).inflate(0.6, 3, 0.6);
+			for (Entity e : mc.level.getEntities((Entity) null, box)) {
+				if (e.getCustomName() != null) names.append(ChatFormatting.stripFormatting(e.getCustomName().getString())).append(" | ");
+			}
+			sb.append(key(p.cell())).append('\t').append(p.id()).append('\t').append(k == null ? "-" : stageAt(k, System.currentTimeMillis()))
+					.append('\t').append(p.headName()).append('\t').append(p.look()).append('\t').append(names).append('\n');
+		}
+		Path f = GreenhouseTool.configDir().resolve("plants-dump.txt");
+		try {
+			Files.writeString(f, sb.toString());
+		} catch (Exception e) {
+			return "Couldn't write " + f + ": " + e;
+		}
+		return found.size() + " plants written to config/greenhouse-tool/plants-dump.txt";
 	}
 
 	// ---- Saving ----------------------------------------------------------------------------------------------------
@@ -317,13 +350,22 @@ public final class PlantTimers {
 
 	private static void load() {
 		Path f = file();
-		if (!Files.exists(f)) return;
-		try (Reader r = Files.newBufferedReader(f)) {
+		if (Files.exists(f)) try (Reader r = Files.newBufferedReader(f)) {
 			Map<String, Known> m = GSON.fromJson(r, new TypeToken<LinkedHashMap<String, Known>>() {
 			}.getType());
 			if (m != null) known = new HashMap<>(m);
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't read plants.json: {}", e.toString());
+		}
+		Path lf = GreenhouseTool.configDir().resolve("plant-looks.json");
+		if (Files.exists(lf)) {
+			try (Reader r = Files.newBufferedReader(lf)) {
+				Map<String, int[]> m = GSON.fromJson(r, new TypeToken<HashMap<String, int[]>>() {
+				}.getType());
+				if (m != null) looks = new HashMap<>(m);
+			} catch (Exception e) {
+				GreenhouseTool.LOGGER.warn("Couldn't read plant-looks.json: {}", e.toString());
+			}
 		}
 	}
 
@@ -332,6 +374,7 @@ public final class PlantTimers {
 		try {
 			Files.createDirectories(file().getParent());
 			Files.writeString(file(), GSON.toJson(known));
+			Files.writeString(GreenhouseTool.configDir().resolve("plant-looks.json"), GSON.toJson(looks));
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't save plants.json: {}", e.toString());
 		}

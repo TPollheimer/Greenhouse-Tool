@@ -185,6 +185,10 @@ public class SettingsScreen extends BaseScreen {
 		section("Etherwarp zoom");
 		rows.add(new Row("Zoom in for etherwarp", "Sneak with an AOTE/AOTV with Etherwarp Merger or the Etherwarp Conduit",
 				toggle(() -> cfg.etherZoom, v -> cfg.etherZoom = v)));
+		rows.add(new Row("Only from", "Zoom only when the block you aim at is at least this far away", new Stepper(
+				() -> cfg.etherZoomMinDistance <= 0 ? "always" : cfg.etherZoomMinDistance + " blocks",
+				() -> cfg.etherZoomMinDistance = Math.max(0, cfg.etherZoomMinDistance - 2),
+				() -> cfg.etherZoomMinDistance = Math.min(50, cfg.etherZoomMinDistance + 2))));
 		rows.add(new Row("How far", "How much closer it gets (percent less field of view)", new Stepper(
 				() -> cfg.etherZoomPercent + "%", () -> cfg.etherZoomPercent = Math.max(5, cfg.etherZoomPercent - 5),
 				() -> cfg.etherZoomPercent = Math.min(80, cfg.etherZoomPercent + 5))));

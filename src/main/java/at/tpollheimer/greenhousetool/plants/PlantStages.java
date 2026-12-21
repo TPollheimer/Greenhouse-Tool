@@ -31,6 +31,20 @@ public final class PlantStages {
 		return -1;
 	}
 
+	/** A stage written into the crop head's name ("magicjellybean_37", "magicjellybean37"), or -1. */
+	public static int fromHeadName(String headName, int stages) {
+		if (headName == null || stages <= 0) return -1;
+		Matcher m = Pattern.compile("[A-Za-z][_\\- ]?(\\d{1,3})\\s*$").matcher(headName.trim());
+		if (!m.find()) return -1;
+		int s = Integer.parseInt(m.group(1));
+		return s <= stages ? s : -1;
+	}
+
+	/** The label text for a stage guessed from a plant's look: "~12/120" or "12–20/120". */
+	public static String range(int min, int max, int stages) {
+		return (min == max ? "~" + min : min + "–" + max) + "/" + stages;
+	}
+
 	/**
 	 * How many growth-stage ticks fall after {@code from} up to and including {@code to}. With a known tick
 	 * ({@code anchor} &gt; 0) the ticks are anchor + k·cycle; without one, every full cycle since {@code from} counts.

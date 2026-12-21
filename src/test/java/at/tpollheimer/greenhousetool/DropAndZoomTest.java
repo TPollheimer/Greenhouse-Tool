@@ -75,6 +75,10 @@ class DropAndZoomTest {
 		assertEquals(12, at.tpollheimer.greenhousetool.plants.PlantStages.read("12/120", 120));
 		assertEquals(-1, at.tpollheimer.greenhousetool.plants.PlantStages.read("Water: 40/100", 120));
 		assertEquals(-1, at.tpollheimer.greenhousetool.plants.PlantStages.read("Stage 3/8", 120));
+		assertEquals(37, at.tpollheimer.greenhousetool.plants.PlantStages.fromHeadName("magicjellybean_37", 120));
+		assertEquals(-1, at.tpollheimer.greenhousetool.plants.PlantStages.fromHeadName("magicjellybean", 120));
+		assertEquals("~12/120", at.tpollheimer.greenhousetool.plants.PlantStages.range(12, 12, 120));
+		assertEquals("12–20/120", at.tpollheimer.greenhousetool.plants.PlantStages.range(12, 20, 120));
 		long h = 3_600_000L;
 		// ticks at 10h, 12h, 14h …: from 11h to 15h passes 12h and 14h
 		assertEquals(2, at.tpollheimer.greenhousetool.plants.PlantStages.ticksBetween(11 * h, 15 * h, 10 * h, 2 * h));

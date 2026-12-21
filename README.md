@@ -91,11 +91,11 @@ You can also bind keys for all of these under *Greenhouse Tool* in Controls (unb
 
 ### Plant timers
 
-Over every mutation in the greenhouse you're on: its name, its growth stage (e.g. 37/120 for a Magic Jellybean), the time to the next stage and how long until it's fully grown. The mod learns each plant's stage once from the Plant Diagnostics Tool (its floating text, its menu, or chat/action bar while you look at the plant) and then counts the growth-stage ticks forward, also while you're offline; plants it hasn't seen yet show "?/120". Saved in `config/greenhouse-tool/plants.json`. Settings → Plant timers.
+A small "37/120" over every growing mutation in the greenhouse you're on (fully grown and placed ones get none). The stage comes from, best first: the Plant Diagnostics Tool (seen once, then counted on with the growth-stage ticks, also while you're offline); a stage in the crop head's name; or a guess from the plant's look ("~37/120" or "30–40/120"), learnt from plants you checked with the tool that looked the same. Plants it knows nothing about show a grey "?/120". `/ght plants dump` writes what every plant looks like to `config/greenhouse-tool/plants-dump.txt`. Settings → Plant timers.
 
 ### Etherwarp zoom
 
-Sneak with an Aspect of the End/Void that has the Etherwarp Merger (or hold the Etherwarp Conduit and sneak) and the view zooms in smoothly; let go and it zooms back out. Settings → Etherwarp zoom: on/off, how far (5–80 %, default 30 %) how smooth (instant to 1 s, default 0.2 s) and how fast the mouse turns while zoomed (default 50 %, for precise aim). Only the field of view on your screen changes; the hand stays as it is.
+Sneak with an Aspect of the End/Void that has the Etherwarp Merger (or hold the Etherwarp Conduit and sneak) and the view zooms in smoothly; let go and it zooms back out. It only zooms when the block you aim at is at least 10 blocks away (adjustable). Settings → Etherwarp zoom: on/off, minimum distance, how far (5–80 %, default 30 %) how smooth (instant to 1 s, default 0.2 s) and how fast the mouse turns while zoomed (default 50 %, for precise aim). Only the field of view on your screen changes; the hand stays as it is.
 
 ### Meme: gemstone cat & drop montage
 

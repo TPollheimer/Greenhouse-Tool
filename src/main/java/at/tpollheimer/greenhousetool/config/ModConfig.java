@@ -56,6 +56,8 @@ public final class ModConfig {
 	public boolean plantTimers = true;
 	/** Mouse speed while the etherwarp zoom is fully in, in percent (100 = unchanged). */
 	public int etherZoomMouse = 50;
+	/** Only zoom when the block you aim at is at least this many blocks away. */
+	public int etherZoomMinDistance = 10;
 	/** Zoom in while sneaking with an etherwarp item. */
 	public boolean etherZoom = true;
 	/** How far it zooms in: percent less field of view. */

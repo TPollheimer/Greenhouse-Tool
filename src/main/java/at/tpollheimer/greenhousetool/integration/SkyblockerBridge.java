@@ -251,6 +251,15 @@ public final class SkyblockerBridge {
 		}
 	}
 
+	/** The skin texture of a player head (Base64), or "" if it has none. */
+	public static String headTexture(ItemStack head) {
+		try {
+			return de.hysky.skyblocker.utils.ItemUtils.getHeadTextureOptional(head).orElse("");
+		} catch (Throwable t) {
+			return "";
+		}
+	}
+
 	public static boolean isOnSkyblock() {
 		if (!GreenhouseTool.isSkyblockerLoaded()) return false;
 		try {

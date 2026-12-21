@@ -30,8 +30,24 @@ public final class EtherwarpZoom {
 		Minecraft mc = Minecraft.getInstance();
 		ModConfig cfg = ModConfig.get();
 		// Cheapest checks first: most ticks end at "not sneaking"
-		ready = cfg.etherZoom && mc.player != null && mc.player.isShiftKeyDown() && isEtherwarpItem(mc.player.getMainHandItem())
-				&& SkyblockerBridge.isOnSkyblock();
+		boolean armed = cfg.etherZoom && mc.player != null && mc.level != null && mc.player.isShiftKeyDown()
+				&& isEtherwarpItem(mc.player.getMainHandItem()) && SkyblockerBridge.isOnSkyblock();
+		ready = armed && farEnough(mc, cfg.etherZoomMinDistance, ready);
+	}
+
+	/**
+	 * Only for far targets: the block you aim at is at least {@code min} blocks away (or none within etherwarp range).
+	 * Once zoomed, it stays in until 1 block closer than that, so it doesn't flicker at the edge.
+	 */
+	private static boolean farEnough(Minecraft mc, int min, boolean zoomed) {
+		if (min <= 0) return true;
+		net.minecraft.world.phys.Vec3 eye = mc.player.getEyePosition();
+		net.minecraft.world.phys.Vec3 to = eye.add(mc.player.getViewVector(1f).scale(64));
+		var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, to, net.minecraft.world.level.ClipContext.Block.OUTLINE,
+				net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+		if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return true;
+		double d = hit.getLocation().distanceTo(eye);
+		return d >= (zoomed ? min - 1 : min);
 	}
 
 	static boolean isEtherwarpItem(ItemStack stack) {
