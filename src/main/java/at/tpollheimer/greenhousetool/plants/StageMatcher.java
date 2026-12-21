@@ -91,6 +91,8 @@ public final class StageMatcher {
 				if (visited[x][z]) continue;
 				BlockPos origin = new BlockPos(cornerX + x, SOIL_Y, cornerZ + z);
 				String soil = BuiltInRegistries.BLOCK.getKey(level.getBlockState(origin).getBlock()).toString();
+				// Crops on dirt count as on farmland (the table only knows farmland)
+				if (soil.equals("minecraft:dirt") || soil.equals("minecraft:coarse_dirt") || soil.equals("minecraft:rooted_dirt") || soil.equals("minecraft:grass_block")) soil = "minecraft:farmland";
 				Match best = null;
 				for (StageTable.Crop crop : StageTable.forSoil(soil)) {
 					for (StageTable.Stage stage : crop.growing()) best = better(best, match(level, origin, crop, stage, byColumn, used, states));

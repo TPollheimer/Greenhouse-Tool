@@ -91,7 +91,7 @@ You can also bind keys for all of these under *Greenhouse Tool* in Controls (unb
 
 ### Plant timers
 
-A small "37/120" over every growing mutation in the greenhouse you're on (fully grown and placed ones get none). The stage comes from, best first: the Plant Diagnostics Tool (seen once, then counted on with the growth-stage ticks, also while you're offline); a stage in the crop head's name; or a guess from the plant's look ("~37/120" or "30–40/120"), learnt from plants you checked with the tool that looked the same. Plants it knows nothing about show a grey "?/120". `/ght plants dump` writes what every plant looks like to `config/greenhouse-tool/plants-dump.txt`. Settings → Plant timers.
+A small "37/120" over every growing mutation in the greenhouse you're on; placed and fully grown mutations get none. The stage is read from how the plant looks: blocks and armor stands are compared with MagicAddons' stage table (see Credits), so you don't need to check plants one by one. Where a look fits several stages it shows a range ("~30–40/120") until you look at the plant once with the Plant Diagnostics Tool; that reading is then counted on with the growth-stage ticks. `/ght plants dump` writes what it recognised to `config/greenhouse-tool/plants-dump.txt`. Settings → Plant timers.
 
 ### Etherwarp zoom
 
