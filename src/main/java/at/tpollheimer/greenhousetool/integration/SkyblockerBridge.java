@@ -110,6 +110,18 @@ public final class SkyblockerBridge {
 	 * The item to draw for a crop or mutation, or null if items can't be created yet (Minecraft binds item
 	 * components only once a world is loaded, so on the title screen there are no icons).
 	 */
+	private static final Map<String, Long> REPO_MISSES = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** A placeholder icon that shouldn't be cached yet. */
+	private static final class RetryLater extends RuntimeException {
+		final ItemStack placeholder;
+
+		RetryLater(ItemStack placeholder) {
+			super(null, null, false, false);
+			this.placeholder = placeholder;
+		}
+	}
+
 	public static ItemStack icon(String itemId) {
 		if (itemId == null) return null;
 		ItemStack cached = ICONS.get(itemId);
@@ -118,6 +130,8 @@ public final class SkyblockerBridge {
 			ItemStack stack = createIcon(itemId);
 			ICONS.put(itemId, stack);
 			return stack;
+		} catch (RetryLater later) {
+			return later.placeholder;
 		} catch (RuntimeException notReady) {
 			return null;
 		}
@@ -136,6 +150,14 @@ public final class SkyblockerBridge {
 				iconsBroken = true;
 				GreenhouseTool.LOGGER.warn("Skyblocker crop icons unavailable, using vanilla items", t);
 			}
+		}
+		// Everything else (Enchanted Sugar, Compacted Moonflower, chips …): the real SkyBlock item from Skyblocker's repo
+		if (GreenhouseTool.isSkyblockerLoaded() && !iconsBroken) {
+			ItemStack repo = repoItem(itemId.toUpperCase(java.util.Locale.ROOT));
+			if (repo != null && !repo.isEmpty()) return repo.copy();
+			// Not in the repo (yet: it loads after joining): keep asking for a minute before settling on the placeholder
+			long first = REPO_MISSES.computeIfAbsent(itemId, k -> System.currentTimeMillis());
+			if (System.currentTimeMillis() - first < 60_000) throw new RetryLater(new ItemStack(vanillaIcon(itemId)));
 		}
 		return new ItemStack(vanillaIcon(itemId));
 	}

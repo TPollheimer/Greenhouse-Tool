@@ -99,9 +99,14 @@ public final class HarvestTracker {
 
 	// ---- Events ------------------------------------------------------------------------------------------------
 
+	/** The greenhouse's ground blocks sit at this height; plants grow above it. */
+	private static final int GROUND_Y = 73;
+
 	public static void onBlockAction(BlockPos pos) {
 		if (pos == null || !SkyblockerBridge.isInGarden()) return;
 		if (!inGreenhouseGrid(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5)) return;
+		// The ground layer (y 73 and below: sand, dirt, soul sand …) is building, not harvesting
+		if (pos.getY() <= GROUND_Y) return;
 		markAction(pos.getX(), pos.getZ());
 	}
 
@@ -138,7 +143,10 @@ public final class HarvestTracker {
 		Map<String, Double> added = SackParser.added(hovers.toString());
 		if (added.isEmpty()) return;
 		TrackerData.Session target = late ? lastClosed : open;
-		added.forEach((id, n) -> target.items.merge(id, n, Double::sum));
+		// Only crops: sand from re-doing the ground, mining loot etc. also goes into sacks
+		added.forEach((id, n) -> {
+			if (GameData.isFarmingItem(id)) target.items.merge(id, n, Double::sum);
+		});
 		if (late) TrackerData.save();
 	}
 
@@ -160,6 +168,12 @@ public final class HarvestTracker {
 		if (CLIENT.player == null) return;
 		long now = System.currentTimeMillis();
 		tickCounter++;
+		// A "harvest" that ended up with no crops at all (also after late sack messages) isn't one: drop it
+		if (lastClosed != null && lastClosed.items.isEmpty() && now - lastClosedAt > LATE_SACKS_MS) {
+			TrackerData.get().sessions.remove(lastClosed);
+			TrackerData.save();
+			lastClosed = null;
+		}
 
 		if (open != null) {
 			if (tickCounter % 5 == 0) collectInventoryGains();
