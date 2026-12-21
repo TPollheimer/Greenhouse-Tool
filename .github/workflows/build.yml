@@ -4,6 +4,7 @@ on:
   push:
     branches-ignore:
       - 'screenshots-**'
+      - 'stage-data'
     tags:
       - 'v*'
   pull_request:

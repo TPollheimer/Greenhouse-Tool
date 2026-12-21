@@ -1,0 +1,158 @@
+package at.tpollheimer.greenhousetool.plants;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import at.tpollheimer.greenhousetool.GreenhouseTool;
+
+/**
+ * What every greenhouse crop looks like at each growth stage: the blocks and armor stands (position, head skin, pose)
+ * Hypixel shows. The data comes from MagicAddons' crop definitions (GPL-3.0), exported to {@code stages.json} by
+ * {@code tools/stage-export}. Plain data, no game classes: {@link StageMatcher} compares it with the world.
+ */
+public final class StageTable {
+	public record Block(int dx, int dy, int dz, String state, boolean optional) {
+	}
+
+	/** An armor stand: offset from the crop's footprint centre at soil height (before the plot's rotation). */
+	public record Stand(double ox, double oy, double oz, String hash, String name, String item, String slot, float[] head) {
+	}
+
+	public record Stage(int from, int to, boolean placed, List<Block> blocks, List<Stand> stands) {
+	}
+
+	/** A head pose that depends on the plant's position (Cycle) or is always the same (fixed). */
+	public record Pose(float[] fixed, List<float[]> cycle) {
+		public float[] at(int x, int z, double offsetY) {
+			if (fixed != null) return fixed;
+			return cycle.get(Math.floorMod(x + z + (int) Math.floor(offsetY + 0.5), cycle.size()));
+		}
+	}
+
+	public record Crop(String name, String id, int maxStage, boolean mutation, int w, int h, boolean rotates,
+			boolean stemAgeVaries, int placedAt, Set<String> soils, Map<String, Pose> poses, List<Stage> growing, List<Stage> placed) {
+		/** The head pose a stand should have here, or null if the table doesn't say. */
+		public float[] headPose(Stand s, int x, int z) {
+			if (s.head() != null) return s.head();
+			Pose p = s.hash() == null ? null : poses.get(s.hash());
+			return p == null ? null : p.at(x, z, s.oy());
+		}
+	}
+
+	private static List<Crop> crops = List.of();
+	private static Map<String, List<Crop>> bySoil = Map.of();
+	private static String source = "";
+
+	private StageTable() {
+	}
+
+	public static List<Crop> crops() {
+		return crops;
+	}
+
+	public static List<Crop> forSoil(String soilId) {
+		return bySoil.getOrDefault(soilId, List.of());
+	}
+
+	public static String source() {
+		return source;
+	}
+
+	public static void load() {
+		try (InputStream in = StageTable.class.getResourceAsStream("/greenhouse-tool/stages.json")) {
+			if (in == null) return;
+			parse(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject());
+			GreenhouseTool.LOGGER.info("Plant stages: {} crops from {}", crops.size(), source);
+		} catch (Exception e) {
+			GreenhouseTool.LOGGER.warn("Couldn't read stages.json: {}", e.toString());
+		}
+	}
+
+	public static void parse(JsonObject root) {
+		List<Crop> list = new ArrayList<>();
+		Map<String, List<Crop>> soil = new HashMap<>();
+		for (JsonElement e : root.getAsJsonArray("crops")) {
+			JsonObject o = e.getAsJsonObject();
+			Map<String, Pose> poses = new HashMap<>();
+			for (var p : o.getAsJsonObject("poses").entrySet()) {
+				JsonObject po = p.getValue().getAsJsonObject();
+				if (po.has("fixed")) poses.put(p.getKey(), new Pose(floats(po.getAsJsonArray("fixed")), null));
+				else {
+					List<float[]> cycle = new ArrayList<>();
+					for (JsonElement c : po.getAsJsonArray("cycle")) cycle.add(floats(c.getAsJsonArray()));
+					poses.put(p.getKey(), new Pose(null, cycle));
+				}
+			}
+			Set<String> soils = new HashSet<>();
+			for (JsonElement s : o.getAsJsonArray("soils")) soils.add(s.getAsString());
+			Crop crop = new Crop(o.get("name").getAsString(), o.get("id").getAsString(), o.get("maxStage").getAsInt(),
+					o.get("mutation").getAsBoolean(), o.get("w").getAsInt(), o.get("h").getAsInt(), o.get("rotates").getAsBoolean(),
+					o.get("stemAgeVaries").getAsBoolean(), o.get("placedAt").getAsInt(), soils, poses,
+					stages(o.getAsJsonArray("growing"), false), stages(o.getAsJsonArray("placed"), true));
+			list.add(crop);
+			for (String s : soils) soil.computeIfAbsent(s, k -> new ArrayList<>()).add(crop);
+		}
+		crops = Collections.unmodifiableList(list);
+		bySoil = soil;
+		source = root.has("source") ? root.get("source").getAsString() : "";
+	}
+
+	private static List<Stage> stages(JsonArray arr, boolean placed) {
+		List<Stage> out = new ArrayList<>();
+		for (JsonElement e : arr) {
+			JsonObject s = e.getAsJsonObject();
+			List<Block> blocks = new ArrayList<>();
+			for (JsonElement b : s.getAsJsonArray("blocks")) {
+				JsonObject bo = b.getAsJsonObject();
+				JsonArray off = bo.getAsJsonArray("o");
+				blocks.add(new Block(off.get(0).getAsInt(), off.get(1).getAsInt(), off.get(2).getAsInt(), bo.get("state").getAsString(),
+						bo.has("optional") && bo.get("optional").getAsBoolean()));
+			}
+			List<Stand> stands = new ArrayList<>();
+			for (JsonElement st : s.getAsJsonArray("stands")) {
+				JsonObject so = st.getAsJsonObject();
+				JsonArray off = so.getAsJsonArray("o");
+				stands.add(new Stand(off.get(0).getAsDouble(), off.get(1).getAsDouble(), off.get(2).getAsDouble(), str(so, "hash"), str(so, "name"),
+						str(so, "item"), str(so, "slot"), so.has("head") ? floats(so.getAsJsonArray("head")) : null));
+			}
+			int from = placed ? -1 : s.get("from").getAsInt(), to = placed ? -1 : s.get("to").getAsInt();
+			out.add(new Stage(from, to, placed, blocks, stands));
+		}
+		return out;
+	}
+
+	private static String str(JsonObject o, String key) {
+		return o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsString() : null;
+	}
+
+	private static float[] floats(JsonArray a) {
+		return new float[] {a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat()};
+	}
+
+	/** Skyblock turns plants by 90° · ((z − x) mod 4): the offset of a stand after that turn. */
+	public static double[] turned(double x, double y, double z, int quarterTurns) {
+		return switch (Math.floorMod(quarterTurns, 4)) {
+			case 1 -> new double[] {-z, y, x};
+			case 2 -> new double[] {-x, y, -z};
+			case 3 -> new double[] {z, y, -x};
+			default -> new double[] {x, y, z};
+		};
+	}
+
+	public static int quarterTurnsAt(int x, int z) {
+		return Math.floorMod(z - x, 4);
+	}
+}

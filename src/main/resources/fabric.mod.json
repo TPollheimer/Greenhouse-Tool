@@ -9,7 +9,7 @@
     "sources": "https://github.com/TPollheimer/Greenhouse-Tool",
     "issues": "https://github.com/TPollheimer/Greenhouse-Tool/issues"
   },
-  "license": "MIT",
+  "license": "GPL-3.0",
   "environment": "client",
   "entrypoints": {
     "client": ["at.tpollheimer.greenhousetool.GreenhouseTool"]

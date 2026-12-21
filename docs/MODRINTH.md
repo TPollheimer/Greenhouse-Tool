@@ -7,7 +7,7 @@ Paste these into the project settings when creating the project on Modrinth.
 **Summary** (one line, no formatting):
 Greenhouse flows, guides and a profit tracker for Hypixel SkyBlock's Garden, plus gear check, etherwarp zoom and a gemstone meme.
 
-**Categories:** Utility, Game Mechanics · **Environment:** Client · **Loader:** Fabric · **License:** MIT
+**Categories:** Utility, Game Mechanics · **Environment:** Client · **Loader:** Fabric · **License:** GPL-3.0
 
 **Links:** Source and issues: https://github.com/TPollheimer/Greenhouse-Tool
 

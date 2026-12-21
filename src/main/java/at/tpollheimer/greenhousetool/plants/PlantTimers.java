@@ -16,12 +16,9 @@ import com.google.gson.reflect.TypeToken;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
@@ -35,17 +32,14 @@ import de.hysky.skyblocker.utils.render.primitive.PrimitiveCollector;
 import at.tpollheimer.greenhousetool.GreenhouseTool;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
-import at.tpollheimer.greenhousetool.data.GameData;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
 
 /**
- * A small label over every mutation in the greenhouse you're standing in: its growth stage ("37/120") and how long
- * until the next stage and until it's fully grown.
- * <p>
- * Stages are learnt from the Plant Diagnostics Tool (its floating text, the menu, or chat/action bar while you look
- * at a plant) and then counted forward with the greenhouse's growth-stage ticks, so they stay right while you're
- * away. Everything is worked out twice a second; a frame only hands over the finished labels.
+ * A small label over every growing mutation in the greenhouse you're on: its growth stage ("37/120"), read from how
+ * the plant looks ({@link StageMatcher}, using MagicAddons' stage table). Where a look fits several stages, a reading
+ * of the Plant Diagnostics Tool (floating text, menu, chat or action bar) narrows it down and is counted forward with
+ * the growth-stage ticks. The plot is read once a second; a frame only hands over the finished labels.
  */
 public final class PlantTimers {
 	/** A stage seen with the Diagnostics Tool. Saved per plant position. */
@@ -61,20 +55,15 @@ public final class PlantTimers {
 		}
 	}
 
-	/** {@code look}: what the plant looks like (head name, skin, size), to guess stages of plants with the same look. */
-	private record Plant(String id, BlockPos cell, Vec3 top, ArmorStand stand, String headName, String look) {
-	}
-
 	private record Label(Vec3 pos, Component text) {
 	}
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static Map<String, Known> known = new HashMap<>();
-	/** look → lowest and highest stage seen with that look (from the Diagnostics Tool). */
-	private static Map<String, int[]> looks = new HashMap<>();
 	private static volatile List<Label> labels = List.of();
-	private static List<Plant> plants = List.of();
-	private static Plant lookedAt;
+	private static List<StageMatcher.Found> plants = List.of();
+	private static int cornerX, cornerZ;
+	private static StageMatcher.Found lookedAt;
 	private static long lookedAtWhen;
 	private static int tick;
 	private static boolean dirty;
@@ -84,6 +73,7 @@ public final class PlantTimers {
 	}
 
 	public static void init() {
+		StageTable.load();
 		load();
 		try {
 			LevelRenderExtractionCallback.EVENT.register(PlantTimers::render);
@@ -103,10 +93,11 @@ public final class PlantTimers {
 			plants = List.of();
 			return;
 		}
+		tick++;
 		boolean tool = holdingTool(mc);
-		// What you're looking at, for the Diagnostics menu / action bar (kept for a few seconds while a menu is open)
+		// What you're looking at, for the Diagnostics menu / action bar (kept for a while while a menu is open)
 		if (Platform.screen() == null) {
-			Plant p = plantUnderCrosshair(mc);
+			StageMatcher.Found p = plantUnderCrosshair(mc);
 			if (p != null) {
 				lookedAt = p;
 				lookedAtWhen = System.currentTimeMillis();
@@ -115,68 +106,32 @@ public final class PlantTimers {
 				&& System.currentTimeMillis() - lookedAtWhen < 20_000 && tick % 5 == 0) {
 			readMenu(screen);
 		}
-		if (++tick % 10 != 0) return;
-
-		plants = findPlants(mc);
-		if (tool) for (Plant p : plants) readFloatingText(mc, p);
-		forgetRemoved();
-		if (dirty) save();
-		labels = buildLabels(System.currentTimeMillis());
+		// Reading the plot: once a second (labels are rebuilt every half second for the timers)
+		if (tick % 20 == 0) {
+			cornerX = plotOrigin(mc.player.getX()) + 43;
+			cornerZ = plotOrigin(mc.player.getZ()) + 43;
+			plants = StageMatcher.scan(mc.level, cornerX, cornerZ);
+			if (tool) for (StageMatcher.Found p : plants) readFloatingText(mc, p);
+			forgetRemoved();
+			if (dirty) save();
+		}
+		if (tick % 10 == 0) labels = buildLabels(System.currentTimeMillis());
 	}
 
-	// ---- Finding plants ------------------------------------------------------------------------------------------
-
-	/** North-west corner of the 96x96 plot that contains this coordinate (same maths as the harvest tracker). */
+	/** North-west corner of the 96x96 plot that contains this coordinate. */
 	private static int plotOrigin(double coord) {
 		return ((int) Math.floor((coord + 240) / 96.0)) * 96 - 240;
 	}
 
-	/** Mutations in the 10x10 greenhouse grid of the plot you're on. */
-	private static List<Plant> findPlants(Minecraft mc) {
-		int ox = plotOrigin(mc.player.getX()), oz = plotOrigin(mc.player.getZ());
-		AABB grid = new AABB(ox + 42.5, 64, oz + 42.5, ox + 53.5, 92, oz + 53.5);
-		List<Plant> out = new ArrayList<>();
-		for (Entity e : mc.level.getEntities((Entity) null, grid)) {
-			if (!(e instanceof ArmorStand stand)) continue;
-			ItemStack head = stand.getItemBySlot(EquipmentSlot.HEAD);
-			if (head.isEmpty()) continue;
-			String crop = SkyblockerBridge.greenhouseCrop(head);
-			String id = crop == null ? null : GameData.idForName(crop);
-			if (id == null || GameData.stages(id) <= 0) continue;
-			BlockPos cell = BlockPos.containing(stand.getX(), stand.getY(), stand.getZ());
-			// Big plants can be several stands: one label per plant
-			boolean dup = false;
-			int size = GameData.size(id);
-			for (Plant p : out) {
-				if (p.id().equals(id) && Math.abs(p.cell().getX() - cell.getX()) < size && Math.abs(p.cell().getZ() - cell.getZ()) < size) {
-					dup = true;
-					break;
-				}
-			}
-			if (dup) continue;
-			String headName = head.getHoverName().getString();
-			String skin = SkyblockerBridge.headTexture(head);
-			String look = id + "|" + headName + "|" + Integer.toHexString(skin.hashCode()) + "|" + (stand.isSmall() ? "small" : "big") + "|"
-					+ Math.round(stand.getScale() * 100);
-			out.add(new Plant(id, cell, new Vec3(stand.getX(), stand.getY() + stand.getBbHeight() + 0.5, stand.getZ()), stand, headName, look));
-		}
-		return out;
-	}
-
-	private static Plant plantUnderCrosshair(Minecraft mc) {
+	private static StageMatcher.Found plantUnderCrosshair(Minecraft mc) {
 		HitResult hit = mc.hitResult;
 		if (hit == null || hit.getType() == HitResult.Type.MISS || plants.isEmpty()) return null;
 		Vec3 p = hit.getLocation();
-		Plant best = null;
-		double bestDist = 2.5 * 2.5;
-		for (Plant plant : plants) {
-			double dx = plant.stand().getX() - p.x, dz = plant.stand().getZ() - p.z, d = dx * dx + dz * dz;
-			if (d < bestDist) {
-				bestDist = d;
-				best = plant;
-			}
+		for (StageMatcher.Found f : plants) {
+			double x0 = cornerX + f.x(), z0 = cornerZ + f.z();
+			if (p.x >= x0 - 0.05 && p.x <= x0 + f.crop().w() + 0.05 && p.z >= z0 - 0.05 && p.z <= z0 + f.crop().h() + 0.05) return f;
 		}
-		return best;
+		return null;
 	}
 
 	private static boolean holdingTool(Minecraft mc) {
@@ -186,14 +141,13 @@ public final class PlantTimers {
 
 	// ---- Reading stages ------------------------------------------------------------------------------------------
 
-	private static void readFloatingText(Minecraft mc, Plant p) {
-		int stages = GameData.stages(p.id());
-		double r = GameData.size(p.id()) / 2.0 + 0.4;
-		AABB box = new AABB(p.stand().getX() - r, p.stand().getY() - 1, p.stand().getZ() - r, p.stand().getX() + r, p.stand().getY() + 5, p.stand().getZ() + r);
+	private static void readFloatingText(Minecraft mc, StageMatcher.Found p) {
+		double x0 = cornerX + p.x(), z0 = cornerZ + p.z();
+		AABB box = new AABB(x0 - 0.4, StageMatcher.SOIL_Y, z0 - 0.4, x0 + p.crop().w() + 0.4, StageMatcher.SOIL_Y + 16, z0 + p.crop().h() + 0.4);
 		for (Entity e : mc.level.getEntities((Entity) null, box)) {
 			Component name = e.getCustomName();
 			if (name == null) continue;
-			int s = PlantStages.read(ChatFormatting.stripFormatting(name.getString()), stages);
+			int s = PlantStages.read(ChatFormatting.stripFormatting(name.getString()), p.crop().maxStage());
 			if (s >= 0) {
 				learn(p, s);
 				return;
@@ -202,7 +156,7 @@ public final class PlantTimers {
 	}
 
 	private static void readMenu(AbstractContainerScreen<?> screen) {
-		int stages = GameData.stages(lookedAt.id());
+		int stages = lookedAt.crop().maxStage();
 		if (learnFrom(screen.getTitle().getString(), stages)) return;
 		for (Slot slot : screen.getMenu().slots) {
 			ItemStack stack = slot.getItem();
@@ -225,47 +179,40 @@ public final class PlantTimers {
 	public static void onText(String raw) {
 		Minecraft mc = Minecraft.getInstance();
 		if (lookedAt == null || mc.player == null || System.currentTimeMillis() - lookedAtWhen > 3000 || !holdingTool(mc)) return;
-		learnFrom(raw, GameData.stages(lookedAt.id()));
+		learnFrom(raw, lookedAt.crop().maxStage());
 	}
 
-	private static void learn(Plant p, int stage) {
-		String key = key(p.cell());
+	private static void learn(StageMatcher.Found p, int stage) {
+		String key = key(p);
 		Known k = known.get(key);
 		long now = System.currentTimeMillis();
-		if (k != null && k.id.equals(p.id()) && stageAt(k, now) == stage) return;
-		known.put(key, new Known(p.id(), stage, now));
-		// Remember: this look goes with this stage, for plants that look the same
-		looks.merge(p.look(), new int[] {stage, stage}, (a, b) -> new int[] {Math.min(a[0], b[0]), Math.max(a[1], b[1])});
+		if (k != null && k.id.equals(p.crop().name()) && stageAt(k, p.crop().maxStage(), now) == stage) return;
+		known.put(key, new Known(p.crop().name(), stage, now));
 		dirty = true;
 	}
 
-	/** Plants that were harvested or replaced (only for cells we can see right now). */
+	private static String key(StageMatcher.Found p) {
+		return (cornerX + p.x()) + "," + StageMatcher.SOIL_Y + "," + (cornerZ + p.z());
+	}
+
+	/** Plants that were harvested or replaced (only on the plot you're on). */
 	private static void forgetRemoved() {
 		if (plants.isEmpty()) return;
 		Map<String, String> here = new HashMap<>();
-		int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-		for (Plant p : plants) {
-			here.put(key(p.cell()), p.id());
-			minX = Math.min(minX, p.cell().getX());
-			maxX = Math.max(maxX, p.cell().getX());
-			minZ = Math.min(minZ, p.cell().getZ());
-			maxZ = Math.max(maxZ, p.cell().getZ());
-		}
-		Minecraft mc = Minecraft.getInstance();
-		int ox = plotOrigin(mc.player.getX()), oz = plotOrigin(mc.player.getZ());
+		for (StageMatcher.Found p : plants) here.put(key(p), p.crop().name());
 		var it = known.entrySet().iterator();
 		while (it.hasNext()) {
 			var e = it.next();
 			String[] xyz = e.getKey().split(",");
 			int x = Integer.parseInt(xyz[0]), z = Integer.parseInt(xyz[2]);
-			if (plotOrigin(x) != ox || plotOrigin(z) != oz) continue; // another plot: can't see it from here
-			String id = here.get(e.getKey());
-			if (id != null && id.equals(e.getValue().id)) {
+			if (x < cornerX || x >= cornerX + 10 || z < cornerZ || z >= cornerZ + 10) continue; // another plot
+			String crop = here.get(e.getKey());
+			if (crop != null && crop.equals(e.getValue().id)) {
 				missing.remove(e.getKey());
 				continue;
 			}
-			// Gone (or something else there) for 5 seconds in a row: harvested. Not at once: after joining, the
-			// plants show up one by one.
+			// Gone (or something else there) for 10 scans in a row: harvested. Not at once: after joining, the plants
+			// show up one by one.
 			if (missing.merge(e.getKey(), 1, Integer::sum) >= 10) {
 				missing.remove(e.getKey());
 				it.remove();
@@ -276,58 +223,44 @@ public final class PlantTimers {
 
 	// ---- Labels ----------------------------------------------------------------------------------------------------
 
-	private static int stageAt(Known k, long now) {
-		return PlantStages.stageNow(k.stage, k.at, now, GameData.stages(k.id), TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
+	private static int stageAt(Known k, int stages, long now) {
+		return PlantStages.stageNow(k.stage, k.at, now, stages, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
 	}
 
 	/**
-	 * One small line per growing mutation: "37/120" (seen with the tool, counted on), "~37/120" (guessed from its look)
-	 * or "?/120". Fully grown and placed mutations get no label.
+	 * One small line per growing mutation: "37/120" when the look gives one stage (or the Diagnostics Tool told us),
+	 * "~30–40/120" when the look fits several. Placed and fully grown mutations, and normal crops, get no label.
 	 */
 	private static List<Label> buildLabels(long now) {
 		List<Label> out = new ArrayList<>();
-		for (Plant p : plants) {
-			int stages = GameData.stages(p.id());
-			Known k = known.get(key(p.cell()));
-			String text;
-			ChatFormatting colour = ChatFormatting.YELLOW;
-			int fromName = PlantStages.fromHeadName(p.headName(), stages);
-			int[] seen = looks.get(p.look());
-			if (k != null && k.id.equals(p.id())) {
-				int stage = stageAt(k, now);
-				if (stage >= stages) continue;
-				text = stage + "/" + stages;
-			} else if (fromName >= 0) {
-				if (fromName >= stages) continue;
-				text = fromName + "/" + stages;
-			} else if (seen != null) {
-				if (seen[0] >= stages) continue;
-				text = PlantStages.range(seen[0], seen[1], stages);
-				colour = ChatFormatting.GOLD;
-			} else {
-				text = "?/" + stages;
-				colour = ChatFormatting.GRAY;
+		for (StageMatcher.Found p : plants) {
+			StageTable.Crop crop = p.crop();
+			if (!crop.mutation() || p.placed() || crop.maxStage() <= 1) continue;
+			int max = crop.maxStage();
+			int from = p.from(), to = p.to();
+			Known k = known.get(key(p));
+			if (k != null && k.id.equals(crop.name())) {
+				int seen = stageAt(k, max, now);
+				// The tool's reading counted on, as long as the look still agrees with it
+				if (seen >= from && seen <= to) from = to = seen;
 			}
-			out.add(new Label(p.top(), Component.literal(text).withStyle(colour)));
+			if (from >= max) continue;
+			String text = from == to ? from + "/" + max : PlantStages.range(from, to, max);
+			out.add(new Label(p.top(), Component.literal(text).withStyle(from == to ? ChatFormatting.YELLOW : ChatFormatting.GOLD)));
 		}
 		return out;
 	}
 
-	/** For working out how Hypixel shows growth: every plant's head name, skin and size, written to a file. */
+	/** For checking the stage recognition: every plant found, with its crop and stages, written to a file. */
 	public static String dump() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.level == null) return "Not in a world.";
-		List<Plant> found = findPlants(mc);
-		StringBuilder sb = new StringBuilder("cell\tcrop\tstage(known)\thead name\tlook\tnames nearby\n");
-		for (Plant p : found) {
-			Known k = known.get(key(p.cell()));
-			StringBuilder names = new StringBuilder();
-			AABB box = new AABB(p.cell()).inflate(0.6, 3, 0.6);
-			for (Entity e : mc.level.getEntities((Entity) null, box)) {
-				if (e.getCustomName() != null) names.append(ChatFormatting.stripFormatting(e.getCustomName().getString())).append(" | ");
-			}
-			sb.append(key(p.cell())).append('\t').append(p.id()).append('\t').append(k == null ? "-" : stageAt(k, System.currentTimeMillis()))
-					.append('\t').append(p.headName()).append('\t').append(p.look()).append('\t').append(names).append('\n');
+		int cx = plotOrigin(mc.player.getX()) + 43, cz = plotOrigin(mc.player.getZ()) + 43;
+		List<StageMatcher.Found> found = StageMatcher.scan(mc.level, cx, cz);
+		StringBuilder sb = new StringBuilder("stage table: " + StageTable.source() + "\ncell\tcrop\tstages\tplaced\n");
+		for (StageMatcher.Found p : found) {
+			sb.append(p.x()).append(',').append(p.z()).append('\t').append(p.crop().name()).append('\t').append(p.from()).append('-').append(p.to())
+					.append('/').append(p.crop().maxStage()).append('\t').append(p.placed()).append('\n');
 		}
 		Path f = GreenhouseTool.configDir().resolve("plants-dump.txt");
 		try {
@@ -335,14 +268,11 @@ public final class PlantTimers {
 		} catch (Exception e) {
 			return "Couldn't write " + f + ": " + e;
 		}
-		return found.size() + " plants written to config/greenhouse-tool/plants-dump.txt";
+		return found.size() + " plants recognised, written to config/greenhouse-tool/plants-dump.txt";
 	}
 
 	// ---- Saving ----------------------------------------------------------------------------------------------------
 
-	private static String key(BlockPos p) {
-		return p.getX() + "," + p.getY() + "," + p.getZ();
-	}
 
 	private static Path file() {
 		return GreenhouseTool.configDir().resolve("plants.json");
@@ -357,16 +287,6 @@ public final class PlantTimers {
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't read plants.json: {}", e.toString());
 		}
-		Path lf = GreenhouseTool.configDir().resolve("plant-looks.json");
-		if (Files.exists(lf)) {
-			try (Reader r = Files.newBufferedReader(lf)) {
-				Map<String, int[]> m = GSON.fromJson(r, new TypeToken<HashMap<String, int[]>>() {
-				}.getType());
-				if (m != null) looks = new HashMap<>(m);
-			} catch (Exception e) {
-				GreenhouseTool.LOGGER.warn("Couldn't read plant-looks.json: {}", e.toString());
-			}
-		}
 	}
 
 	private static void save() {
@@ -374,7 +294,6 @@ public final class PlantTimers {
 		try {
 			Files.createDirectories(file().getParent());
 			Files.writeString(file(), GSON.toJson(known));
-			Files.writeString(GreenhouseTool.configDir().resolve("plant-looks.json"), GSON.toJson(looks));
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't save plants.json: {}", e.toString());
 		}
