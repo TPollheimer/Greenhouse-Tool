@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import at.tpollheimer.greenhousetool.meme.DropText;
-import at.tpollheimer.greenhousetool.zoom.EtherwarpZoom;
+import at.tpollheimer.greenhousetool.zoom.ZoomMath;
 
 class DropAndZoomTest {
 	@Test
@@ -63,9 +63,9 @@ class DropAndZoomTest {
 
 	@Test
 	void slowerMouseWhileZoomed() {
-		assertEquals(1f, EtherwarpZoom.mouseFactor(0, 50), 1e-4);
-		assertEquals(0.5f, EtherwarpZoom.mouseFactor(1, 50), 1e-4);
-		assertEquals(1f, EtherwarpZoom.mouseFactor(1, 100), 1e-4);
+		assertEquals(1f, ZoomMath.mouseFactor(0, 50), 1e-4);
+		assertEquals(0.5f, ZoomMath.mouseFactor(1, 50), 1e-4);
+		assertEquals(1f, ZoomMath.mouseFactor(1, 100), 1e-4);
 	}
 
 	@Test
@@ -99,13 +99,13 @@ class DropAndZoomTest {
 	@Test
 	void zoomEasesInAndOut() {
 		float p = 0;
-		for (int i = 0; i < 5; i++) p = EtherwarpZoom.step(p, true, 0.02f, 0.2f);
+		for (int i = 0; i < 5; i++) p = ZoomMath.step(p, true, 0.02f, 0.2f);
 		assertEquals(0.5f, p, 1e-4);
-		assertEquals(0.85f, EtherwarpZoom.factor(0.5f, 30), 1e-4); // halfway in time = halfway in zoom
-		assertEquals(0.7f, EtherwarpZoom.factor(1, 30), 1e-4);
-		assertEquals(1f, EtherwarpZoom.factor(0, 30), 1e-4);
-		assertTrue(EtherwarpZoom.factor(0.1f, 30) > 0.98f); // slow start
-		assertEquals(1f, EtherwarpZoom.step(0, true, 0.001f, 0), 0); // instant
-		assertEquals(0f, EtherwarpZoom.step(1, false, 1f, 0.2f), 0);
+		assertEquals(0.85f, ZoomMath.factor(0.5f, 30), 1e-4); // halfway in time = halfway in zoom
+		assertEquals(0.7f, ZoomMath.factor(1, 30), 1e-4);
+		assertEquals(1f, ZoomMath.factor(0, 30), 1e-4);
+		assertTrue(ZoomMath.factor(0.1f, 30) > 0.98f); // slow start
+		assertEquals(1f, ZoomMath.step(0, true, 0.001f, 0), 0); // instant
+		assertEquals(0f, ZoomMath.step(1, false, 1f, 0.2f), 0);
 	}
 }
