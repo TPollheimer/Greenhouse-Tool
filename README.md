@@ -95,7 +95,7 @@ A small "37/120" over every growing mutation in the greenhouse you're on (fully 
 
 ### Etherwarp zoom
 
-Sneak with an Aspect of the End/Void that has the Etherwarp Merger (or hold the Etherwarp Conduit and sneak) and the view zooms in smoothly; let go and it zooms back out. It only zooms when the block you aim at is at least 10 blocks away (adjustable). Settings → Etherwarp zoom: on/off, minimum distance, how far (5–80 %, default 30 %) how smooth (instant to 1 s, default 0.2 s) and how fast the mouse turns while zoomed (default 50 %, for precise aim). Only the field of view on your screen changes; the hand stays as it is.
+Sneak with an Aspect of the End/Void that has the Etherwarp Merger (or hold the Etherwarp Conduit and sneak) and the view zooms in smoothly; let go and it zooms back out. It only zooms when the block you aim at is at least 25 blocks away (adjustable). Settings → Etherwarp zoom: on/off, minimum distance, how far (5–80 %, default 30 %) how smooth (instant to 1 s, default 0.2 s) and how fast the mouse turns while zoomed (default 50 %, for precise aim). Only the field of view on your screen changes; the hand stays as it is.
 
 ### Meme: gemstone cat & drop montage
 

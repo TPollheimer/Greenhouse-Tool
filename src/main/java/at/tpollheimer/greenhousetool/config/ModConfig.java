@@ -57,7 +57,9 @@ public final class ModConfig {
 	/** Mouse speed while the etherwarp zoom is fully in, in percent (100 = unchanged). */
 	public int etherZoomMouse = 50;
 	/** Only zoom when the block you aim at is at least this many blocks away. */
-	public int etherZoomMinDistance = 10;
+	public int etherZoomMinDistance = 25;
+	/** Which default changes have been applied to this file (old saved defaults get the new ones). */
+	public int defaultsVersion = 0;
 	/** Zoom in while sneaking with an etherwarp item. */
 	public boolean etherZoom = true;
 	/** How far it zooms in: percent less field of view. */
@@ -118,10 +120,13 @@ public final class ModConfig {
 			try (Reader reader = Files.newBufferedReader(file)) {
 				ModConfig loaded = GSON.fromJson(reader, ModConfig.class);
 				if (loaded != null) instance = loaded;
+				// 1.7.2: the zoom distance default went from 10 to 25 blocks; keep it if you changed it yourself
+				if (instance.defaultsVersion < 1 && instance.etherZoomMinDistance == 10) instance.etherZoomMinDistance = 25;
 			} catch (Exception e) {
 				GreenhouseTool.LOGGER.warn("Could not read {}, using defaults", file, e);
 			}
 		}
+		instance.defaultsVersion = 1;
 		instance.clamp();
 		save();
 	}
