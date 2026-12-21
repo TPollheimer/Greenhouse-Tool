@@ -1,0 +1,51 @@
+# Builds src/main/resources/greenhouse-tool/stages.json from MagicAddons' greenhouse crop definitions
+# (what every crop looks like at every growth stage). Run by hand when MagicAddons updates its crops.
+name: Stage data
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: MagicAddons commit or branch
+        default: a9e244cf5e2f0f8fcf917305218b110981011810
+  push:
+    paths: ['tools/stage-export/**', '.github/workflows/stage-data.yml']
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Get MagicAddons
+        run: |
+          REF="${{ github.event.inputs.ref || 'a9e244cf5e2f0f8fcf917305218b110981011810' }}"
+          git clone https://github.com/MagicHappened/MagicAddons.git magicaddons
+          git -C magicaddons checkout "$REF"
+          echo "MA_REF=$(git -C magicaddons rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Add the exporter
+        run: |
+          cp tools/stage-export/StageTableExport.kt magicaddons/src/main/kotlin/org/magic/magicaddons/data/greenhouse/crops/
+          cat >> magicaddons/build.gradle.kts <<'KTS'
+
+          val exportStageTable by tasks.registering(JavaExec::class) {
+              classpath = sourceSets.main.get().runtimeClasspath
+              mainClass.set("org.magic.magicaddons.data.greenhouse.crops.StageTableExport")
+              args((findProperty("stageOut") as String?) ?: "stages.json", (findProperty("stageSource") as String?) ?: "MagicAddons")
+              onlyIf { activeVersion }
+          }
+          KTS
+      - name: Export
+        working-directory: magicaddons
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon ":26.2:exportStageTable" -PstageOut="$GITHUB_WORKSPACE/stages.json" -PstageSource="MagicAddons@$MA_REF"
+          ls -la "$GITHUB_WORKSPACE/stages.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stages
+          path: stages.json
