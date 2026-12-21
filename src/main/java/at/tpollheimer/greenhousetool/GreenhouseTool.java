@@ -117,14 +117,25 @@ public class GreenhouseTool implements ClientModInitializer {
 		});
 
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
-			if (level.isClientSide()) HarvestTracker.onBlockAction(pos);
+			if (level.isClientSide()) {
+				HarvestTracker.onBlockAction(pos);
+				if (isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
+			}
+			return InteractionResult.PASS;
+		});
+		// Placing a crop or mutation, hoeing, watering: the plot looks different afterwards
+		net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+			if (level.isClientSide() && isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
 			return InteractionResult.PASS;
 		});
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
 			if (level.isClientSide()) HarvestTracker.onEntityAction(entity);
 			return InteractionResult.PASS;
 		});
-		ClientPlayerBlockBreakEvents.AFTER.register((level, player, pos, state) -> HarvestTracker.onBlockAction(pos));
+		ClientPlayerBlockBreakEvents.AFTER.register((level, player, pos, state) -> {
+			HarvestTracker.onBlockAction(pos);
+			if (isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
+		});
 		// MODIFY_GAME runs for every message, even ones another mod hides afterwards
 		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> {
 			try {

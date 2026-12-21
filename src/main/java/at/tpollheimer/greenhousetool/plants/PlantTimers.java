@@ -33,6 +33,7 @@ import at.tpollheimer.greenhousetool.GreenhouseTool;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
+import at.tpollheimer.greenhousetool.tracker.HarvestTracker;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
 
 /**
@@ -62,7 +63,27 @@ public final class PlantTimers {
 	private static Map<String, Known> known = new HashMap<>();
 	private static volatile List<Label> labels = List.of();
 	private static List<StageMatcher.Found> plants = List.of();
-	private static int cornerX, cornerZ;
+	private static int cornerX = Integer.MIN_VALUE, cornerZ;
+	private static long lastScan, nextScan = Long.MAX_VALUE, plannedForTick;
+	private static final java.util.TreeSet<Long> pending = new java.util.TreeSet<>();
+
+	private static void scanAt(long when) {
+		if (when < nextScan) {
+			if (nextScan != Long.MAX_VALUE) pending.add(nextScan);
+			nextScan = when;
+		} else {
+			pending.add(when);
+		}
+		while (pending.size() > 8) pending.pollLast();
+	}
+
+	/** You broke, placed or used something: read the plot again shortly (the server needs a moment). */
+	public static void onAction() {
+		if (!SkyblockerBridge.isInGarden()) return;
+		long now = System.currentTimeMillis();
+		scanAt(now + 1_500);
+		scanAt(now + 5_000);
+	}
 	private static StageMatcher.Found lookedAt;
 	private static long lookedAtWhen;
 	private static int tick;
@@ -91,6 +112,7 @@ public final class PlantTimers {
 		if (!ModConfig.get().plantTimers || mc.player == null || mc.level == null || !SkyblockerBridge.isInGarden()) {
 			if (!labels.isEmpty()) labels = List.of();
 			plants = List.of();
+			cornerX = Integer.MIN_VALUE; // read the plot again when you come back
 			return;
 		}
 		tick++;
@@ -107,12 +129,34 @@ public final class PlantTimers {
 			readMenu(screen);
 		}
 		// Reading the plot: once a second (labels are rebuilt every half second for the timers)
-		if (tick % 20 == 0) {
-			cornerX = plotOrigin(mc.player.getX()) + 43;
-			cornerZ = plotOrigin(mc.player.getZ()) + 43;
+		// Reading the plot only when it can have changed: arriving on it, right after you broke/placed/used
+		// something, a few seconds after each growth-stage tick, and otherwise once a minute (plants that load late)
+		long now = System.currentTimeMillis();
+		int cx = plotOrigin(mc.player.getX()) + 43, cz = plotOrigin(mc.player.getZ()) + 43;
+		if (cx != cornerX || cz != cornerZ) {
+			cornerX = cx;
+			cornerZ = cz;
+			scanAt(now);
+			scanAt(now + 5_000);
+		}
+		long stageTick = HarvestTracker.nextStageAt(now);
+		if (stageTick > 0 && stageTick != plannedForTick) {
+			plannedForTick = stageTick;
+			scanAt(stageTick + 3_000);
+			scanAt(stageTick + 15_000);
+		}
+		if (now >= nextScan || now - lastScan > 60_000) {
+			lastScan = now;
+			nextScan = pending.isEmpty() ? Long.MAX_VALUE : pending.pollFirst();
+			while (nextScan <= now && !pending.isEmpty()) nextScan = pending.pollFirst();
 			plants = StageMatcher.scan(mc.level, cornerX, cornerZ);
-			if (tool) for (StageMatcher.Found p : plants) readFloatingText(mc, p);
 			forgetRemoved();
+			if (dirty) save();
+			labels = buildLabels(now);
+		}
+		// Holding the Diagnostics Tool: read its floating text once a second (no new scan needed)
+		if (tool && tick % 20 == 0) {
+			for (StageMatcher.Found p : plants) readFloatingText(mc, p);
 			if (dirty) save();
 		}
 		if (tick % 10 == 0) labels = buildLabels(System.currentTimeMillis());
