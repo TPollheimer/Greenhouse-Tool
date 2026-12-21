@@ -194,10 +194,17 @@ public class ScreenshotTest implements FabricClientGameTest {
 				context.getInput().setCursorPos(2, 1078);
 				context.waitTicks(3);
 				context.takeScreenshot("hud-edit-" + id);
-				context.setScreen(() -> new SettingsScreen(null));
+				context.setScreen(() -> new SettingsScreen(null, "General"));
 				context.getInput().setCursorPos(2, 1078);
 				context.waitTicks(3);
 				context.takeScreenshot("settings-" + id);
+				for (String topic : new String[] {"HUDs", "Memes", "Etherwarp zoom"}) {
+					if (!id.equals("glass") && !topic.equals("Memes")) continue;
+					context.setScreen(() -> new SettingsScreen(null, topic));
+					context.getInput().setCursorPos(2, 1078);
+					context.waitTicks(3);
+					context.takeScreenshot("settings-" + id + "-" + topic.toLowerCase(java.util.Locale.ROOT).replace(' ', '-'));
+				}
 			}
 			context.setScreen(() -> null);
 		}

@@ -23,9 +23,33 @@ import at.tpollheimer.greenhousetool.theme.Themes;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
 import at.tpollheimer.greenhousetool.util.Fmt;
 
-/** {@code /ght settings}: everything you can turn off or adjust, in one list. */
+/**
+ * {@code /ght settings}: everything you can turn off or adjust. Topics on the left, the chosen topic's settings on the
+ * right, grouped under small headings.
+ */
 public class SettingsScreen extends BaseScreen {
 	private static final int ROW_H = 24;
+	private static final int SIDE_ITEM_H = 20;
+
+	/** The topics in the sidebar, in order, with the line shown under the topic's title. */
+	private static final String[][] PAGES = {
+			{"General", "Look, SkyBlock textures and the mod's files"},
+			{"HUDs", "What stays on screen while you play"},
+			{"Harvest tracker", "Logging harvests, prices and the growth cycle"},
+			{"Plant timers", "Growth stage over every mutation"},
+			{"Gear check", "Pet, armor, equipment and hoe in the Garden"},
+			{"Flow rankings", "How the flow list is sorted and filtered"},
+			{"Etherwarp zoom", "Zoom in while etherwarp is ready"},
+			{"Memes", "Gemstone cat and the big-drop montage"},
+			{"Accounts", "Switching Minecraft accounts"}};
+
+	/** Groups that share a topic; every other group is its own topic. */
+	private static final java.util.Map<String, String> PAGE_OF = java.util.Map.of(
+			"Look", "General", "Server textures", "General", "Files", "General",
+			"Tracker HUD", "HUDs", "Hologram panel", "HUDs");
+
+	/** The topic you had open last time. */
+	private static String lastPage = PAGES[0][0];
 
 	/** A row's control on the right. */
 	private sealed interface Control permits Toggle, Choice, Stepper, Action {
@@ -50,16 +74,32 @@ public class SettingsScreen extends BaseScreen {
 
 	private final Screen parent;
 	private final Hits hits = new Hits();
-	private final List<Row> rows = new ArrayList<>();
+	private final java.util.Map<String, List<Row>> pages = new java.util.LinkedHashMap<>();
+	private List<Row> rows;
+	private String page;
 	private double scroll;
 	private long resetArmedUntil;
 	private String toast;
 	private long toastUntil;
 
 	public SettingsScreen(Screen parent) {
+		this(parent, lastPage);
+	}
+
+	/** Opens on one topic (e.g. "Memes"). */
+	public SettingsScreen(Screen parent, String page) {
 		super(Component.literal("Greenhouse Tool settings"));
 		this.parent = parent;
+		for (String[] pg : PAGES) pages.put(pg[0], new ArrayList<>());
 		build();
+		select(pages.containsKey(page) ? page : PAGES[0][0]);
+	}
+
+	private void select(String name) {
+		if (!name.equals(page)) scroll = 0;
+		page = name;
+		lastPage = name;
+		rows = pages.get(name);
 	}
 
 	private void build() {
@@ -212,8 +252,11 @@ public class SettingsScreen extends BaseScreen {
 		}, false)));
 	}
 
+	/** Starts a group of settings: under its topic, with a small heading if the topic has more than one group. */
 	private void section(String name) {
-		rows.add(new Row(name, null, null));
+		String pg = PAGE_OF.getOrDefault(name, name);
+		rows = pages.computeIfAbsent(pg, k -> new ArrayList<>());
+		if (!pg.equals(name)) rows.add(new Row(name, null, null));
 	}
 
 	private static Toggle toggle(BooleanSupplier get, Consumer<Boolean> set) {
@@ -259,7 +302,7 @@ public class SettingsScreen extends BaseScreen {
 		Painter p = new Painter(g, hits, mx, my);
 		Theme t = p.t;
 		p.backdrop(width, height);
-		int w = Math.min(420, width - 24);
+		int w = Math.min(600, width - 24);
 		int x0 = (width - w) / 2, x1 = x0 + w, y0 = 14, y1 = height - 14;
 		if (t.hasFrame) p.frame(x0 - 8, y0 - 8, x1 + 8, y1 + 8);
 		p.panel(t.panel, x0, y0, x1, y1);
@@ -268,36 +311,116 @@ public class SettingsScreen extends BaseScreen {
 
 		int top = y0 + 26, bottom = y1 - 28;
 		g.fill(x0 + 6, top - 3, x1 - 6, top - 2, Painter.alpha(t.chipBorder, 0x80));
+
+		// ---- Topics on the left
+		int sideW = w < 420 ? 92 : 124;
+		int sx0 = x0 + 6, sx1 = sx0 + sideW;
+		int sy = top + 4;
+		for (String[] pg : PAGES) {
+			String name = pg[0];
+			boolean sel = name.equals(page);
+			boolean hover = p.hover(sx0, sy, sideW, SIDE_ITEM_H);
+			p.row(sx0, sy, sx1, SIDE_ITEM_H, 0, sel, hover && !sel);
+			if (sel) g.fill(sx0, sy, sx0 + 2, sy + SIDE_ITEM_H - 1, t.accentPrimary | 0xFF000000);
+			int count = 0;
+			for (Row r : pages.get(name)) if (r.control != null) count++;
+			String n = String.valueOf(count);
+			g.text(g.clip(name, sideW - 18 - g.width(n)), sx0 + 7, sy + 6, sel ? t.heading : t.textSecondary, t.textShadow);
+			g.text(n, sx1 - 5 - g.width(n), sy + 6, t.textFaint, false);
+			if (!sel) hits.add(sx0, sy, sideW, SIDE_ITEM_H, () -> select(name), null);
+			sy += SIDE_ITEM_H + 1;
+		}
+		g.fill(sx1 + 5, top, sx1 + 6, bottom, Painter.alpha(t.chipBorder, 0x60));
+
+		// ---- The chosen topic on the right
+		int cx0 = sx1 + 12, cx1 = x1 - 8, cw = cx1 - cx0;
+		String blurb = "";
+		for (String[] pg : PAGES) if (pg[0].equals(page)) blurb = pg[1];
+		g.text(page, cx0 + 2, top + 4, t.heading, t.textShadow);
+		g.text(g.clip(blurb, cw - 4), cx0 + 2, top + 15, t.textFaint, false);
+		int listTop = top + 28;
+		g.fill(cx0, listTop - 3, cx1, listTop - 2, Painter.alpha(t.chipBorder, 0x50));
+
 		int total = 0;
-		for (Row r : rows) total += r.control == null ? 16 : ROW_H;
-		double max = Math.max(0, total - (bottom - top));
+		for (Row r : rows) total += height(g, r, cw);
+		double max = Math.max(0, total - (bottom - listTop));
 		scroll = Math.max(0, Math.min(scroll, max));
-		g.scissor(x0 + 6, top, x1 - 6, bottom);
-		boolean mouseIn = my >= top && my < bottom;
-		int y = top - (int) scroll;
+		g.scissor(cx0, listTop, cx1, bottom);
+		boolean mouseIn = my >= listTop && my < bottom && mx >= cx0;
+		int y = listTop - (int) scroll;
 		int i = 0;
+		boolean first = true;
 		for (Row r : rows) {
-			int h = r.control == null ? 16 : ROW_H;
-			if (y + h >= top && y <= bottom) {
+			int h = height(g, r, cw);
+			if (y + h >= listTop && y <= bottom) {
 				if (r.control == null) {
-					p.label(r.label, x0 + 12, y + 6);
+					// A group heading: a gap above (not for the first), the name, a rule under it
+					int hy = y + (first ? 2 : 8);
+					p.label(r.label, cx0 + 2, hy);
+					g.fill(cx0, hy + 10, cx1, hy + 11, Painter.alpha(t.accentPrimary, 0x70));
 				} else {
-					boolean hover = mouseIn && p.hover(x0 + 6, y, w - 12, h);
-					p.row(x0 + 6, y, x1 - 6, h, i, false, hover);
-					int cw = drawControl(p, r.control, x1 - 12, y + 6, mouseIn, top, bottom);
-					g.text(g.clip(r.label, w - 30 - cw), x0 + 12, y + 3, t.heading, t.textShadow);
-					g.text(g.clip(r.help, w - 30 - cw), x0 + 12, y + 13, t.textFaint, false);
+					boolean hover = mouseIn && p.hover(cx0, y, cw, h);
+					p.row(cx0, y, cx1, h, i, false, hover);
+					int ctrlW = drawControl(p, r.control, cx1 - 6, y + (h - 12) / 2, mouseIn, listTop, bottom);
+					int textW = cw - 18 - ctrlW;
+					g.text(g.clip(r.label, textW), cx0 + 6, y + 4, t.heading, t.textShadow);
+					int ly = y + 15;
+					for (String line : wrap(g, r.help, textW)) {
+						g.text(line, cx0 + 6, ly, t.textFaint, false);
+						ly += 10;
+					}
 				}
 			}
 			if (r.control != null) i++;
 			y += h;
+			first = false;
 		}
 		g.endScissor();
-		p.scrollbar(x1 - 5, top, bottom, scroll, max);
+		p.scrollbar(cx1 + 3, listTop, bottom, scroll, max);
 
 		int doneW = Math.max(50, g.width(t.chipLabel("Done")) + 12);
 		p.button(x1 - 10 - doneW, y1 - 22, doneW, "Done", t.accentPrimary, true, true, this::onClose, null);
-		if (toast != null && System.currentTimeMillis() < toastUntil) g.text(toast, x0 + 12, y1 - 18, t.good, t.textShadow);
+		if (toast != null && System.currentTimeMillis() < toastUntil) g.text(toast, cx0 + 2, y1 - 18, t.good, t.textShadow);
+	}
+
+	/** A row's height: headings are short, settings grow by a line when their help text needs two. */
+	private int height(Gfx g, Row r, int contentW) {
+		if (r.control == null) return r == rows.get(0) ? 16 : 22;
+		int lines = wrap(g, r.help, contentW - 18 - controlWidth(g, r.control)).size();
+		return Math.max(ROW_H, 17 + lines * 10);
+	}
+
+	/** Roughly the width a control takes (for laying out before drawing). */
+	private int controlWidth(Gfx g, Control c) {
+		Theme t = at.tpollheimer.greenhousetool.theme.Themes.current();
+		return switch (c) {
+			case Toggle tg -> Math.max(28, g.width(t.chipLabel("Off")) + 8);
+			case Choice ch -> g.width(t.chipLabel(ch.value().get() + "  ▸")) + 8;
+			case Stepper st -> Math.max(70, g.width(st.value().get()) + 8) + g.width("+") + g.width("−") + 20;
+			case Action a -> g.width(t.chipLabel(a.label().get())) + 8;
+		};
+	}
+
+	/** Splits help text into at most two lines that fit {@code w} (the second ends in … if it still doesn't). */
+	private static List<String> wrap(Gfx g, String text, int w) {
+		List<String> out = new ArrayList<>();
+		if (text == null || text.isEmpty()) return out;
+		if (g.width(text) <= w) {
+			out.add(text);
+			return out;
+		}
+		StringBuilder line = new StringBuilder();
+		String[] words = text.split(" ");
+		int k = 0;
+		for (; k < words.length; k++) {
+			String next = line.isEmpty() ? words[k] : line + " " + words[k];
+			if (g.width(next) > w && !line.isEmpty()) break;
+			line.setLength(0);
+			line.append(next);
+		}
+		out.add(line.toString());
+		if (k < words.length) out.add(g.clip(String.join(" ", java.util.Arrays.copyOfRange(words, k, words.length)), w));
+		return out;
 	}
 
 	/** Draws a control right-aligned at {@code right}; returns its width. Clicks only count inside the list area. */
@@ -362,6 +485,20 @@ public class SettingsScreen extends BaseScreen {
 	protected boolean scroll(double x, double y, double amount) {
 		scroll -= amount * ROW_H;
 		return true;
+	}
+
+	/** Up/down (arrow keys) switch topics. */
+	@Override
+	protected boolean key(int key, boolean shift) {
+		int dir = key == KEY_UP ? -1 : key == KEY_DOWN ? 1 : 0;
+		if (dir == 0) return false;
+		for (int k = 0; k < PAGES.length; k++) {
+			if (PAGES[k][0].equals(page)) {
+				select(PAGES[Math.floorMod(k + dir, PAGES.length)][0]);
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override
