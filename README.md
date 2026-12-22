@@ -116,6 +116,8 @@ A small list of what's next over all your greenhouses, soonest first: when plant
 
 Decay times come from the Diagnostics Tool ("Decay attempt in" / "Age") and Fleshtrap's food from its bar, so a plant shows those after you've looked at it once. Greenhouses you aren't on are counted forward from when you last saw them; `/ght plots` says how long ago that was.
 
+When you join SkyBlock you get one short chat message per greenhouse with something to do: how many plants are fully grown, how many need water (now, or within 6 hours), and how many may decay within a day. It's counted forward from your last visit; click it for `/ght plots`. Nothing is sent if everything's fine. Settings → HUDs → "Summary when you join".
+
 ### Switching to a new layout, step by step
 
 With a layout pasted through Skyblocker, the hologram panel lists what's left: what to take out, which ground blocks to fix (the existing "Place:" line), what to plant. A small white "next" sits over the one cell to do next. It reads the same grids as Skyblocker's red frames and crop previews, so the two always agree, and it draws no boxes of its own on top of them. A 2×2 or 3×3 crop counts once, not once per cell.

@@ -74,6 +74,8 @@ public final class ModConfig {
 	public boolean comingUpAlerts = true;
 	/** Also list asleep / charged / Glasscorn / Aloe / Fleshtrap (by default only decay, fully grown, needs water). */
 	public boolean comingUpExtras = false;
+	/** One chat message on joining SkyBlock: fully grown, needs water, about to decay, per plot. */
+	public boolean loginSummary = true;
 	/** Step-by-step switch to a pasted layout (checklist in the hologram panel, "next" over the cell). */
 	public boolean layoutSteps = true;
 	/** Mouse speed while the etherwarp zoom is fully in, in percent (100 = unchanged). */

@@ -144,6 +144,8 @@ public class SettingsScreen extends BaseScreen {
 				() -> cfg.comingUpLines = Math.max(1, cfg.comingUpLines - 1), () -> cfg.comingUpLines = Math.min(12, cfg.comingUpLines + 1))));
 		rows.add(new Row("Chat alert when due", "One chat line and sound when something on the list comes due",
 				toggle(() -> cfg.comingUpAlerts, v -> cfg.comingUpAlerts = v)));
+		rows.add(new Row("Summary when you join", "One chat message: what's fully grown, needs water or decays soon, per plot",
+				toggle(() -> cfg.loginSummary, v -> cfg.loginSummary = v)));
 		rows.add(new Row("All greenhouses", "Every plot you've visited, counted forward while you're away (/ght plots)",
 				new Action(() -> "Open…", () -> Platform.setScreen(new PlotsScreen(this)), false)));
 

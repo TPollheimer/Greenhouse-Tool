@@ -131,6 +131,34 @@ class ComingUpTest {
 	}
 
 	@Test
+	void summaryCountsGrownWaterDecay() throws Exception {
+		var s = new at.tpollheimer.greenhousetool.plants.Greenhouses.Snapshot();
+		s.number = 4;
+		s.savedAt = NOW;
+		var grown = new at.tpollheimer.greenhousetool.plants.Greenhouses.PlantSnap();
+		grown.crop = "Lonelily";
+		grown.max = 10;
+		grown.from = grown.to = 10;
+		grown.mutation = true;
+		grown.key = "a";
+		var thirsty = new at.tpollheimer.greenhousetool.plants.Greenhouses.PlantSnap();
+		thirsty.crop = "Magic Jellybean";
+		thirsty.max = 120;
+		thirsty.from = thirsty.to = 50;
+		thirsty.mutation = true;
+		thirsty.key = "b";
+		s.plants.add(grown);
+		s.plants.add(thirsty);
+		s.events.add(new PlantEvents.Event(NOW + 2 * H, PlantEvents.Kind.DRY, "Magic Jellybean needs water", "Plot 4", "b"));
+		s.events.add(new PlantEvents.Event(NOW + 5 * H, PlantEvents.Kind.DECAY, "Lonelily may decay", "Plot 4", "a"));
+		s.events.add(new PlantEvents.Event(NOW + 60 * H, PlantEvents.Kind.DECAY, "Lonelily may decay", "Plot 4", "c"));
+		var m = Class.forName("at.tpollheimer.greenhousetool.plants.LoginSummary").getDeclaredMethod("lines", List.class, long.class);
+		m.setAccessible(true);
+		List<?> lines = (List<?>) m.invoke(null, List.of(s), NOW);
+		assertEquals("PlotLine[plot=4, grown=1, water=1, decay=1, decayIn=" + 5 * H + "]", lines.getFirst().toString());
+	}
+
+	@Test
 	void durations() {
 		assertEquals(26 * H + 3 * 60_000L, PlantEvents.duration(" 1d 2h 3m"));
 		assertEquals(45 * 60_000L + 10_000L, PlantEvents.duration("45m 10s"));
