@@ -60,6 +60,7 @@ Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved 
 | `/ght gear` | Print the gear check in chat |
 | `/ght meme cat` / `glossy` / `dye` / `phoenix` / `dragon` / `daedalus` / `reload` | Try the meme, or reload your meme files |
 | `/ght stage <time>` | Set the time to the next growth stage by hand, e.g. `/ght stage 1h 20m` |
+| `/ght plots` | All your greenhouses: a small map of each, what's growing, what's next |
 | `/ght settings` | Settings: turn things off, theme, HUDs, tracker, rankings, accounts, files |
 | `/ght hud` | Drag the tracker HUD and the hologram panel where you want them (arrow keys nudge, Shift ×10, R resets) |
 | `/ght hud on` / `off` / `<x> <y>` | Turn the HUD on or off, or place it exactly |
@@ -108,6 +109,16 @@ Each tick every growing Chorus Fruit jumps to a random free tile; when there are
 ### Break protection
 
 Holds back your own click (nothing is sent) when you'd break: a young chorus that isn't in the break order, or a mutation while the pest debuff is active (both on by default); a mutation that isn't harvestable yet, or any mutation while your Farming Fortune is under a threshold (both off). Settings → Chorus & protection.
+
+### Coming up
+
+A small list of the next things that need you, over all your greenhouses, soonest first: next harvest, Jellybean 108, a plant running dry or reaching a decay attempt, Glasscorn harvestable or about to reset, All-in Aloe able to reset, Snoozling or Jerryflower falling asleep, Thunderling fully charged, Fleshtrap needing meat. By default it sits just left of the scoreboard (the left side already has the tracker, hologram and gear boxes); `/ght hud` moves it, R puts it back. When a plant warning comes due you get one chat line and a sound. Harvest and Jellybean keep their own alerts, so there's never a second one.
+
+Decay times come from the Diagnostics Tool ("Decay attempt in" / "Age") and Fleshtrap's food from its bar, so a plant shows those after you've looked at it once. Greenhouses you aren't on are counted forward from when you last saw them; `/ght plots` says how long ago that was.
+
+### Switching to a new layout, step by step
+
+With a layout pasted through Skyblocker, the hologram panel lists what's left: what to take out, which ground blocks to fix (the existing "Place:" line), what to plant. A small white "next" sits over the one cell to do next. It reads the same grids as Skyblocker's red frames and crop previews, so the two always agree, and it draws no boxes of its own on top of them. A 2×2 or 3×3 crop counts once, not once per cell.
 
 ### Etherwarp zoom
 

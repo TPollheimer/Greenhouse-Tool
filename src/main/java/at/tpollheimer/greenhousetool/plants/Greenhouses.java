@@ -1,0 +1,218 @@
+package at.tpollheimer.greenhousetool.plants;
+
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+
+import at.tpollheimer.greenhousetool.GreenhouseTool;
+import at.tpollheimer.greenhousetool.compat.Platform;
+import at.tpollheimer.greenhousetool.config.ModConfig;
+import at.tpollheimer.greenhousetool.tracker.HarvestTracker;
+import at.tpollheimer.greenhousetool.tracker.TrackerData;
+
+/**
+ * Every greenhouse you've been on: what grows there, its water and what's coming up, saved when you're on it and
+ * counted forward while you're elsewhere. The coming-up list and the overview both read from here, so they always
+ * agree; and it's the one place that sends a chat line for an event (the harvest and Jellybean alerts have their own,
+ * so those kinds don't send a second one).
+ */
+public final class Greenhouses {
+	/** One plant as last seen. */
+	public static final class PlantSnap {
+		public String crop;
+		public int x, z, w = 1, h = 1, from, to, max;
+		public boolean placed, mutation;
+		/** Water then (or null), and what it loses per tick. */
+		public Double water;
+		public double loss;
+		public int soggy;
+	}
+
+	/** One greenhouse as last seen. */
+	public static final class Snapshot {
+		public int cornerX, cornerZ, number;
+		public long savedAt;
+		public List<PlantSnap> plants = new ArrayList<>();
+		public List<PlantEvents.Event> events = new ArrayList<>();
+	}
+
+	private static final Gson GSON = new Gson();
+	private static Map<String, Snapshot> plots = new HashMap<>();
+	private static boolean dirty;
+	private static long lastSave;
+	private static final Set<String> notified = new HashSet<>();
+
+	private Greenhouses() {
+	}
+
+	public static String keyOf(int cornerX, int cornerZ) {
+		return cornerX + "," + cornerZ;
+	}
+
+	/** Hypixel's plot number for a greenhouse corner (corner = plot origin + 43). */
+	public static int numberOf(int cornerX, int cornerZ) {
+		int col = Math.floorDiv(cornerX - 43 + 240, 96), row = Math.floorDiv(cornerZ - 43 + 240, 96);
+		return PlantEvents.plotNumber(col, row);
+	}
+
+	/** Called with the plot you're on, each time its labels are worked out. */
+	static void update(int cornerX, int cornerZ, List<StageMatcher.Found> found, long now) {
+		if (found.isEmpty()) return; // not loaded yet: keep what we had
+		Snapshot s = new Snapshot();
+		s.cornerX = cornerX;
+		s.cornerZ = cornerZ;
+		s.number = numberOf(cornerX, cornerZ);
+		s.savedAt = now;
+		String plot = "Plot " + s.number;
+		long nextTick = HarvestTracker.nextStageAt(now);
+		long cycle = ModConfig.get().cycleMillis();
+		for (StageMatcher.Found f : found) {
+			PlantSnap p = new PlantSnap();
+			p.crop = f.crop().name();
+			p.x = f.x();
+			p.z = f.z();
+			p.w = f.crop().w();
+			p.h = f.crop().h();
+			p.from = PlantTimers.stageNow(f);
+			p.to = Math.max(p.from, f.to());
+			p.max = f.crop().maxStage();
+			p.placed = f.placed();
+			p.mutation = f.crop().mutation();
+			String key = PlantTimers.key(f);
+			PlotInfo.Water w = PlotInfo.water(key);
+			if (w != null) {
+				p.water = w.level();
+				p.loss = w.loss();
+				p.soggy = w.soggy();
+			}
+			s.plants.add(p);
+			s.events.addAll(PlantEvents.of(f.crop(), p.from, p.placed, now, nextTick, cycle, PlotInfo.hunger(key, now), PlotInfo.decayAt(key),
+					w == null ? -1 : w.dryAt(), plot, key));
+		}
+		// Magic Jellybean at 108 (its own alert does the telling)
+		long jelly = JellyAlert.eta();
+		if (jelly >= 0 && ModConfig.get().jellyAlert) s.events.add(new PlantEvents.Event(now + jelly, PlantEvents.Kind.JELLY, "Jellybean at 108", plot, ""));
+		// (Chorus risk isn't listed: the tracker HUD and the labels already show it live, with what to break.)
+		Snapshot old = plots.put(keyOf(cornerX, cornerZ), s);
+		if (old == null || !sameShape(old, s)) dirty = true;
+		if (now - lastSave > 60_000 && dirty) save();
+	}
+
+	private static boolean sameShape(Snapshot a, Snapshot b) {
+		if (a.plants.size() != b.plants.size()) return false;
+		for (int i = 0; i < a.plants.size(); i++) {
+			PlantSnap p = a.plants.get(i), q = b.plants.get(i);
+			if (!p.crop.equals(q.crop) || p.from != q.from || p.placed != q.placed || !java.util.Objects.equals(p.water, q.water)) return false;
+		}
+		return true;
+	}
+
+	public static List<Snapshot> all() {
+		List<Snapshot> out = new ArrayList<>(plots.values());
+		out.sort(Comparator.comparingInt(s -> s.number));
+		return out;
+	}
+
+	/** Stage of a saved plant now: the growth ticks since then added on (up to its last stage; placed stay). */
+	public static int stageNow(Snapshot s, PlantSnap p, long now) {
+		if (p.placed) return p.max;
+		long ticks = PlantStages.ticksBetween(s.savedAt, now, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
+		return (int) Math.min(p.max, p.from + ticks);
+	}
+
+	/** Water of a saved plant now, or null. */
+	public static Double waterNow(Snapshot s, PlantSnap p, long now) {
+		if (p.water == null) return null;
+		long ticks = PlantStages.ticksBetween(s.savedAt, now, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
+		int drinking = (int) Math.max(0, Math.min(ticks, p.max - p.from));
+		return WaterModel.after(p.water, drinking, p.loss, p.soggy);
+	}
+
+	/** Everything coming up on every plot, plus the next harvest; soonest first. */
+	public static List<PlantEvents.Event> upcoming(long now) {
+		List<PlantEvents.Event> out = new ArrayList<>();
+		for (Snapshot s : plots.values()) out.addAll(s.events);
+		long harvest = HarvestTracker.nextHarvestAt();
+		if (harvest > 0) out.add(new PlantEvents.Event(harvest, PlantEvents.Kind.HARVEST, "Harvest", "", ""));
+		out.sort(Comparator.comparingLong(PlantEvents.Event::at));
+		return out;
+	}
+
+	/**
+	 * Once a second: a chat line and a sound for each event that just came due. Once per event: it's remembered until
+	 * the event is gone (plant harvested, watered, fed …), so it can tell you again next time. Old ones (over 10 minutes
+	 * when you log in) are only listed, not announced.
+	 */
+	public static void tick(long now) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return;
+		Set<String> due = new HashSet<>();
+		boolean alerts = ModConfig.get().comingUpAlerts;
+		for (PlantEvents.Event e : upcoming(now)) {
+			if (e.at() > now) break;
+			if (!e.kind().notifies) continue;
+			String id = idOf(e);
+			due.add(id);
+			if (notified.contains(id)) continue;
+			notified.add(id);
+			if (!alerts || now - e.at() > 10 * 60_000L) continue;
+			mc.player.sendSystemMessage(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
+					.append(Component.literal(e.text()).withStyle(ChatFormatting.YELLOW))
+					.append(Component.literal(e.plot().isEmpty() ? "" : " (" + e.plot() + ")").withStyle(ChatFormatting.GRAY)));
+			Platform.pling();
+		}
+		notified.retainAll(due);
+	}
+
+	/** Same event across updates (its time can move a little as timers are corrected). */
+	static String idOf(PlantEvents.Event e) {
+		return e.kind() + "|" + e.plot() + "|" + e.key() + "|" + e.text();
+	}
+
+	// ---- Saving ------------------------------------------------------------------------------------------------------
+
+	private static Path file() {
+		return GreenhouseTool.configDir().resolve("greenhouses.json");
+	}
+
+	public static void load() {
+		Path f = file();
+		if (!Files.exists(f)) return;
+		try (Reader r = Files.newBufferedReader(f)) {
+			Map<String, Snapshot> m = GSON.fromJson(r, new TypeToken<HashMap<String, Snapshot>>() {
+			}.getType());
+			if (m != null) plots = new HashMap<>(m);
+		} catch (Exception e) {
+			GreenhouseTool.LOGGER.warn("Couldn't read greenhouses.json: {}", e.toString());
+		}
+	}
+
+	public static void save() {
+		dirty = false;
+		lastSave = System.currentTimeMillis();
+		try {
+			Files.createDirectories(file().getParent());
+			Files.writeString(file(), GSON.toJson(plots));
+		} catch (Exception e) {
+			GreenhouseTool.LOGGER.warn("Couldn't save greenhouses.json: {}", e.toString());
+		}
+	}
+
+	public static void saveIfDirty() {
+		if (dirty) save();
+	}
+}

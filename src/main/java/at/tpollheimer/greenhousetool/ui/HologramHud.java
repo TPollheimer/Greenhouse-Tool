@@ -1,5 +1,8 @@
 package at.tpollheimer.greenhousetool.ui;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.client.Minecraft;
 
 import at.tpollheimer.greenhousetool.compat.Gfx;
@@ -105,8 +108,39 @@ public final class HologramHud {
 			}
 			ly += 10;
 		}
+		// Step-by-step switch to the pasted layout (same grids as Skyblocker's red frames, so they always agree)
+		for (Object[] line : switchLines()) {
+			g.text(g.clip((String) line[0], w - 2 * PAD), x + PAD, ly, (Integer) line[1] == 1 ? t.good : (Integer) line[1] == 2 ? t.text : t.textSecondary, t.textShadow);
+			ly += 10;
+		}
 		if (!clickable) g.text(g.clip("Open chat (T) to click", w - 2 * PAD), x + PAD, ly, t.textFaint, false);
 		return size;
+	}
+
+	/** {text, 0 = plain / 1 = done / 2 = next step} lines of the layout switch, or none. */
+	private static List<Object[]> switchLines() {
+		var plan = at.tpollheimer.greenhousetool.integration.LayoutSwitch.plan();
+		if (plan == null) return List.of();
+		if (plan.done()) return List.<Object[]>of(new Object[] {"✔ Plot matches the layout", 1});
+		List<Object[]> out = new ArrayList<>();
+		int plants = 0;
+		for (int n : plan.plants().values()) plants += n;
+		StringBuilder todo = new StringBuilder("Switch:");
+		if (!plan.removes().isEmpty()) todo.append(" take out ").append(plan.removes().size()).append(" ·");
+		// (ground blocks: the "Place:" line above already counts them)
+		if (plants > 0) todo.append(" plant ").append(plants).append(" ·");
+		if (todo.length() > "Switch:".length()) out.add(new Object[] {todo.substring(0, todo.length() - 2), 0});
+		String next;
+		if (plan.next() != null) {
+			var s = plan.next();
+			next = "Next: " + (s.remove() ? "take out " : "plant ") + s.crop() + " (" + s.where() + ")";
+		} else if (plan.soilNext()) {
+			next = "Next: fix the coloured ground blocks";
+		} else {
+			next = null;
+		}
+		if (next != null) out.add(new Object[] {next, 2});
+		return out;
 	}
 
 	private static int[] layout(Gfx g, Theme t) {
@@ -129,7 +163,9 @@ public final class HologramHud {
 			}
 			w = Math.max(w, Math.min(260, lw));
 		}
-		return new int[] {w + 2 * PAD, 27 + 15 + 4 + (hint ? 10 : 0) + (missing.isEmpty() ? 0 : 10)};
+		List<Object[]> steps = switchLines();
+		for (Object[] line : steps) w = Math.max(w, Math.min(260, g.width((String) line[0])));
+		return new int[] {w + 2 * PAD, 27 + 15 + 4 + (hint ? 10 : 0) + (missing.isEmpty() ? 0 : 10) + steps.size() * 10};
 	}
 
 	private static int buttonWidth(Gfx g, Theme t, String label, int min) {

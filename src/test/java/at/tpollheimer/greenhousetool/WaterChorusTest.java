@@ -16,7 +16,7 @@ import at.tpollheimer.greenhousetool.plants.WaterModel;
 class WaterChorusTest {
 	private static StageTable.Crop crop(String name, List<StageTable.Effect> effects) {
 		return new StageTable.Crop(name, name, 10, true, 1, 1, true, false, 10, Set.of("minecraft:farmland"), Map.of(), List.of(), List.of(),
-				true, false, false, false, effects);
+				true, false, false, false, effects, -1, false, List.of(), Map.of(), 0, 0);
 	}
 
 	@Test

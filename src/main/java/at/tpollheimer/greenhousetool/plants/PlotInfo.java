@@ -12,7 +12,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -51,8 +50,22 @@ public final class PlotInfo {
 	}
 
 	/** What a plant's water looks like now. {@code dryAt}/{@code grownAt}: epoch ms, -1 if not. */
-	public record Water(double level, long dryAt, long grownAt) {
+	public record Water(double level, long dryAt, long grownAt, double loss, int soggy) {
 	}
+
+	/** Other readings of a plant: when it may decay (Diagnostics), and Fleshtrap's food (its bar) and when read. */
+	public static final class Extra {
+		public String crop;
+		public long decayAt = -1;
+		public int hunger = -1;
+		public long hungerAt;
+
+		Extra(String crop) {
+			this.crop = crop;
+		}
+	}
+
+	private static Map<String, Extra> extras = new HashMap<>();
 
 	private static final Gson GSON = new Gson();
 	private static final Set<String> WATERING_CANS = Set.of("HYDRO_CAN_1000", "HYDRO_CAN_TURBO_2000", "HYDRO_CAN_ULTRA_3000", "AQUAMASTER_X", "AQUAMASTER_HYDROMAX");
@@ -189,6 +202,18 @@ public final class PlotInfo {
 					dirty = true;
 				}
 			}
+			var ex = extras.entrySet().iterator();
+			while (ex.hasNext()) {
+				var e = ex.next();
+				String[] xyz = e.getKey().split(",");
+				int x = Integer.parseInt(xyz[0]), z = Integer.parseInt(xyz[2]);
+				if (x < cornerX || x >= cornerX + 10 || z < cornerZ || z >= cornerZ + 10) continue;
+				StageMatcher.Found p = byKey.get(e.getKey());
+				if (p == null || !p.crop().name().equals(e.getValue().crop)) {
+					ex.remove();
+					dirty = true;
+				}
+			}
 		}
 		if (dirty) save();
 	}
@@ -239,7 +264,7 @@ public final class PlotInfo {
 				if (toHalt >= 0 && toHalt < toGrown) dryAt = nextTick + (long) Math.max(0, toHalt - 1) * cycle;
 				else grownAt = nextTick + (long) (toGrown - 1) * cycle;
 			}
-			out.put(key, new Water(level, dryAt, grownAt));
+			out.put(key, new Water(level, dryAt, grownAt, loss, soggy[i]));
 		}
 		water = out;
 
@@ -283,6 +308,85 @@ public final class PlotInfo {
 		breakOrderKeys = keys;
 	}
 
+	// ---- Decay and hunger ---------------------------------------------------------------------------------------------
+
+	private static Extra extra(String key, String crop) {
+		Extra e = extras.get(key);
+		if (e == null || !crop.equals(e.crop)) {
+			e = new Extra(crop);
+			extras.put(key, e);
+		}
+		return e;
+	}
+
+	/** "Decay attempt in 1d 2h" (or, failing that, "Age: 2d" and the crop's decay time) from the Diagnostics menu. */
+	static void decayReading(String key, StageTable.Crop crop, List<String> lore) {
+		long now = System.currentTimeMillis();
+		long attempt = -1, age = -1;
+		for (String raw : lore) {
+			String line = ChatFormatting.stripFormatting(raw);
+			if (line == null) continue;
+			line = line.trim();
+			if (line.startsWith("Decay attempt in")) attempt = PlantEvents.duration(line.substring("Decay attempt in".length()));
+			else if (line.startsWith("Age")) age = PlantEvents.duration(line.substring(3));
+		}
+		long at = attempt >= 0 ? now + attempt : age >= 0 && crop.decayMs() > 0 ? now - age + crop.decayMs() : -1;
+		if (at <= 0) return;
+		extra(key, crop.name()).decayAt = at;
+		dirty = true;
+	}
+
+	/** Fleshtrap's food bar (not a water bar: no blue notches), read every second when not watering. */
+	static void readHungerBars(Minecraft mc, List<StageMatcher.Found> plants, int cornerX, int cornerZ) {
+		if (System.currentTimeMillis() <= wateringUntil || mc.level == null) return;
+		for (StageMatcher.Found p : plants) {
+			if (!p.crop().hunger() || p.placed()) continue;
+			double x0 = cornerX + p.x(), z0 = cornerZ + p.z();
+			AABB box = new AABB(x0 - 0.2, StageMatcher.SOIL_Y, z0 - 0.2, x0 + p.crop().w() + 0.2, StageMatcher.SOIL_Y + 6, z0 + p.crop().h() + 0.2);
+			for (ArmorStand stand : mc.level.getEntitiesOfClass(ArmorStand.class, box, a -> a.getCustomName() != null)) {
+				Integer food = foodBarPercent(stand.getCustomName());
+				if (food == null) continue;
+				Extra e = extra(PlantTimers.key(p), p.crop().name());
+				if (e.hunger != food) dirty = true;
+				e.hunger = food;
+				e.hungerAt = System.currentTimeMillis();
+				break;
+			}
+		}
+	}
+
+	/** A bar with no blue in it: how full it is (red / other coloured notches), or null. */
+	static Integer foodBarPercent(Component name) {
+		int[] n = new int[4];
+		name.visit((Style style, String text) -> {
+			int notches = notches(text);
+			if (notches > 0) {
+				TextColor c = style.getColor();
+				int v = c == null ? -1 : c.getValue();
+				if (v == colour(ChatFormatting.BLUE)) n[0] += notches;
+				else if (v == colour(ChatFormatting.WHITE) || v == colour(ChatFormatting.GRAY) || v == colour(ChatFormatting.DARK_GRAY)) n[2] += notches;
+				else n[3] += notches;
+			}
+			return Optional.empty();
+		}, Style.EMPTY);
+		int total = n[0] + n[2] + n[3];
+		if (total == 0 || n[0] > 0 || n[3] == 0) return null;
+		return n[3] * 100 / total;
+	}
+
+	/** Fleshtrap's food now (counted down 20 per tick since the reading), or -1 if unknown. */
+	public static int hunger(String key, long now) {
+		Extra e = extras.get(key);
+		if (e == null || e.hunger < 0) return -1;
+		long ticks = PlantStages.ticksBetween(e.hungerAt, now, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
+		return (int) Math.max(0, e.hunger - ticks * PlantEvents.FLESHTRAP_HUNGER_PER_TICK);
+	}
+
+	public static long decayAt(String key) {
+		Extra e = extras.get(key);
+		return e == null ? -1 : e.decayAt;
+	}
+
 	public static Water water(String key) {
 		return water.get(key);
 	}
@@ -308,6 +412,11 @@ public final class PlotInfo {
 
 	// ---- Saving ------------------------------------------------------------------------------------------------------
 
+	private static final class Saved {
+		Map<String, Reading> readings;
+		Map<String, Extra> extras;
+	}
+
 	private static Path file() {
 		return GreenhouseTool.configDir().resolve("water.json");
 	}
@@ -316,9 +425,9 @@ public final class PlotInfo {
 		Path f = file();
 		if (!Files.exists(f)) return;
 		try (Reader r = Files.newBufferedReader(f)) {
-			Map<String, Reading> m = GSON.fromJson(r, new TypeToken<HashMap<String, Reading>>() {
-			}.getType());
-			if (m != null) readings = new HashMap<>(m);
+			Saved saved = GSON.fromJson(r, Saved.class);
+			if (saved != null && saved.readings != null) readings = new HashMap<>(saved.readings);
+			if (saved != null && saved.extras != null) extras = new HashMap<>(saved.extras);
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't read water.json: {}", e.toString());
 		}
@@ -328,7 +437,10 @@ public final class PlotInfo {
 		dirty = false;
 		try {
 			Files.createDirectories(file().getParent());
-			Files.writeString(file(), GSON.toJson(readings));
+			Saved saved = new Saved();
+			saved.readings = readings;
+			saved.extras = extras;
+			Files.writeString(file(), GSON.toJson(saved));
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't save water.json: {}", e.toString());
 		}

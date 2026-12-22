@@ -90,7 +90,21 @@ public class HudEditScreen extends BaseScreen {
 			void reset() { move(4, 176); }
 			int[] draw(Gfx g, long now) { return GearHud.draw(g, x(), y()); }
 		};
-		boxes = List.of(tracker, hologram, gear);
+		Box coming = new Box("Coming up") {
+			boolean enabled() { return ModConfig.get().comingUp; }
+			void toggle() { ModConfig.get().comingUp = !ModConfig.get().comingUp; }
+			int x() { return ModConfig.get().comingX >= 0 ? ModConfig.get().comingX : ComingUpHud.lastAt[0] >= 0 ? ComingUpHud.lastAt[0] : width - 160; }
+			int y() { return ModConfig.get().comingY >= 0 ? ModConfig.get().comingY : ComingUpHud.lastAt[1]; }
+			void move(int x, int y) { ModConfig.get().comingX = x; ModConfig.get().comingY = y; }
+			void reset() { move(-1, -1); } // back beside the scoreboard
+			int[] draw(Gfx g, long now) {
+				int[] size = ComingUpHud.size(g);
+				int[] at = ComingUpHud.position(g, size);
+				ComingUpHud.draw(g, at[0], at[1], now);
+				return size;
+			}
+		};
+		boxes = List.of(tracker, hologram, gear, coming);
 		active = tracker;
 	}
 
@@ -164,7 +178,8 @@ public class HudEditScreen extends BaseScreen {
 	}
 
 	private void clamp(Box b) {
-		b.move(Math.max(0, Math.min(b.x(), width - b.w)), Math.max(0, Math.min(b.y(), height - b.h)));
+		int x = Math.max(0, Math.min(b.x(), width - b.w)), y = Math.max(0, Math.min(b.y(), height - b.h));
+		if (x != b.x() || y != b.y()) b.move(x, y); // only when it's really off screen (keeps "beside the scoreboard" until moved)
 	}
 
 	@Override

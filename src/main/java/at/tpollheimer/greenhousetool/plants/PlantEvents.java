@@ -1,0 +1,117 @@
+package at.tpollheimer.greenhousetool.plants;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * What's coming up for a plant: when it dries out, falls asleep, is fully charged, starves, can reset or decay. Pure
+ * time maths, no game classes. Times are epoch ms; a time in the past means "now".
+ */
+public final class PlantEvents {
+	public enum Kind {
+		/** Harvest due (the tracker's own alert covers it). */
+		HARVEST(false),
+		/** Magic Jellybean at 108 (has its own alert). */
+		JELLY(false),
+		DRY(true), DECAY(true), GLASSCORN(true), ALOE(true), SLEEP(true), CHARGE(true), HUNGER(true), CHORUS(false);
+
+		/** Whether the coming-up list sends its own chat line and sound when it's due (no double alerts). */
+		public final boolean notifies;
+
+		Kind(boolean notifies) {
+			this.notifies = notifies;
+		}
+	}
+
+	/** {@code key}: the plant (or "" for the plot); {@code plot}: which greenhouse, e.g. "Plot 3". */
+	public record Event(long at, Kind kind, String text, String plot, String key) {
+	}
+
+	public static final int FLESHTRAP_HUNGER_PER_TICK = 20;
+	public static final int GLASSCORN_HARVEST_STAGE = 7;
+
+	private PlantEvents() {
+	}
+
+	/** Time of the tick that is {@code n} ticks away (n ≥ 1), with the next one at {@code nextTick}. */
+	public static long tickAt(long nextTick, long cycle, int n) {
+		return nextTick + (long) Math.max(0, n - 1) * cycle;
+	}
+
+	/**
+	 * Events of one plant. {@code stage}: its stage now (lowest it can be); {@code hunger}: food left now (Fleshtrap) or
+	 * -1; {@code decayAt}/{@code dryAt}: epoch ms or -1.
+	 */
+	public static List<Event> of(StageTable.Crop crop, int stage, boolean placed, long now, long nextTick, long cycle, int hunger, long decayAt,
+			long dryAt, String plot, String key) {
+		List<Event> out = new ArrayList<>();
+		String name = crop.name();
+		int max = crop.maxStage();
+		boolean growing = !placed && stage < max;
+		if (decayAt > 0) out.add(new Event(decayAt, Kind.DECAY, name + " may decay", plot, key));
+		if (nextTick <= 0) return out; // no growth timer yet: nothing to count ticks with
+		if (dryAt > 0) out.add(new Event(dryAt, Kind.DRY, name + " runs dry", plot, key));
+		if (placed) return out;
+
+		// Glasscorn starts over after its last stage: harvest from 7 on, before that
+		if (crop.resets()) {
+			if (stage < GLASSCORN_HARVEST_STAGE) out.add(new Event(tickAt(nextTick, cycle, GLASSCORN_HARVEST_STAGE - stage), Kind.GLASSCORN, name + " harvestable", plot, key));
+			else out.add(new Event(tickAt(nextTick, cycle, max - stage + 1), Kind.GLASSCORN, name + " resets", plot, key));
+			return out;
+		}
+		if (!growing) return out;
+		// All-in Aloe can reset from its first reset stage on
+		int reset = crop.firstResetStage();
+		if (reset > 0) out.add(new Event(stage >= reset ? now : tickAt(nextTick, cycle, reset - stage), Kind.ALOE, name + " can reset", plot, key));
+		// Snoozling / Jerryflower stop at their sleep stages
+		for (int s : crop.sleepStages()) {
+			if (s == stage) {
+				out.add(new Event(now, Kind.SLEEP, name + " is asleep", plot, key));
+				break;
+			}
+			if (s > stage) {
+				out.add(new Event(tickAt(nextTick, cycle, s - stage), Kind.SLEEP, name + " falls asleep", plot, key));
+				break;
+			}
+		}
+		// Thunderling stops once fully charged
+		int full = crop.fullChargeStage();
+		if (full > 0 && full <= max) out.add(new Event(stage >= full ? now : tickAt(nextTick, cycle, full - stage), Kind.CHARGE, name + " fully charged", plot, key));
+		// Fleshtrap stops when its food runs out
+		if (crop.hunger() && hunger >= 0) {
+			int ticks = (hunger + FLESHTRAP_HUNGER_PER_TICK - 1) / FLESHTRAP_HUNGER_PER_TICK;
+			out.add(new Event(ticks <= 0 ? now : tickAt(nextTick, cycle, ticks), Kind.HUNGER, name + " needs meat", plot, key));
+		}
+		return out;
+	}
+
+	private static final Pattern PART = Pattern.compile("(\\d+)\\s*([dhms])");
+
+	/** "1d 4h 3m", "45m 10s" → ms; -1 if there's no time in it. */
+	public static long duration(String text) {
+		if (text == null) return -1;
+		Matcher m = PART.matcher(text.toLowerCase(java.util.Locale.ROOT));
+		long ms = 0;
+		boolean any = false;
+		while (m.find()) {
+			any = true;
+			long n = Long.parseLong(m.group(1));
+			ms += switch (m.group(2)) {
+				case "d" -> n * 86_400_000L;
+				case "h" -> n * 3_600_000L;
+				case "m" -> n * 60_000L;
+				default -> n * 1000L;
+			};
+		}
+		return any ? ms : -1;
+	}
+
+	/** Hypixel's Garden plot number from where the plot is (5x5 grid around the barn), or 0 for the barn. */
+	public static int plotNumber(int column, int row) {
+		int[][] numbers = {{21, 13, 9, 14, 22}, {15, 5, 1, 6, 16}, {10, 2, 0, 3, 11}, {17, 7, 4, 8, 18}, {23, 19, 12, 20, 24}};
+		if (row < 0 || row > 4 || column < 0 || column > 4) return 0;
+		return numbers[row][column];
+	}
+}

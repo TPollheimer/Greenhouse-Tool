@@ -45,11 +45,13 @@ public class SettingsScreen extends BaseScreen {
 			{"Accounts", "Switching Minecraft accounts"}};
 
 	/** Groups that share a topic; every other group is its own topic. */
-	private static final java.util.Map<String, String> PAGE_OF = java.util.Map.of(
-			"Look", "General", "Server textures", "General", "Files", "General",
-			"Tracker HUD", "HUDs", "Hologram panel", "HUDs",
-			"Chorus collision", "Chorus & protection", "Break protection", "Chorus & protection",
-			"Drops that start the montage", "Memes", "How it plays", "Memes", "Your meme files", "Memes");
+	private static final java.util.Map<String, String> PAGE_OF = java.util.Map.ofEntries(
+			java.util.Map.entry("Look", "General"), java.util.Map.entry("Server textures", "General"), java.util.Map.entry("Files", "General"),
+			java.util.Map.entry("Tracker HUD", "HUDs"), java.util.Map.entry("Hologram panel", "HUDs"), java.util.Map.entry("Coming up", "HUDs"),
+			java.util.Map.entry("Layout switch", "HUDs"),
+			java.util.Map.entry("Chorus collision", "Chorus & protection"), java.util.Map.entry("Break protection", "Chorus & protection"),
+			java.util.Map.entry("Drops that start the montage", "Memes"), java.util.Map.entry("How it plays", "Memes"),
+			java.util.Map.entry("Your meme files", "Memes"));
 
 	/** The topic you had open last time. */
 	private static String lastPage = PAGES[0][0];
@@ -127,6 +129,21 @@ public class SettingsScreen extends BaseScreen {
 				toggle(() -> cfg.groundPreview, v -> cfg.groundPreview = v)));
 		rows.add(new Row("Hologram keybinds", "Optional, unbound by default: Controls → Greenhouse Tool",
 				new Action(() -> "Controls…", () -> Platform.openKeyBinds(this), false)));
+
+		section("Layout switch");
+		rows.add(new Row("Step by step", "Checklist in the hologram panel (take out, soil, plant) and \"next\" over the cell to do next",
+				toggle(() -> cfg.layoutSteps, v -> cfg.layoutSteps = v)));
+
+		section("Coming up");
+		rows.add(new Row("Show the coming-up list", "Next harvest, Jellybean 108, dry, decay, asleep, charged, hungry… over all greenhouses",
+				toggle(() -> cfg.comingUp, v -> cfg.comingUp = v)));
+		rows.add(new Row("Only in the Garden", "Hide it everywhere else", toggle(() -> cfg.comingUpOnlyInGarden, v -> cfg.comingUpOnlyInGarden = v)));
+		rows.add(new Row("Lines", "How many events it lists", new Stepper(() -> String.valueOf(cfg.comingUpLines),
+				() -> cfg.comingUpLines = Math.max(1, cfg.comingUpLines - 1), () -> cfg.comingUpLines = Math.min(12, cfg.comingUpLines + 1))));
+		rows.add(new Row("Chat alert when due", "One chat line and sound per plant warning (harvest and Jellybean keep their own alerts)",
+				toggle(() -> cfg.comingUpAlerts, v -> cfg.comingUpAlerts = v)));
+		rows.add(new Row("All greenhouses", "Every plot you've visited, counted forward while you're away (/ght plots)",
+				new Action(() -> "Open…", () -> Platform.setScreen(new PlotsScreen(this)), false)));
 
 		section("Plant timers");
 		rows.add(new Row("Stage & timers over plants", "37/120 · next stage · fully grown in, over every mutation (learns stages from the Diagnostics Tool)",

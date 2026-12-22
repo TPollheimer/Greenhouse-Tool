@@ -48,7 +48,19 @@ public final class StageTable {
 
 	public record Crop(String name, String id, int maxStage, boolean mutation, int w, int h, boolean rotates,
 			boolean stemAgeVaries, int placedAt, Set<String> soils, Map<String, Pose> poses, List<Stage> growing, List<Stage> placed,
-			boolean needsWater, boolean drainsNeighbours, boolean teleports, boolean resets, List<Effect> effects) {
+			boolean needsWater, boolean drainsNeighbours, boolean teleports, boolean resets, List<Effect> effects,
+			long decayMs, boolean hunger, List<Integer> sleepStages, Map<Integer, Integer> resetPercent, int chargePerStage, int chargeLimit) {
+		/** The stage at which a charging plant (Thunderling) is full and stops, or -1. */
+		public int fullChargeStage() {
+			if (chargePerStage <= 0) return -1;
+			return chargeLimit / chargePerStage + 1;
+		}
+
+		/** The first stage from which it can reset (All-in Aloe), or -1. */
+		public int firstResetStage() {
+			return resetPercent.isEmpty() ? -1 : java.util.Collections.min(resetPercent.keySet());
+		}
+
 		public boolean spreadsEffects() {
 			for (Effect e : effects) if (e.name().equals("EffectSpread")) return true;
 			return false;
@@ -71,6 +83,14 @@ public final class StageTable {
 
 	public static List<Crop> crops() {
 		return crops;
+	}
+
+	/** A crop by its name, ignoring case, spaces and punctuation ("All-in Aloe" = "all in aloe"); or null. */
+	public static Crop named(String name) {
+		if (name == null) return null;
+		String want = name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "");
+		for (Crop c : crops) if (c.name().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "").equals(want)) return c;
+		return null;
 	}
 
 	public static List<Crop> forSoil(String soilId) {
@@ -112,7 +132,10 @@ public final class StageTable {
 					o.get("mutation").getAsBoolean(), o.get("w").getAsInt(), o.get("h").getAsInt(), o.get("rotates").getAsBoolean(),
 					o.get("stemAgeVaries").getAsBoolean(), o.get("placedAt").getAsInt(), soils, poses,
 					stages(o.getAsJsonArray("growing"), false), stages(o.getAsJsonArray("placed"), true),
-					bool(o, "needsWater", true), bool(o, "drainsNeighbours", false), bool(o, "teleports", false), bool(o, "resets", false), effects(o));
+					bool(o, "needsWater", true), bool(o, "drainsNeighbours", false), bool(o, "teleports", false), bool(o, "resets", false), effects(o),
+					o.has("decayMs") ? o.get("decayMs").getAsLong() : -1, bool(o, "hunger", false), ints(o, "sleepStages"), resetPercent(o),
+					o.has("charge") ? o.getAsJsonObject("charge").get("perStage").getAsInt() : 0,
+					o.has("charge") ? o.getAsJsonObject("charge").get("limit").getAsInt() : 0);
 			list.add(crop);
 			for (String s : soils) soil.computeIfAbsent(s, k -> new ArrayList<>()).add(crop);
 		}
@@ -142,6 +165,18 @@ public final class StageTable {
 			int from = placed ? -1 : s.get("from").getAsInt(), to = placed ? -1 : s.get("to").getAsInt();
 			out.add(new Stage(from, to, placed, blocks, stands));
 		}
+		return out;
+	}
+
+	private static List<Integer> ints(JsonObject o, String key) {
+		List<Integer> out = new ArrayList<>();
+		if (o.has(key)) for (JsonElement e : o.getAsJsonArray(key)) out.add(e.getAsInt());
+		return out;
+	}
+
+	private static Map<Integer, Integer> resetPercent(JsonObject o) {
+		Map<Integer, Integer> out = new HashMap<>();
+		if (o.has("resetPercent")) for (var e : o.getAsJsonObject("resetPercent").entrySet()) out.put(Integer.parseInt(e.getKey()), e.getValue().getAsInt());
 		return out;
 	}
 

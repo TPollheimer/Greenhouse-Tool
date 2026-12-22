@@ -1,0 +1,150 @@
+package at.tpollheimer.greenhousetool.ui;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.client.Minecraft;
+
+import at.tpollheimer.greenhousetool.compat.Gfx;
+import at.tpollheimer.greenhousetool.compat.Platform;
+import at.tpollheimer.greenhousetool.config.ModConfig;
+import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
+import at.tpollheimer.greenhousetool.plants.Greenhouses;
+import at.tpollheimer.greenhousetool.plants.PlantEvents;
+import at.tpollheimer.greenhousetool.theme.Theme;
+import at.tpollheimer.greenhousetool.theme.Themes;
+import at.tpollheimer.greenhousetool.util.Fmt;
+
+/**
+ * "Coming up": the next things that need you, across all your greenhouses, soonest first (harvest, Jellybean 108, a
+ * plant running dry or decaying, Glasscorn, Aloe, Snoozling asleep, Thunderling charged, Fleshtrap hungry).
+ * By default it sits on the right, under the meme corner, so it doesn't land on the tracker, hologram or gear boxes.
+ */
+public final class ComingUpHud {
+	private static final int PAD = 6, LINE = 10, MAX_W = 230;
+
+	private ComingUpHud() {
+	}
+
+	public static boolean visible() {
+		ModConfig cfg = ModConfig.get();
+		if (!cfg.comingUp || Minecraft.getInstance().player == null) return false;
+		if (cfg.comingUpOnlyInGarden && !SkyblockerBridge.isInGarden()) return false;
+		return !(Platform.screen() instanceof HudEditScreen);
+	}
+
+	public static void render(Gfx g) {
+		if (!visible()) return;
+		int[] size = size(g);
+		int[] at = position(g, size);
+		draw(g, at[0], at[1], System.currentTimeMillis());
+	}
+
+	private static int[] autoAt;
+	/** Where it was last drawn (the HUD editor drags from there). */
+	static int[] lastAt = {-1, 40};
+	private static long autoAtWhen;
+
+	/**
+	 * Where it goes. Until you move it (x/y -1), it sits just left of the scoreboard, level with its top: the right
+	 * edge is the scoreboard's, the left column has the tracker, hologram and gear boxes.
+	 */
+	public static int[] position(Gfx g, int[] size) {
+		ModConfig cfg = ModConfig.get();
+		if (cfg.comingX >= 0 && cfg.comingY >= 0) return new int[] {cfg.comingX, cfg.comingY};
+		long now = System.currentTimeMillis();
+		if (autoAt == null || now - autoAtWhen > 2000) {
+			autoAt = besideScoreboard(g);
+			autoAtWhen = now;
+		}
+		int w = Platform.guiWidth();
+		int x = cfg.comingX >= 0 ? cfg.comingX : Math.max(0, w - autoAt[0] - size[0] - 6);
+		int y = cfg.comingY >= 0 ? cfg.comingY : autoAt[1];
+		lastAt = new int[] {x, y};
+		return lastAt;
+	}
+
+	/** {scoreboard width, its top}, the way vanilla lays the sidebar out (centred a bit low on the right). */
+	private static int[] besideScoreboard(Gfx g) {
+		var lines = SkyblockerBridge.scoreboardLines();
+		if (lines.isEmpty()) return new int[] {0, 40};
+		int width = 0;
+		for (var l : lines) width = Math.max(width, g.width(l.getString()) + 16);
+		int height = (lines.size() + 1) * 9;
+		int top = Platform.guiHeight() / 2 + height / 3 - height;
+		return new int[] {width + 3, Math.max(4, top)};
+	}
+
+	public record Row(String when, String text, String plot, boolean now, PlantEvents.Kind kind) {
+	}
+
+	private static List<Row> cached;
+	private static long cachedAt;
+
+	static List<Row> rows(long now) {
+		if (cached != null && now - cachedAt < 500 && now >= cachedAt) return cached;
+		List<Row> out = new ArrayList<>();
+		int max = Math.max(1, ModConfig.get().comingUpLines);
+		for (PlantEvents.Event e : Greenhouses.upcoming(now)) {
+			if (out.size() >= max) break;
+			if (e.at() < now - 30 * 60_000L && stale(e.kind())) continue; // long gone (harvested, or started over)
+			boolean due = e.at() <= now;
+			out.add(new Row(due ? "now" : Fmt.duration(e.at() - now), e.text(), e.plot(), due, e.kind()));
+		}
+		cached = out;
+		cachedAt = now;
+		return out;
+	}
+
+	public static int[] size(Gfx g) {
+		return layout(g, Themes.current(), rows(System.currentTimeMillis()));
+	}
+
+	private static int[] layout(Gfx g, Theme t, List<Row> rows) {
+		int w = g.width(t.label("Coming up"));
+		for (Row r : rows) w = Math.max(w, g.width(r.when) + 6 + g.width(r.text) + (r.plot.isEmpty() ? 0 : 6 + g.width(r.plot)));
+		if (rows.isEmpty()) w = Math.max(w, g.width("Nothing known yet"));
+		return new int[] {Math.min(MAX_W, w) + 2 * PAD, 4 + LINE + Math.max(1, rows.size()) * LINE + 3};
+	}
+
+	public static int[] draw(Gfx g, int x, int y, long now) {
+		Theme t = Themes.current();
+		List<Row> rows = rows(now);
+		int[] size = layout(g, t, rows);
+		int w = size[0], h = size[1];
+		g.fill(x, y, x + w, y + h, t.hudFill);
+		g.fill(x, y, x + w, y + 1, t.hudBorder);
+		g.fill(x, y + h - 1, x + w, y + h, t.hudBorder);
+		g.fill(x + w - 1, y, x + w, y + h, t.hudBorder);
+		g.fill(x, y, x + 2, y + h, t.hudAccent);
+		g.text(t.label("Coming up"), x + PAD, y + 4, t.hudAccent, t.textShadow);
+		int ry = y + 4 + LINE;
+		if (rows.isEmpty()) {
+			g.text("Nothing known yet", x + PAD, ry, t.textFaint, t.textShadow);
+			return size;
+		}
+		int whenW = 0;
+		for (Row r : rows) whenW = Math.max(whenW, g.width(r.when));
+		for (Row r : rows) {
+			int colour = r.now ? (bad(r.kind) ? t.bad : t.good) : t.textSecondary;
+			g.text(r.when, x + PAD, ry, colour, t.textShadow);
+			int plotW = r.plot.isEmpty() ? 0 : g.width(r.plot);
+			int tx = x + PAD + whenW + 6;
+			g.text(g.clip(r.text, x + w - PAD - tx - (plotW > 0 ? plotW + 6 : 0)), tx, ry, r.now ? t.text : t.textSecondary, t.textShadow);
+			if (plotW > 0) g.text(r.plot, x + w - PAD - plotW, ry, t.textFaint, t.textShadow);
+			ry += LINE;
+		}
+		return size;
+	}
+
+	/** Events that are over once they're past (the others hold until you act: asleep, charged, hungry, dry). */
+	private static boolean stale(PlantEvents.Kind k) {
+		return k == PlantEvents.Kind.HARVEST || k == PlantEvents.Kind.JELLY || k == PlantEvents.Kind.GLASSCORN || k == PlantEvents.Kind.CHORUS;
+	}
+
+	/** Things that cost you something if you don't act (red when due) vs. things that are ready (green). */
+	private static boolean bad(PlantEvents.Kind k) {
+		return k == PlantEvents.Kind.DRY || k == PlantEvents.Kind.DECAY || k == PlantEvents.Kind.ALOE || k == PlantEvents.Kind.GLASSCORN
+				|| k == PlantEvents.Kind.HUNGER || k == PlantEvents.Kind.CHORUS || k == PlantEvents.Kind.SLEEP;
+	}
+}

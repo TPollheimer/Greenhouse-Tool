@@ -64,6 +64,16 @@ public final class ModConfig {
 	public int fortuneThreshold = 2000;
 	/** Title, sound, chat and HUD countdown for a Magic Jellybean at 108/120. */
 	public boolean jellyAlert = true;
+	/** "Coming up": the next events across all greenhouses. -1/-1 = beside the scoreboard until moved. */
+	public boolean comingUp = true;
+	public boolean comingUpOnlyInGarden = true;
+	public int comingUpLines = 5;
+	public int comingX = -1;
+	public int comingY = -1;
+	/** A chat line and sound when a plant warning comes due (dry, decay, asleep, charged, hungry, Glasscorn, Aloe). */
+	public boolean comingUpAlerts = true;
+	/** Step-by-step switch to a pasted layout (checklist in the hologram panel, "next" over the cell). */
+	public boolean layoutSteps = true;
 	/** Mouse speed while the etherwarp zoom is fully in, in percent (100 = unchanged). */
 	public int etherZoomMouse = 50;
 	/** Only zoom when the block you aim at is at least this many blocks away. */

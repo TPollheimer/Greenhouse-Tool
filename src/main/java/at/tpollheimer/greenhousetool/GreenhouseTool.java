@@ -90,6 +90,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		if (isSkyblockerLoaded()) {
 			GroundPreview.init();
 			at.tpollheimer.greenhousetool.plants.PlantTimers.init();
+			at.tpollheimer.greenhousetool.integration.LayoutSwitch.init();
 		}
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -112,6 +113,8 @@ public class GreenhouseTool implements ClientModInitializer {
 			if (isSkyblockerLoaded()) {
 				GroundPreview.tick();
 				at.tpollheimer.greenhousetool.plants.PlantTimers.tick();
+				at.tpollheimer.greenhousetool.integration.LayoutSwitch.tick();
+				if (client.player != null && client.player.tickCount % 20 == 0) at.tpollheimer.greenhousetool.plants.Greenhouses.tick(System.currentTimeMillis());
 			}
 			if (Prices.mode().usesBazaar() && client.player != null) Prices.refreshBazaarIfStale();
 		});
@@ -180,6 +183,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		Platform.registerHud(NAMESPACE, "gear", GearHud::render);
 		Platform.registerHud(NAMESPACE, "meme", GemstoneMeme::render);
 		Platform.registerHud(NAMESPACE, "jelly", at.tpollheimer.greenhousetool.plants.JellyAlert::render);
+		Platform.registerHud(NAMESPACE, "coming_up", at.tpollheimer.greenhousetool.ui.ComingUpHud::render);
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			dispatcher.register(commands("ght"));
@@ -194,6 +198,7 @@ public class GreenhouseTool implements ClientModInitializer {
 				.executes(ctx -> open(new GreenhouseScreen()))
 				.then(ClientCommands.literal("tracker").executes(ctx -> open(new GreenhouseScreen(GreenhouseScreen.Tab.TRACKER))))
 				.then(ClientCommands.literal("settings").executes(ctx -> open(new SettingsScreen(null))))
+				.then(ClientCommands.literal("plots").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.PlotsScreen(null))))
 				.then(ClientCommands.literal("plants").then(ClientCommands.literal("dump").executes(ctx -> {
 					ctx.getSource().sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
 							.append(Component.literal(at.tpollheimer.greenhousetool.plants.PlantTimers.dump()).withStyle(ChatFormatting.GRAY)));

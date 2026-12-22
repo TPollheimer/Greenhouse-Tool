@@ -1,0 +1,131 @@
+package at.tpollheimer.greenhousetool;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import at.tpollheimer.greenhousetool.integration.LayoutPlan;
+import at.tpollheimer.greenhousetool.plants.PlantEvents;
+import at.tpollheimer.greenhousetool.plants.StageTable;
+
+/** Plant warnings (what's coming up) and the layout switch steps. */
+class ComingUpTest {
+	private static final long H = 3_600_000L, NOW = 1_000_000_000L, NEXT = NOW + H, CYCLE = 4 * H;
+
+	private static StageTable.Crop crop(String name, int max, boolean resets, boolean hunger, List<Integer> sleep, Map<Integer, Double> reset, int perStage,
+			int limit) {
+		return new StageTable.Crop(name, name, max, true, 1, 1, true, false, max, Set.of("minecraft:farmland"), Map.of(), List.of(), List.of(), true, false,
+				false, resets, List.of(), 3 * 24 * H, hunger, sleep, reset, perStage, limit);
+	}
+
+	private static List<PlantEvents.Event> of(StageTable.Crop c, int stage, int hunger, long decayAt, long dryAt) {
+		return PlantEvents.of(c, stage, false, NOW, NEXT, CYCLE, hunger, decayAt, dryAt, "Plot 1", "k");
+	}
+
+	private static PlantEvents.Event only(List<PlantEvents.Event> events, PlantEvents.Kind kind) {
+		PlantEvents.Event found = null;
+		for (PlantEvents.Event e : events) {
+			if (e.kind() != kind) continue;
+			assertNull(found, "two " + kind);
+			found = e;
+		}
+		return found;
+	}
+
+	@Test
+	void snoozlingSleeps() {
+		StageTable.Crop c = crop("Snoozling", 20, false, false, List.of(5, 10, 15), Map.of(), 0, 0);
+		assertEquals(NEXT + 2 * CYCLE, only(of(c, 2, -1, -1, -1), PlantEvents.Kind.SLEEP).at()); // 3 ticks to stage 5
+		PlantEvents.Event asleep = only(of(c, 10, -1, -1, -1), PlantEvents.Kind.SLEEP);
+		assertEquals(NOW, asleep.at());
+		assertTrue(asleep.text().contains("asleep"));
+	}
+
+	@Test
+	void thunderlingAndAloe() {
+		StageTable.Crop thunder = crop("Thunderling", 16, false, false, List.of(), Map.of(), 2000, 16000);
+		assertEquals(9, thunder.fullChargeStage());
+		assertEquals(NEXT + 3 * CYCLE, only(of(thunder, 5, -1, -1, -1), PlantEvents.Kind.CHARGE).at());
+		StageTable.Crop aloe = crop("All-in Aloe", 27, false, false, List.of(), Map.of(4, 3.0, 27, 72.0), 0, 0);
+		assertEquals(NEXT, only(of(aloe, 3, -1, -1, -1), PlantEvents.Kind.ALOE).at());
+		assertEquals(NOW, only(of(aloe, 12, -1, -1, -1), PlantEvents.Kind.ALOE).at());
+	}
+
+	@Test
+	void glasscornAndFleshtrap() {
+		StageTable.Crop glass = crop("Glasscorn", 9, true, false, List.of(), Map.of(), 0, 0);
+		assertTrue(only(of(glass, 3, -1, -1, -1), PlantEvents.Kind.GLASSCORN).text().contains("harvestable"));
+		PlantEvents.Event resets = only(of(glass, 8, -1, -1, -1), PlantEvents.Kind.GLASSCORN);
+		assertTrue(resets.text().contains("resets"));
+		assertEquals(NEXT + CYCLE, resets.at()); // after stage 9
+		StageTable.Crop flesh = crop("Fleshtrap", 14, false, true, List.of(), Map.of(), 0, 0);
+		assertEquals(NEXT + CYCLE, only(of(flesh, 2, 40, -1, -1), PlantEvents.Kind.HUNGER).at()); // 40 food: 2 ticks
+		assertNull(only(of(flesh, 2, -1, -1, -1), PlantEvents.Kind.HUNGER)); // no reading, no guess
+	}
+
+	@Test
+	void decayDryAndPlaced() {
+		StageTable.Crop c = crop("Lonelily", 10, false, false, List.of(), Map.of(), 0, 0);
+		List<PlantEvents.Event> e = of(c, 4, -1, NOW + 5 * H, NOW + 2 * H);
+		assertEquals(NOW + 5 * H, only(e, PlantEvents.Kind.DECAY).at());
+		assertEquals(NOW + 2 * H, only(e, PlantEvents.Kind.DRY).at());
+		// Placed plants only decay / dry, nothing about growing
+		List<PlantEvents.Event> placed = PlantEvents.of(c, 10, true, NOW, NEXT, CYCLE, -1, NOW + H, -1, "Plot 1", "k");
+		assertEquals(1, placed.size());
+		assertEquals(PlantEvents.Kind.DECAY, placed.getFirst().kind());
+		// No harvest/jelly chat line from the list: those have their own alerts
+		assertFalse(PlantEvents.Kind.HARVEST.notifies);
+		assertFalse(PlantEvents.Kind.JELLY.notifies);
+		assertTrue(PlantEvents.Kind.DRY.notifies);
+	}
+
+	@Test
+	void durations() {
+		assertEquals(26 * H + 3 * 60_000L, PlantEvents.duration(" 1d 2h 3m"));
+		assertEquals(45 * 60_000L + 10_000L, PlantEvents.duration("45m 10s"));
+		assertEquals(-1, PlantEvents.duration("soon"));
+	}
+
+	private static int[][] grid(int fill) {
+		int[][] g = new int[10][10];
+		for (int[] col : g) java.util.Arrays.fill(col, fill);
+		return g;
+	}
+
+	@Test
+	void layoutSteps() {
+		int[][] current = grid(0), target = grid(-1);
+		// A 2x2 Fleshtrap (id 26) where the layout wants nothing: one plant to take out, not four
+		for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) {
+			current[x][z] = 26;
+			target[x][z] = 0;
+		}
+		// Two wheat next to each other (id 1) still count as two
+		target[5][5] = 1;
+		target[6][5] = 1;
+		// Mushrooms are interchangeable
+		current[9][9] = 48;
+		target[9][9] = 49;
+		LayoutPlan.Plan plan = LayoutPlan.of(current, target, 0, id -> id == 26 ? "Fleshtrap" : id == 1 ? "Wheat" : "crop " + id, id -> id == 26 ? 4 : 1);
+		assertEquals(1, plan.removes().size());
+		assertEquals("Fleshtrap", plan.removes().getFirst().crop());
+		assertEquals(Map.of("Wheat", 2), plan.plants());
+		assertTrue(plan.next().remove());
+		// Ground blocks to fix come before planting
+		current[0][0] = current[1][0] = current[0][1] = current[1][1] = 0;
+		LayoutPlan.Plan soil = LayoutPlan.of(current, target, 3, id -> "Wheat", id -> 1);
+		assertNull(soil.next());
+		assertTrue(soil.soilNext());
+		LayoutPlan.Plan plant = LayoutPlan.of(current, target, 0, id -> "Wheat", id -> 1);
+		assertEquals("row 6, col 6", plant.next().where());
+		current[5][5] = current[6][5] = 1;
+		assertTrue(LayoutPlan.of(current, target, 0, id -> "Wheat", id -> 1).done());
+	}
+}

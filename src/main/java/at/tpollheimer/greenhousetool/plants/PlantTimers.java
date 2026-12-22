@@ -97,6 +97,7 @@ public final class PlantTimers {
 		StageTable.load();
 		load();
 		PlotInfo.load();
+		Greenhouses.load();
 		try {
 			LevelRenderExtractionCallback.EVENT.register(PlantTimers::render);
 		} catch (Throwable t) {
@@ -125,6 +126,7 @@ public final class PlantTimers {
 			if (!boxes.isEmpty()) boxes = List.of();
 			plants = List.of();
 			cornerX = Integer.MIN_VALUE; // read the plot again when you come back
+			Greenhouses.saveIfDirty();
 			return;
 		}
 		tick++;
@@ -177,6 +179,8 @@ public final class PlantTimers {
 			PlotInfo.readWaterBars(mc, plants, cornerX, cornerZ);
 			PlotInfo.saveIfDirty();
 		}
+		// Fleshtrap's food bar
+		if (tick % 20 == 0) PlotInfo.readHungerBars(mc, plants, cornerX, cornerZ);
 		if (tick % 10 == 0) labels = buildLabels(System.currentTimeMillis());
 	}
 
@@ -226,6 +230,10 @@ public final class PlantTimers {
 			if (learnFrom(stack.getHoverName().getString(), stages)) return;
 			ItemLore lore = stack.get(DataComponents.LORE);
 			if (lore == null) continue;
+			// "Decay attempt in …" / "Age: …" on the growth page
+			List<String> loreText = new ArrayList<>();
+			for (Component line : lore.lines()) loreText.add(line.getString());
+			PlotInfo.decayReading(key(lookedAt), lookedAt.crop(), loreText);
 			for (Component line : lore.lines()) {
 				// "Water: 45/100" on the water bucket page
 				Double w = PlotInfo.waterFromLore(line.getString());
@@ -328,7 +336,11 @@ public final class PlantTimers {
 		List<Box> waterBoxes = new ArrayList<>();
 		PlotInfo.update(plants, now);
 		ModConfig cfg = ModConfig.get();
+		// The cell the layout switch says to do next gets its own "next" label instead of these
+		var switchPlan = at.tpollheimer.greenhousetool.integration.LayoutSwitch.plan();
+		var nextStep = switchPlan == null ? null : switchPlan.next();
 		for (StageMatcher.Found p : plants) {
+			if (covers(p, nextStep)) continue;
 			// Water: a line under the stage, and a coloured box on the soil
 			PlotInfo.Water w = PlotInfo.water(key(p));
 			if (w != null) {
@@ -359,7 +371,7 @@ public final class PlantTimers {
 		long nextTick = HarvestTracker.nextStageAt(now);
 		for (StageMatcher.Found p : plants) {
 			StageTable.Crop crop = p.crop();
-			if (!crop.mutation() || p.placed() || crop.maxStage() <= 1) continue;
+			if (!crop.mutation() || p.placed() || crop.maxStage() <= 1 || covers(p, nextStep)) continue;
 			int max = crop.maxStage();
 			int from = p.from(), to = p.to();
 			Known k = known.get(key(p));
@@ -381,7 +393,14 @@ public final class PlantTimers {
 			out.add(new Label(p.top(), Component.literal(text).withStyle(colour)));
 		}
 		JellyAlert.update(jellyEta);
+		Greenhouses.update(cornerX, cornerZ, plants, now);
 		return out;
+	}
+
+	/** Whether the plant covers the layout switch's next cell (same corner as Skyblocker's paste: ours + 0). */
+	private static boolean covers(StageMatcher.Found p, at.tpollheimer.greenhousetool.integration.LayoutPlan.Step step) {
+		if (step == null) return false;
+		return step.x() >= p.x() && step.x() < p.x() + p.crop().w() && step.z() >= p.z() && step.z() < p.z() + p.crop().h();
 	}
 
 	/** For checking the stage recognition: every plant found, with its crop and stages, written to a file. */
