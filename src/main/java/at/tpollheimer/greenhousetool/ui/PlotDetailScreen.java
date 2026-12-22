@@ -185,12 +185,13 @@ public class PlotDetailScreen extends BaseScreen {
 		out.add(Component.literal(pl.crop).withStyle(ChatFormatting.AQUA));
 		out.add(Component.literal(pl.placed ? "Placed" : growing ? "Stage " + stage + "/" + pl.max : "Fully grown").withStyle(ChatFormatting.GRAY));
 		if (water != null && growing) out.add(Component.literal(String.format(Locale.ROOT, "Water %.0f%%", water)).withStyle(water <= 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
-		if (pl.decayAt > 0 && pl.mutates > 0) {
-			out.add(Component.literal("Decay: " + pl.mutates + " more mutation" + (pl.mutates == 1 ? "" : "s") + " first").withStyle(ChatFormatting.GREEN));
-			String timer = pl.decayAt <= now ? "timer done" : "timer " + Fmt.duration(pl.decayAt - now);
-			out.add(Component.literal("  (" + timer + ")").withStyle(ChatFormatting.DARK_GRAY));
-		} else if (pl.decayAt > 0 && pl.mutates == 0) {
-			out.add(Component.literal("No mutations left: may decay " + (pl.decayAt <= now ? "now" : "in " + Fmt.duration(pl.decayAt - now))).withStyle(ChatFormatting.RED));
+		if (pl.mutatesKnown && !pl.canDecay) {
+			out.add(Component.literal("Decay: " + pl.mutates + " more mutation" + (pl.mutates == 1 ? "" : "s") + " first"
+					+ (pl.pooled ? " (shared with its kind here)" : "")).withStyle(ChatFormatting.GREEN));
+			if (pl.decayAt > 0) out.add(Component.literal("  next check in " + Fmt.duration(Math.max(0, pl.decayAt - now)) + ", then +24h each time").withStyle(ChatFormatting.DARK_GRAY));
+		} else if (pl.decayAt > 0) {
+			out.add(Component.literal((pl.mutatesKnown ? "No mutations left: " : "") + "may decay " + (pl.decayAt <= now ? "now" : "in " + Fmt.duration(pl.decayAt - now)))
+					.withStyle(ChatFormatting.RED));
 		}
 		out.add(Component.literal("Row " + (pl.z + 1) + ", column " + (pl.x + 1)).withStyle(ChatFormatting.DARK_GRAY));
 		for (PlantEvents.Event e : s.events) {

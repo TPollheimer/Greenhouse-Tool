@@ -1,0 +1,429 @@
+{
+ "source": "SkyShards Greenhouse data.json (MIT, (c) 2026 Campion), commit 8b0535c140baa25b0b33c57807426e254008a6a8",
+ "recipes": {
+  "Ashwreath": [
+   {
+    "crop": "Nether Wart",
+    "count": 2
+   },
+   {
+    "crop": "Fire",
+    "count": 2
+   }
+  ],
+  "Choconut": [
+   {
+    "crop": "Cocoa Beans",
+    "count": 2
+   }
+  ],
+  "Dustgrain": [
+   {
+    "crop": "Wheat",
+    "count": 2
+   }
+  ],
+  "Gloomgourd": [
+   {
+    "crop": "Pumpkin",
+    "count": 1
+   },
+   {
+    "crop": "Melon",
+    "count": 1
+   }
+  ],
+  "Lonelily": [],
+  "Scourroot": [
+   {
+    "crop": "Potato",
+    "count": 1
+   },
+   {
+    "crop": "Carrot",
+    "count": 1
+   }
+  ],
+  "Shadevine": [
+   {
+    "crop": "Cactus",
+    "count": 1
+   },
+   {
+    "crop": "Sugar Cane",
+    "count": 1
+   }
+  ],
+  "Veilshroom": [
+   {
+    "crop": "Red Mushroom",
+    "count": 1
+   },
+   {
+    "crop": "Brown Mushroom",
+    "count": 1
+   }
+  ],
+  "Witherbloom": [
+   {
+    "crop": "Dead Plant",
+    "count": 4
+   }
+  ],
+  "Chocoberry": [
+   {
+    "crop": "Choconut",
+    "count": 6
+   },
+   {
+    "crop": "Gloomgourd",
+    "count": 2
+   }
+  ],
+  "Cindershade": [
+   {
+    "crop": "Ashwreath",
+    "count": 4
+   },
+   {
+    "crop": "Witherbloom",
+    "count": 4
+   }
+  ],
+  "Coalroot": [
+   {
+    "crop": "Ashwreath",
+    "count": 5
+   },
+   {
+    "crop": "Scourroot",
+    "count": 3
+   }
+  ],
+  "Creambloom": [
+   {
+    "crop": "Choconut",
+    "count": 8
+   }
+  ],
+  "Duskbloom": [
+   {
+    "crop": "Moonflower",
+    "count": 2
+   },
+   {
+    "crop": "Shadevine",
+    "count": 2
+   },
+   {
+    "crop": "Sunflower",
+    "count": 2
+   },
+   {
+    "crop": "Dustgrain",
+    "count": 2
+   }
+  ],
+  "Thornshade": [
+   {
+    "crop": "Wild Rose",
+    "count": 4
+   },
+   {
+    "crop": "Veilshroom",
+    "count": 4
+   }
+  ],
+  "Blastberry": [
+   {
+    "crop": "Chocoberry",
+    "count": 5
+   },
+   {
+    "crop": "Ashwreath",
+    "count": 3
+   }
+  ],
+  "Cheesebite": [
+   {
+    "crop": "Creambloom",
+    "count": 4
+   },
+   {
+    "crop": "Fermento",
+    "count": 4
+   }
+  ],
+  "Chloronite": [
+   {
+    "crop": "Coalroot",
+    "count": 6
+   },
+   {
+    "crop": "Thornshade",
+    "count": 2
+   }
+  ],
+  "Do-not-eat-shroom": [
+   {
+    "crop": "Veilshroom",
+    "count": 4
+   },
+   {
+    "crop": "Scourroot",
+    "count": 4
+   }
+  ],
+  "Fleshtrap": [
+   {
+    "crop": "Cindershade",
+    "count": 4
+   },
+   {
+    "crop": "Lonelily",
+    "count": 4
+   }
+  ],
+  "Magic Jellybean": [
+   {
+    "crop": "Sugar Cane",
+    "count": 5
+   },
+   {
+    "crop": "Duskbloom",
+    "count": 3
+   }
+  ],
+  "Noctilume": [
+   {
+    "crop": "Duskbloom",
+    "count": 6
+   },
+   {
+    "crop": "Lonelily",
+    "count": 6
+   }
+  ],
+  "Snoozling": [
+   {
+    "crop": "Creambloom",
+    "count": 4
+   },
+   {
+    "crop": "Dustgrain",
+    "count": 3
+   },
+   {
+    "crop": "Witherbloom",
+    "count": 3
+   },
+   {
+    "crop": "Duskbloom",
+    "count": 3
+   },
+   {
+    "crop": "Thornshade",
+    "count": 3
+   }
+  ],
+  "Soggybud": [
+   {
+    "crop": "Melon",
+    "count": 2
+   },
+   {
+    "crop": "Gloomgourd",
+    "count": 2
+   }
+  ],
+  "Chorus Fruit": [
+   {
+    "crop": "Chloronite",
+    "count": 5
+   },
+   {
+    "crop": "Magic Jellybean",
+    "count": 3
+   }
+  ],
+  "PlantBoy Advance": [
+   {
+    "crop": "Snoozling",
+    "count": 6
+   },
+   {
+    "crop": "Thunderling",
+    "count": 6
+   }
+  ],
+  "Puffercloud": [
+   {
+    "crop": "Snoozling",
+    "count": 2
+   },
+   {
+    "crop": "Do-not-eat-shroom",
+    "count": 6
+   }
+  ],
+  "Shellfruit": [],
+  "Startlevine": [
+   {
+    "crop": "Blastberry",
+    "count": 4
+   },
+   {
+    "crop": "Cheesebite",
+    "count": 4
+   }
+  ],
+  "Stoplight Petal": [
+   {
+    "crop": "Snoozling",
+    "count": 4
+   },
+   {
+    "crop": "Noctilume",
+    "count": 4
+   }
+  ],
+  "Thunderling": [
+   {
+    "crop": "Soggybud",
+    "count": 5
+   },
+   {
+    "crop": "Noctilume",
+    "count": 3
+   }
+  ],
+  "Turtlellini": [
+   {
+    "crop": "Soggybud",
+    "count": 4
+   },
+   {
+    "crop": "Choconut",
+    "count": 4
+   }
+  ],
+  "Zombud": [
+   {
+    "crop": "Dead Plant",
+    "count": 4
+   },
+   {
+    "crop": "Cindershade",
+    "count": 2
+   },
+   {
+    "crop": "Fleshtrap",
+    "count": 2
+   }
+  ],
+  "All-in Aloe": [
+   {
+    "crop": "Magic Jellybean",
+    "count": 6
+   },
+   {
+    "crop": "PlantBoy Advance",
+    "count": 2
+   }
+  ],
+  "Devourer": [
+   {
+    "crop": "Puffercloud",
+    "count": 4
+   },
+   {
+    "crop": "Zombud",
+    "count": 4
+   }
+  ],
+  "Glasscorn": [
+   {
+    "crop": "Startlevine",
+    "count": 6
+   },
+   {
+    "crop": "Chloronite",
+    "count": 6
+   }
+  ],
+  "Godseed": [],
+  "Jerryflower": [],
+  "Phantomleaf": [
+   {
+    "crop": "Chorus Fruit",
+    "count": 4
+   },
+   {
+    "crop": "Shellfruit",
+    "count": 4
+   }
+  ],
+  "Timestalk": [
+   {
+    "crop": "Stoplight Petal",
+    "count": 4
+   },
+   {
+    "crop": "Chorus Fruit",
+    "count": 2
+   },
+   {
+    "crop": "Shellfruit",
+    "count": 2
+   }
+  ]
+ },
+ "minimum": {
+  "Wheat": 12,
+  "Potato": 12,
+  "Carrot": 12,
+  "Pumpkin": 12,
+  "Melon": 12,
+  "Cocoa Beans": 12,
+  "Sugar Cane": 12,
+  "Cactus": 12,
+  "Nether Wart": 12,
+  "Red Mushroom": 12,
+  "Brown Mushroom": 12,
+  "Moonflower": 12,
+  "Sunflower": 12,
+  "Wild Rose": 12,
+  "Dead Plant": 10,
+  "Ashwreath": 10,
+  "Choconut": 10,
+  "Dustgrain": 10,
+  "Gloomgourd": 10,
+  "Lonelily": 10,
+  "Scourroot": 10,
+  "Shadevine": 10,
+  "Veilshroom": 10,
+  "Witherbloom": 10,
+  "Chocoberry": 10,
+  "Cindershade": 8,
+  "Coalroot": 10,
+  "Creambloom": 8,
+  "Duskbloom": 8,
+  "Thornshade": 8,
+  "Blastberry": 8,
+  "Cheesebite": 8,
+  "Chloronite": 8,
+  "Do-not-eat-shroom": 8,
+  "Fleshtrap": 6,
+  "Magic Jellybean": "infinite",
+  "Noctilume": 8,
+  "Snoozling": 8,
+  "Soggybud": 8,
+  "Chorus Fruit": 6,
+  "PlantBoy Advance": 6,
+  "Puffercloud": 6,
+  "Shellfruit": 6,
+  "Startlevine": 6,
+  "Thunderling": 6,
+  "Zombud": 6
+ }
+}

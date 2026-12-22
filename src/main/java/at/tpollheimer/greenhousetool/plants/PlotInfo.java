@@ -57,14 +57,21 @@ public final class PlotInfo {
 	public static final class Extra {
 		public String crop;
 		public long decayAt = -1;
-		/** "Mutates Remaining" when read (-1 unknown), and when the decay info was read. */
-		public int mutates = -1;
+		/** "Mutates Remaining" (counted down as it helps; may go below 0) once read, "Times Mutated", when read. */
+		public boolean mutatesKnown;
+		public int mutates;
+		public int helped;
 		public long decayReadAt;
 		public int hunger = -1;
 		public long hungerAt;
 
 		Extra(String crop) {
 			this.crop = crop;
+		}
+
+		@SuppressWarnings("unused") // Gson: keeps the defaults above for fields missing in older files
+		private Extra() {
+			this("");
 		}
 	}
 
@@ -80,6 +87,7 @@ public final class PlotInfo {
 	private static long wateringUntil;
 	/** Cells that had no plant at the last scan (a plant appearing there starts at 0 % water). */
 	private static Set<String> emptyBefore = null;
+	private static long emptyBeforeAt;
 	private static int scanCornerX = Integer.MIN_VALUE, scanCornerZ;
 
 	private static Map<String, Water> water = Map.of();
@@ -210,7 +218,7 @@ public final class PlotInfo {
 	 * clicked there; otherwise it was only not loaded yet (coming back from the hub, armor stands arrive late). A
 	 * reading is only dropped when you touched that plant, or it's been missing (or another crop) in 3 scans over 45 s.
 	 */
-	static void onScan(List<StageMatcher.Found> plants, int cornerX, int cornerZ) {
+	static void onScan(List<StageMatcher.Found> plants, int cornerX, int cornerZ, boolean settled) {
 		Set<String> occupied = new HashSet<>();
 		Map<String, StageMatcher.Found> byKey = new HashMap<>();
 		for (StageMatcher.Found p : plants) {
@@ -225,11 +233,34 @@ public final class PlotInfo {
 				reading(PlantTimers.key(p), p.crop().name(), 0, PlantTimers.stageNow(p));
 			}
 		}
-		Set<String> empty = new HashSet<>();
-		for (int x = 0; x < 10; x++) for (int z = 0; z < 10; z++) if (!occupied.contains(x + "," + z)) empty.add(x + "," + z);
-		emptyBefore = plants.isEmpty() ? null : empty; // an empty scan is more likely "not loaded yet" than "all harvested"
-		scanCornerX = cornerX;
-		scanCornerZ = cornerZ;
+		// New mutations that spawned by themselves: credit the neighbours their recipe used. Only from a plot that
+		// has settled (fully loaded), so a plant that only loaded late isn't taken for a spawn; and only young ones.
+		if (samePlot && emptyBefore != null && settled) {
+			long now = System.currentTimeMillis();
+			long ticks = PlantStages.ticksBetween(emptyBeforeAt, now, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
+			Set<String> spawns = new HashSet<>();
+			List<StageMatcher.Found> spawned = new ArrayList<>();
+			for (StageMatcher.Found p : plants) {
+				if (!p.crop().mutation() || p.placed() || touchedRecently(p, cornerX, cornerZ)) continue;
+				boolean wasEmpty = true;
+				for (int dx = 0; dx < p.crop().w() && wasEmpty; dx++) for (int dz = 0; dz < p.crop().h(); dz++) wasEmpty &= emptyBefore.contains((p.x() + dx) + "," + (p.z() + dz));
+				if (!wasEmpty || PlantTimers.stageNow(p) > Math.max(1, ticks + 1)) continue;
+				spawns.add(PlantTimers.key(p));
+				spawned.add(p);
+			}
+			for (StageMatcher.Found p : spawned) credit(p, plants, cornerX, cornerZ, spawns);
+		}
+		if (settled || !samePlot) {
+			Set<String> empty = new HashSet<>();
+			for (int x = 0; x < 10; x++) for (int z = 0; z < 10; z++) if (!occupied.contains(x + "," + z)) empty.add(x + "," + z);
+			// While the plot is still loading, keep what we knew: plants missing then were only not loaded yet
+			if (settled) {
+				emptyBefore = plants.isEmpty() ? null : empty; // an empty scan is more likely "not loaded yet" than "all harvested"
+				emptyBeforeAt = System.currentTimeMillis();
+				scanCornerX = cornerX;
+				scanCornerZ = cornerZ;
+			}
+		}
 		if (!plants.isEmpty()) {
 			// Every key we keep something for on this plot, checked once per scan
 			Map<String, String> cropOf = new HashMap<>();
@@ -384,21 +415,26 @@ public final class PlotInfo {
 		if (crop.decayMs() < 0) return; // never decays
 		long now = System.currentTimeMillis();
 		long attempt = -1;
-		int mutates = -1;
+		int mutates = -1, helped = -1;
 		for (String raw : lore) {
 			String line = ChatFormatting.stripFormatting(raw);
 			if (line == null) continue;
 			line = line.trim();
 			if (line.startsWith("Decay attempt in")) attempt = PlantEvents.duration(line.substring("Decay attempt in".length()));
 			else if (line.startsWith("Mutates Remaining")) mutates = firstNumber(line);
+			else if (line.startsWith("Times Mutated")) helped = firstNumber(line);
 		}
 		if (attempt < 0 && mutates < 0) return;
 		Extra e = extra(key, crop.name());
 		long at = attempt >= 0 ? now + attempt : e.decayAt;
 		// Only worth saving when it really changed (the menu is read every few ticks)
-		if (Math.abs(at - e.decayAt) > 60_000 || (mutates >= 0 && mutates != e.mutates)) {
+		if (Math.abs(at - e.decayAt) > 60_000 || (mutates >= 0 && (!e.mutatesKnown || mutates != e.mutates)) || (helped >= 0 && helped != e.helped)) {
 			e.decayAt = at;
-			if (mutates >= 0) e.mutates = mutates;
+			if (mutates >= 0) {
+				e.mutates = mutates;
+				e.mutatesKnown = true;
+			}
+			if (helped >= 0) e.helped = helped;
 			e.decayReadAt = now;
 			dirty = true;
 		}
@@ -409,10 +445,42 @@ public final class PlotInfo {
 		return m.find() ? Integer.parseInt(m.group(1)) : -1;
 	}
 
-	/** Mutations it still has to help spawn before it can decay, or -1 if unknown. */
-	public static int mutatesLeft(String key) {
-		Extra e = extras.get(key);
-		return e == null ? -1 : e.mutates;
+	/** The decay-related readings of a plant, or null. */
+	public static Extra extra(String key) {
+		return extras.get(key);
+	}
+
+	/** A new mutation spawned: the neighbours its recipe used have helped once more (one mutation less to go). */
+	static void credit(StageMatcher.Found spawned, List<StageMatcher.Found> plants, int cornerX, int cornerZ, java.util.Set<String> spawnsThisScan) {
+		List<MutationCredit.Plant> others = new ArrayList<>();
+		MutationCredit.Plant me = null;
+		for (StageMatcher.Found p : plants) {
+			String key = PlantTimers.key(p);
+			if (p != spawned && spawnsThisScan.contains(key)) continue; // same tick: never a neighbour
+			MutationCredit.Plant mp = new MutationCredit.Plant(key, p.x(), p.z(), Math.max(p.crop().w(), p.crop().h()), p.crop().name(), isHalted(key));
+			if (p == spawned) me = mp;
+			else others.add(mp);
+		}
+		if (me == null) return;
+		for (String key : MutationCredit.credited(me, MutationRecipes.of(spawned.crop().name()), others)) {
+			StageMatcher.Found q = byKeyOf(plants, key);
+			if (q == null) continue;
+			Extra e = extra(key, q.crop().name());
+			e.helped++;
+			if (e.mutatesKnown) e.mutates--;
+			dirty = true;
+		}
+	}
+
+	private static StageMatcher.Found byKeyOf(List<StageMatcher.Found> plants, String key) {
+		for (StageMatcher.Found p : plants) if (PlantTimers.key(p).equals(key)) return p;
+		return null;
+	}
+
+	/** Water at -100 right now (from the last worked-out levels), so it can't help. */
+	private static boolean isHalted(String key) {
+		Water w = water(key);
+		return w != null && w.level() <= WaterModel.HALT;
 	}
 
 	/** Fleshtrap's food bar (not a water bar: no blue notches), read every second when not watering. */

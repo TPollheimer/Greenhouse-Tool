@@ -95,6 +95,10 @@ public final class PlantTimers {
 		}
 	}
 
+	/** A plot counts as fully loaded this long after you arrive (armor stands come late). */
+	private static final long SETTLE_MS = 20_000;
+	private static long arrivedAt;
+
 	/** Until then, looking elsewhere doesn't change which plant the open menu belongs to. */
 	private static long clickedUntil;
 	private static StageMatcher.Found lookedAt;
@@ -109,6 +113,7 @@ public final class PlantTimers {
 	public static void init() {
 		StageTable.load();
 		load();
+		MutationRecipes.load();
 		PlotInfo.load();
 		Greenhouses.load();
 		try {
@@ -163,8 +168,10 @@ public final class PlantTimers {
 		if (cx != cornerX || cz != cornerZ) {
 			cornerX = cx;
 			cornerZ = cz;
+			arrivedAt = now;
 			scanAt(now);
 			scanAt(now + 5_000);
+			scanAt(now + SETTLE_MS + 1_000); // the first scan of a fully loaded plot
 		}
 		long stageTick = HarvestTracker.nextStageAt(now);
 		if (stageTick > 0 && stageTick != plannedForTick) {
@@ -178,7 +185,7 @@ public final class PlantTimers {
 			while (nextScan <= now && !pending.isEmpty()) nextScan = pending.pollFirst();
 			plants = StageMatcher.scan(mc.level, cornerX, cornerZ);
 			forgetRemoved();
-			PlotInfo.onScan(plants, cornerX, cornerZ);
+			PlotInfo.onScan(plants, cornerX, cornerZ, now - arrivedAt >= SETTLE_MS);
 			if (dirty) save();
 			labels = buildLabels(now);
 		}
