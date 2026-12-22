@@ -495,7 +495,7 @@ public final class PlotInfo {
 			if (saved != null && saved.extras != null) extras = new HashMap<>(saved.extras);
 			if (saved == null || saved.version < 2) {
 				// Before 1.10.2 a plot that loaded late got 0 % for plants that were only not loaded yet
-				readings.values().removeIf(r -> r.level == 0);
+				readings.values().removeIf(reading -> reading.level == 0);
 				dirty = true;
 			}
 		} catch (Exception e) {
