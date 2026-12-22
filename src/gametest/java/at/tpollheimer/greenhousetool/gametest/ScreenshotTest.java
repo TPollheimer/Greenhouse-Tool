@@ -218,6 +218,64 @@ public class ScreenshotTest implements FabricClientGameTest {
 			context.setScreen(() -> null);
 		}
 		context.runOnClient(mc -> Themes.select("glass"));
+		// All greenhouses and one from above, with made-up plots
+		context.runOnClient(mc -> seedPlots());
+		context.setScreen(() -> new at.tpollheimer.greenhousetool.ui.PlotsScreen(null));
+		context.getInput().setCursorPos(2, 1078);
+		context.waitTicks(3);
+		context.takeScreenshot("plots");
+		context.setScreen(() -> new at.tpollheimer.greenhousetool.ui.PlotDetailScreen(null,
+				at.tpollheimer.greenhousetool.plants.Greenhouses.all().getFirst()));
+		context.getInput().setCursorPos(2, 1078);
+		context.waitTicks(3);
+		context.takeScreenshot("plot-detail");
+		context.setScreen(() -> null);
+	}
+
+	/** Two made-up greenhouses: Jellybean + Chorus, and a mixed one. */
+	private static void seedPlots() {
+		long now = System.currentTimeMillis();
+		String[][] crops = {{"Magic Jellybean", "120", "1", "1"}, {"Chorus Fruit", "12", "1", "1"}, {"Lonelily", "10", "1", "1"}, {"Fleshtrap", "14", "2", "2"},
+				{"Sunflower", "1", "1", "1"}};
+		for (int n = 0; n < 2; n++) {
+			var s = new at.tpollheimer.greenhousetool.plants.Greenhouses.Snapshot();
+			s.cornerX = 43 + 96 * n;
+			s.cornerZ = 43;
+			s.number = n == 0 ? 4 : 12;
+			s.savedAt = now - n * 14 * 60_000L;
+			java.util.Random r = new java.util.Random(n);
+			for (int z = 0; z < 10; z++) {
+				for (int x = 0; x < 10; x++) {
+					if ((x + z) % 3 == 0) continue;
+					String[] c = crops[n == 0 ? (x % 2) : r.nextInt(crops.length)];
+					int w = Integer.parseInt(c[2]);
+					if (w > 1 && (x % 2 != 1 || z % 2 != 1 || x > 8 || z > 8)) c = crops[2];
+					w = Integer.parseInt(c[2]);
+					var p = new at.tpollheimer.greenhousetool.plants.Greenhouses.PlantSnap();
+					p.crop = c[0];
+					p.max = Integer.parseInt(c[1]);
+					p.w = p.h = w;
+					p.x = x;
+					p.z = z;
+					p.mutation = true;
+					p.placed = c[0].equals("Sunflower");
+					p.from = p.to = r.nextInt(p.max + 1);
+					p.key = (s.cornerX + x) + ",73," + (s.cornerZ + z);
+					if (!p.placed && r.nextBoolean()) {
+						p.water = r.nextDouble() * 200 - 100;
+						p.loss = 15;
+					}
+					s.plants.add(p);
+					if (p.from < p.max && !p.placed) s.events.add(new at.tpollheimer.greenhousetool.plants.PlantEvents.Event(now + (p.max - p.from) * 3_600_000L,
+							at.tpollheimer.greenhousetool.plants.PlantEvents.Kind.GROWN, p.crop + " fully grown", "Plot " + s.number, p.key));
+					if (p.placed) s.events.add(new at.tpollheimer.greenhousetool.plants.PlantEvents.Event(now + 60 * 3_600_000L,
+							at.tpollheimer.greenhousetool.plants.PlantEvents.Kind.DECAY, p.crop + " may decay", "Plot " + s.number, p.key));
+				}
+			}
+			s.chorusYoung = n == 0 ? 14 : 0;
+			s.chorusFree = 31;
+			at.tpollheimer.greenhousetool.plants.Greenhouses.putForTest(s);
+		}
 	}
 
 	/** A few days of made-up harvests so the tracker screens have something to show. */

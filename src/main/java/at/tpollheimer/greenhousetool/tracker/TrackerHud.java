@@ -95,10 +95,14 @@ public final class TrackerHud {
 		out.add(new Line("Today", Fmt.coins(data.valueSince(dayStart)), t.coins));
 		out.add(new Line("Per day (7d)", Fmt.coins(data.perDay(7, now)), t.coins));
 		double chorus = at.tpollheimer.greenhousetool.plants.PlotInfo.chorusChance();
-		if (cfg.chorusWarning && chorus > 0) {
+		int young = at.tpollheimer.greenhousetool.plants.PlotInfo.chorusYoung();
+		if (cfg.chorusWarning && young > 0) {
+			// Shown whenever chorus is growing here; 0% while there are enough free cells for all of them to jump to
 			int breaks = at.tpollheimer.greenhousetool.plants.PlotInfo.breakOrder().size();
-			out.add(new Line("Chorus risk", String.format(java.util.Locale.ROOT, "%.1f%%", chorus * 100) + (breaks > 0 ? " · take " + breaks : ""),
-					chorus * 100 > cfg.chorusTolerance ? t.bad : t.warn));
+			int free = at.tpollheimer.greenhousetool.plants.PlotInfo.chorusFree();
+			String detail = breaks > 0 ? " · take " + breaks : " · " + young + " grow, " + free + " free";
+			out.add(new Line("Chorus risk", String.format(java.util.Locale.ROOT, "%.1f%%", chorus * 100) + detail,
+					chorus * 100 > cfg.chorusTolerance ? t.bad : chorus > 0 ? t.warn : t.good));
 		}
 		long jelly = at.tpollheimer.greenhousetool.plants.JellyAlert.eta();
 		if (cfg.jellyAlert && jelly >= 0) out.add(new Line("Jellybean 108", jelly == 0 ? "NOW" : "~" + Fmt.duration(jelly), jelly == 0 ? t.good : t.warn));

@@ -81,6 +81,8 @@ public final class PlotInfo {
 
 	private static Map<String, Water> water = Map.of();
 	private static volatile double chorusChance;
+	/** Growing chorus on this plot and free cells they can jump to (chance stays 0 while free ≥ growing). */
+	private static volatile int chorusYoung, chorusFree;
 	private static volatile List<ChorusRisk.Step> breakOrder = List.of();
 	private static volatile Set<String> breakOrderKeys = Set.of();
 
@@ -294,6 +296,13 @@ public final class PlotInfo {
 			}
 			keyAt.put(p.x() + "," + p.z(), PlantTimers.key(p));
 		}
+		int young = 0, free = 0;
+		for (ChorusRisk.Tile[] col : tiles) for (ChorusRisk.Tile t : col) {
+			if (t == ChorusRisk.Tile.YOUNG) young++;
+			else if (t == ChorusRisk.Tile.EMPTY) free++;
+		}
+		chorusYoung = young;
+		chorusFree = free;
 		if (!anyYoung) {
 			chorusChance = 0;
 			breakOrder = List.of();
@@ -389,6 +398,14 @@ public final class PlotInfo {
 
 	public static Water water(String key) {
 		return water.get(key);
+	}
+
+	public static int chorusYoung() {
+		return chorusYoung;
+	}
+
+	public static int chorusFree() {
+		return chorusFree;
 	}
 
 	public static double chorusChance() {

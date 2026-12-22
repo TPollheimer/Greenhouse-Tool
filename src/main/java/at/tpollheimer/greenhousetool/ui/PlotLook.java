@@ -1,0 +1,77 @@
+package at.tpollheimer.greenhousetool.ui;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import at.tpollheimer.greenhousetool.compat.Gfx;
+import at.tpollheimer.greenhousetool.config.ModConfig;
+import at.tpollheimer.greenhousetool.plants.Greenhouses;
+import at.tpollheimer.greenhousetool.plants.PlantEvents;
+import at.tpollheimer.greenhousetool.plants.PlotInfo;
+import at.tpollheimer.greenhousetool.theme.Theme;
+
+/** How the overview and the top-down view colour a plant, the legend, and the plot's chorus line. Shared so they agree. */
+final class PlotLook {
+	enum State {
+		NEEDS_WATER("Needs water", 0xFFE04848), GROWING("Growing", 0xFFE8C547), CHORUS("Chorus growing", 0xFFB27BE8), GROWN("Fully grown", 0xFF4CD964),
+		PLACED("Placed", 0xFF8C8C8C), OTHER("Other crop", 0xFF5C7C99);
+
+		final String label;
+		final int colour;
+
+		State(String label, int colour) {
+			this.label = label;
+			this.colour = colour;
+		}
+	}
+
+	private PlotLook() {
+	}
+
+	static State state(Greenhouses.Snapshot s, Greenhouses.PlantSnap p, long now) {
+		if (p.placed) return State.PLACED;
+		int stage = Greenhouses.stageNow(s, p, now);
+		if (stage >= p.max) return p.mutation ? State.GROWN : State.OTHER;
+		Double water = Greenhouses.waterNow(s, p, now);
+		if (water != null && water <= 0) return State.NEEDS_WATER;
+		if (PlotInfo.CHORUS.equals(p.crop)) return State.CHORUS;
+		return p.mutation ? State.GROWING : State.OTHER;
+	}
+
+	/** Coloured squares with names, in one row; returns the width used. */
+	static int legend(Gfx g, Theme t, int x, int y) {
+		int x0 = x;
+		for (State st : State.values()) {
+			g.fill(x, y + 1, x + 6, y + 7, st.colour);
+			g.text(st.label, x + 9, y, t.textSecondary, false);
+			x += 9 + g.width(st.label) + 10;
+		}
+		return x - x0;
+	}
+
+	/** "Chorus 2.3% next tick" / "Chorus 0% · 14 growing, 31 free cells", or null with no chorus growing. */
+	static String chorus(Greenhouses.Snapshot s) {
+		if (s.chorusYoung <= 0) return null;
+		String pct = String.format(Locale.ROOT, "%.1f%%", s.chorusChance * 100);
+		return s.chorusChance > 0 ? "Chorus " + pct + " chance to land on a plant next tick" : "Chorus " + pct + " · " + s.chorusYoung + " growing, " + s.chorusFree + " free cells";
+	}
+
+	static int chorusColour(Theme t, Greenhouses.Snapshot s) {
+		return s.chorusChance * 100 > ModConfig.get().chorusTolerance ? t.bad : s.chorusChance > 0 ? t.warn : t.good;
+	}
+
+	/** The plot's events the list would show (decay, fully grown, needs water; extras if on), one line per group. */
+	static List<PlantEvents.Event> events(Greenhouses.Snapshot s, long now) {
+		List<PlantEvents.Event> out = new ArrayList<>();
+		boolean extras = ModConfig.get().comingUpExtras;
+		for (PlantEvents.Event e : s.events) {
+			if (!extras && !PlantEvents.essential(e.kind())) continue;
+			if ((e.kind() == PlantEvents.Kind.GROWN || e.kind() == PlantEvents.Kind.GLASSCORN) && e.at() < now - 30 * 60_000L) continue;
+			out.add(e);
+		}
+		out = PlantEvents.grouped(out);
+		out.sort(java.util.Comparator.comparingLong(PlantEvents.Event::at));
+		return out;
+	}
+}

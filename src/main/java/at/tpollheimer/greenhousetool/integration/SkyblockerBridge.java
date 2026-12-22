@@ -257,6 +257,27 @@ public final class SkyblockerBridge {
 		}
 	}
 
+	private static final java.util.Map<String, ItemStack> CROP_ICONS = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** The icon Skyblocker uses for a greenhouse crop (its head, or the crop's item), by name; empty if unknown. */
+	public static ItemStack cropIcon(String name) {
+		if (name == null) return ItemStack.EMPTY;
+		return CROP_ICONS.computeIfAbsent(name, n -> {
+			try {
+				String want = n.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "");
+				for (var crop : de.hysky.skyblocker.skyblock.garden.GreenhouseCrops.CROP_BY_INT.values()) {
+					if (!crop.name().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "").equals(want)) continue;
+					if (crop.isHead()) return crop.displayStack().getStackOrEmpty();
+					var item = crop.cropBlock().asItem();
+					return item == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+				}
+			} catch (Throwable t) {
+				// fine: no icon
+			}
+			return ItemStack.EMPTY;
+		});
+	}
+
 	/** Which greenhouse crop a crop armor stand's head is (the way Skyblocker's paste preview tells), or null. */
 	public static String greenhouseCrop(ItemStack head) {
 		try {

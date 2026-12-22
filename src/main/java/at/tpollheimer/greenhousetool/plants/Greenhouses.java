@@ -36,6 +36,8 @@ public final class Greenhouses {
 		public String crop;
 		public int x, z, w = 1, h = 1, from, to, max;
 		public boolean placed, mutation;
+		/** Same key as the events ("x,73,z"), to find this plant's events. */
+		public String key = "";
 		/** Water then (or null), and what it loses per tick. */
 		public Double water;
 		public double loss;
@@ -48,6 +50,9 @@ public final class Greenhouses {
 		public long savedAt;
 		public List<PlantSnap> plants = new ArrayList<>();
 		public List<PlantEvents.Event> events = new ArrayList<>();
+		/** Chorus for the next growth tick: the chance one lands on a plant, growing chorus, free cells. */
+		public double chorusChance;
+		public int chorusYoung, chorusFree;
 	}
 
 	private static final Gson GSON = new Gson();
@@ -93,6 +98,7 @@ public final class Greenhouses {
 			p.placed = f.placed();
 			p.mutation = f.crop().mutation();
 			String key = PlantTimers.key(f);
+			p.key = key;
 			PlotInfo.Water w = PlotInfo.water(key);
 			if (w != null) {
 				p.water = w.level();
@@ -103,7 +109,10 @@ public final class Greenhouses {
 			s.events.addAll(PlantEvents.of(f.crop(), p.from, p.placed, now, nextTick, cycle, PlotInfo.hunger(key, now), PlotInfo.decayAt(key),
 					w == null ? -1 : w.dryAt(), plot, key));
 		}
-		// (Jellybean 108, harvest and chorus risk aren't listed: the tracker HUD shows those.)
+		// (Jellybean 108, harvest and chorus risk aren't listed: the tracker HUD shows those, and /ght plots.)
+		s.chorusChance = PlotInfo.chorusChance();
+		s.chorusYoung = PlotInfo.chorusYoung();
+		s.chorusFree = PlotInfo.chorusFree();
 		Snapshot old = plots.put(keyOf(cornerX, cornerZ), s);
 		if (old == null || !sameShape(old, s)) dirty = true;
 		if (now - lastSave > 60_000 && dirty) save();
@@ -116,6 +125,11 @@ public final class Greenhouses {
 			if (!p.crop.equals(q.crop) || p.from != q.from || p.placed != q.placed || !java.util.Objects.equals(p.water, q.water)) return false;
 		}
 		return true;
+	}
+
+	/** For the screenshot test: a made-up plot. */
+	public static void putForTest(Snapshot s) {
+		plots.put(keyOf(s.cornerX, s.cornerZ), s);
 	}
 
 	public static List<Snapshot> all() {
