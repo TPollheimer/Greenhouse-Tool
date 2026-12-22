@@ -142,8 +142,8 @@ public final class PlotInfo {
 	}
 
 	private static int colour(ChatFormatting f) {
-		Integer c = f.getColor();
-		return c == null ? -2 : c;
+		TextColor c = TextColor.fromLegacyFormat(f);
+		return c == null ? -2 : c.getValue();
 	}
 
 	private static int notches(String text) {

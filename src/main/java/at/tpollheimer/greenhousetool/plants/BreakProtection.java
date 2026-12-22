@@ -82,7 +82,8 @@ public final class BreakProtection {
 			boolean[] red = {false};
 			line.visit((Style style, String text) -> {
 				TextColor c = style.getColor();
-				if (c != null && c.getValue() == ChatFormatting.RED.getColor()) red[0] = true;
+				TextColor redColour = TextColor.fromLegacyFormat(ChatFormatting.RED);
+				if (c != null && redColour != null && c.getValue() == redColour.getValue()) red[0] = true;
 				return Optional.empty();
 			}, Style.EMPTY);
 			if (red[0]) return true;
