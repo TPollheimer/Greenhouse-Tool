@@ -122,7 +122,7 @@ With a layout pasted through Skyblocker, the hologram panel lists what's left: w
 
 ### Etherwarp zoom
 
-Sneak with an Aspect of the End/Void that has the Etherwarp Merger (or hold the Etherwarp Conduit and sneak) and the view zooms in smoothly; let go and it zooms back out. It only zooms when the block you aim at is at least 25 blocks away (adjustable). Settings → Etherwarp zoom: on/off, minimum distance, how far (5–80 %, default 30 %) how smooth (instant to 1 s, default 0.2 s) and how fast the mouse turns while zoomed (default 50 %, for precise aim). Only the field of view on your screen changes; the hand stays as it is.
+Sneak with an Aspect of the End/Void that has the Etherwarp Merger (or hold the Etherwarp Conduit and sneak) and the view zooms in smoothly; let go and it zooms back out. It only zooms when the block you aim at is at least 24 blocks away (adjustable). Settings → Etherwarp zoom: on/off, minimum distance, how far (5–80 %, default 60 %), how smooth (instant to 1 s, default 0.10 s) and how fast the mouse turns while zoomed (default 50 %, for precise aim). Only the field of view on your screen changes; the hand stays as it is.
 
 ### Meme: gemstone cat & drop montage
 

@@ -79,15 +79,15 @@ public final class ModConfig {
 	/** Mouse speed while the etherwarp zoom is fully in, in percent (100 = unchanged). */
 	public int etherZoomMouse = 50;
 	/** Only zoom when the block you aim at is at least this many blocks away. */
-	public int etherZoomMinDistance = 25;
+	public int etherZoomMinDistance = 24;
 	/** Which default changes have been applied to this file (old saved defaults get the new ones). */
 	public int defaultsVersion = 0;
 	/** Zoom in while sneaking with an etherwarp item. */
 	public boolean etherZoom = true;
 	/** How far it zooms in: percent less field of view. */
-	public int etherZoomPercent = 30;
+	public int etherZoomPercent = 60;
 	/** How long the zoom takes, in seconds (0 = instant). */
-	public double etherZoomTime = 0.2;
+	public double etherZoomTime = 0.1;
 	/** The cat zooms into the camera when its 3 seconds are up. */
 	public boolean memeCatZoom = false;
 	/** The ending clip after the chaos, on its own switch and speed. */
@@ -146,11 +146,17 @@ public final class ModConfig {
 				if (loaded != null) instance = loaded;
 				// 1.7.2: the zoom distance default went from 10 to 25 blocks; keep it if you changed it yourself
 				if (instance.defaultsVersion < 1 && instance.etherZoomMinDistance == 10) instance.etherZoomMinDistance = 25;
+				// 1.10.1: new zoom defaults (24 blocks, 60%, 0.10 s); only values still on the old default move
+				if (instance.defaultsVersion < 2) {
+					if (instance.etherZoomMinDistance == 25) instance.etherZoomMinDistance = 24;
+					if (instance.etherZoomPercent == 30) instance.etherZoomPercent = 60;
+					if (Math.abs(instance.etherZoomTime - 0.2) < 1e-9) instance.etherZoomTime = 0.1;
+				}
 			} catch (Exception e) {
 				GreenhouseTool.LOGGER.warn("Could not read {}, using defaults", file, e);
 			}
 		}
-		instance.defaultsVersion = 1;
+		instance.defaultsVersion = 2;
 		instance.clamp();
 		save();
 	}

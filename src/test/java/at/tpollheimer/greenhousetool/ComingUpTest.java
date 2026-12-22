@@ -124,6 +124,13 @@ class ComingUpTest {
 	}
 
 	@Test
+	void jellybeanNeverDecays() {
+		StageTable.Crop jelly = new StageTable.Crop("Magic Jellybean", "Magic Jellybean", 120, true, 1, 1, true, false, 120, Set.of("minecraft:farmland"),
+				Map.of(), List.of(), List.of(), true, false, false, false, List.of(), -1, false, List.of(), Map.of(), 0, 0);
+		assertNull(only(PlantEvents.of(jelly, 120, false, NOW, NEXT, CYCLE, -1, NOW + H, -1, "Plot 4", "k"), PlantEvents.Kind.DECAY));
+	}
+
+	@Test
 	void durations() {
 		assertEquals(26 * H + 3 * 60_000L, PlantEvents.duration(" 1d 2h 3m"));
 		assertEquals(45 * 60_000L + 10_000L, PlantEvents.duration("45m 10s"));

@@ -52,7 +52,8 @@ public final class PlantEvents {
 		String name = crop.name();
 		int max = crop.maxStage();
 		boolean growing = !placed && stage < max;
-		if (decayAt > 0) out.add(new Event(decayAt, Kind.DECAY, name + " may decay", plot, key));
+		// Some never decay (Magic Jellybean, Fleshtrap, Aloe …), whatever the Diagnostics Tool shows
+		if (decayAt > 0 && crop.decayMs() >= 0) out.add(new Event(decayAt, Kind.DECAY, name + " may decay", plot, key));
 		if (nextTick <= 0) return out; // no growth timer yet: nothing to count ticks with
 		if (placed || stage >= max) return out; // fully grown counts as placed: only decay matters now
 		// Water only matters while it still grows (it halts at -100%, and only if that comes before it's grown)

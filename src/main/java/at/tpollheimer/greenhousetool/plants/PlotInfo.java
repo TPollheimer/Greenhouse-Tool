@@ -330,6 +330,7 @@ public final class PlotInfo {
 
 	/** "Decay attempt in 1d 2h" (or, failing that, "Age: 2d" and the crop's decay time) from the Diagnostics menu. */
 	static void decayReading(String key, StageTable.Crop crop, List<String> lore) {
+		if (crop.decayMs() < 0) return; // never decays
 		long now = System.currentTimeMillis();
 		long attempt = -1, age = -1;
 		for (String raw : lore) {
