@@ -64,7 +64,7 @@ class ComingUpTest {
 		assertTrue(only(of(glass, 3, -1, -1, -1), PlantEvents.Kind.GLASSCORN).text().contains("harvestable"));
 		PlantEvents.Event resets = only(of(glass, 8, -1, -1, -1), PlantEvents.Kind.GLASSCORN);
 		assertTrue(resets.text().contains("resets"));
-		assertEquals(NEXT + CYCLE, resets.at()); // after stage 9
+		assertEquals(NEXT, resets.at()); // wraps after stage 8
 		StageTable.Crop flesh = crop("Fleshtrap", 14, false, true, List.of(), Map.of(), 0, 0);
 		assertEquals(NEXT + CYCLE, only(of(flesh, 2, 40, -1, -1), PlantEvents.Kind.HUNGER).at()); // 40 food: 2 ticks
 		assertNull(only(of(flesh, 2, -1, -1, -1), PlantEvents.Kind.HUNGER)); // no reading, no guess

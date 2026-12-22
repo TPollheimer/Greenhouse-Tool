@@ -319,7 +319,7 @@ public final class PlotInfo {
 			cells.add(new WaterModel.Cell(p.x(), p.z(), p.crop(), level != null && level <= WaterModel.HALT,
 					p.crop().drainsNeighbours() && growing));
 		}
-		int[] effects = WaterModel.waterEffects(cells);
+		WaterModel.Effect[] effects = WaterModel.waterEffects(cells);
 		int[] soggy = WaterModel.soggybudsBeside(cells);
 		Map<String, Water> out = new HashMap<>();
 		for (int i = 0; i < plants.size(); i++) {
@@ -329,15 +329,18 @@ public final class PlotInfo {
 			if (r == null || !r.crop.equals(p.crop().name()) || !p.crop().needsWater() || p.placed() || p.crop().drainsNeighbours()) continue;
 			int stage = PlantTimers.stageNow(p);
 			int max = p.crop().maxStage();
-			double loss = WaterModel.lossPerTick(effects[i]);
+			double loss = effects[i].loss();
 			int ticks = (int) Math.min(10_000, PlantStages.ticksBetween(r.at, now, anchor, cycle));
 			int drinking = Math.max(0, Math.min(ticks, max - r.stage));
 			double level = WaterModel.after(r.level, drinking, loss, soggy[i]);
+			// "Needs water" from when it goes below 0 (growth can skip stages from there; at −100 it stops), if that
+			// comes before it's fully grown
 			long dryAt = -1, grownAt = -1;
 			if (stage < max && nextTick > 0) {
-				int toHalt = WaterModel.ticksUntilHalt(level, loss, soggy[i]);
+				int toLow = WaterModel.ticksUntilLow(level, loss, soggy[i]);
 				int toGrown = max - stage;
-				if (toHalt >= 0 && toHalt < toGrown) dryAt = nextTick + (long) Math.max(0, toHalt - 1) * cycle;
+				if (toLow == 0) dryAt = now;
+				else if (toLow > 0 && toLow < toGrown) dryAt = nextTick + (long) (toLow - 1) * cycle;
 				else grownAt = nextTick + (long) (toGrown - 1) * cycle;
 			}
 			out.put(key, new Water(level, dryAt, grownAt, loss, soggy[i]));

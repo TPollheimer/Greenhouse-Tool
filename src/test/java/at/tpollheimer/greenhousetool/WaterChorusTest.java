@@ -21,13 +21,14 @@ class WaterChorusTest {
 
 	@Test
 	void waterLoss() {
-		assertEquals(20, WaterModel.lossPerTick(0), 1e-9);
-		assertEquals(15, WaterModel.lossPerTick(50), 1e-9);
-		assertEquals(10, WaterModel.lossPerTick(100), 1e-9);
-		assertEquals(23, WaterModel.lossPerTick(-30), 1e-9);
-		assertEquals(20, WaterModel.applied(List.of(50, -30)));
-		assertEquals(-30, WaterModel.applied(List.of(-30)));
-		assertEquals(100, WaterModel.applied(List.of(100, 50)));
+		// Wiki: 20 × (1 + Water Drain) / (1 + Water Retain)
+		assertEquals(20, WaterModel.Effect.NONE.loss(), 1e-9);
+		assertEquals(20 / 1.5, new WaterModel.Effect(50, false).loss(), 1e-9);
+		assertEquals(10, new WaterModel.Effect(100, false).loss(), 1e-9);
+		assertEquals(26, new WaterModel.Effect(0, true).loss(), 1e-9);
+		assertEquals(13, new WaterModel.Effect(100, true).loss(), 1e-9);
+		assertEquals(0, WaterModel.ticksUntilLow(-5, 20, 0));
+		assertEquals(5, WaterModel.ticksUntilLow(80, 20, 0)); // 80 60 40 20 0 → below 0 on the 5th
 		assertEquals(40, WaterModel.after(100, 3, 20, 0), 1e-9);
 		assertEquals(-100, WaterModel.after(-90, 5, 20, 0), 1e-9);
 		// A Soggybud drains 2.5 more per tick while there's water above 0
@@ -50,10 +51,21 @@ class WaterChorusTest {
 		StageTable.Effect retain = new StageTable.Effect("WaterRetain", "Water", 50);
 		List<WaterModel.Cell> cells = List.of(new WaterModel.Cell(0, 0, crop("Giver", List.of(retain)), false, false),
 				new WaterModel.Cell(1, 0, crop("Taker", List.of()), false, false), new WaterModel.Cell(5, 5, crop("Far", List.of()), false, false));
-		int[] e = WaterModel.waterEffects(cells);
-		assertEquals(0, e[0]);
-		assertEquals(50, e[1]);
-		assertEquals(0, e[2]);
+		WaterModel.Effect[] e = WaterModel.waterEffects(cells);
+		assertEquals(0, e[0].retain());
+		assertEquals(50, e[1].retain());
+		assertEquals(0, e[2].retain());
+	}
+
+	@Test
+	void immunityBlocksDrain() {
+		StageTable.Effect drain = new StageTable.Effect("WaterDrain", "Water", -30), immunity = new StageTable.Effect("Immunity", "Immunity", 0);
+		List<WaterModel.Cell> cells = List.of(new WaterModel.Cell(0, 0, crop("Mushroom", List.of(drain)), false, false),
+				new WaterModel.Cell(1, 0, crop("Taker", List.of()), false, false), new WaterModel.Cell(4, 0, crop("Mushroom", List.of(drain)), false, false),
+				new WaterModel.Cell(5, 0, crop("Taker", List.of()), false, false), new WaterModel.Cell(6, 0, crop("Cocoa", List.of(immunity)), false, false));
+		WaterModel.Effect[] e = WaterModel.waterEffects(cells);
+		assertEquals(26, e[1].loss(), 1e-9);
+		assertEquals(20, e[3].loss(), 1e-9);
 	}
 
 	@Test

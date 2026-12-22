@@ -371,7 +371,7 @@ public final class PlantTimers {
 				int rgb = WaterModel.colour(w.level());
 				if (cfg.waterLabels) {
 					String text = "Water " + Math.round(w.level()) + "%";
-					if (w.dryAt() > 0) text += " · dry in " + at.tpollheimer.greenhousetool.util.Fmt.duration(Math.max(0, w.dryAt() - now));
+					if (w.dryAt() > 0) text += " · needs water in " + at.tpollheimer.greenhousetool.util.Fmt.duration(Math.max(0, w.dryAt() - now));
 					// Black text on black doesn't read: at −100 % the words are dark red, the box stays black
 					int textRgb = w.level() <= WaterModel.HALT ? 0xAA2222 : rgb;
 					out.add(new Label(p.top().add(0, -0.25, 0), Component.literal(text).withColor(textRgb)));

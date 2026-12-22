@@ -6,10 +6,11 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Greenhouse water, per growth-stage tick (rules from MagicAddons, GPL-3.0):
+ * Greenhouse water, per growth-stage tick:
  * <ul>
- * <li>a growing plant loses 20 % water per tick, times (1 − water effect / 200): Water Retain +50 % / +100 %, Water
- * Drain −30 %, from the plants beside it (the strongest positive effect, minus the worst negative one);</li>
+ * <li>a growing plant loses 20 × (1 + Water Drain) / (1 + Water Retain) per tick (the wiki's formula, also SkyShards'
+ * simulator): Water Retain +50 %, Improved Water Retain +100 % (replaces it), Water Drain +30 %, from the plants
+ * beside it; Immunity blocks Water Drain;</li>
  * <li>a growing Soggybud beside it drains another 2.5 % per tick while it has water left;</li>
  * <li>at −100 % the plant stops growing; watering fills it to 100 %. Fully grown and placed plants don't drink.</li>
  * </ul>
@@ -45,27 +46,20 @@ public final class WaterModel {
 	private WaterModel() {
 	}
 
-	public static double lossPerTick(int waterEffectPercent) {
-		return Math.max(0, LOSS_PER_TICK * (1 - waterEffectPercent / 200.0));
-	}
+	/** The water effects a plant holds: Retain 0 / 50 / 100 (%), and whether Water Drain counts (not with Immunity). */
+	public record Effect(int retain, boolean drain) {
+		public static final Effect NONE = new Effect(0, false);
 
-	/** The strongest positive effect minus the worst negative one; if none is positive, the worst negative one. */
-	public static int applied(List<Integer> percents) {
-		if (percents.isEmpty()) return 0;
-		int max = Integer.MIN_VALUE, min = Integer.MAX_VALUE;
-		for (int p : percents) {
-			max = Math.max(max, p);
-			min = Math.min(min, p);
+		public double loss() {
+			return LOSS_PER_TICK * (1 + (drain ? 0.3 : 0)) / (1 + retain / 100.0);
 		}
-		if (max <= 0) return max;
-		return max + Math.min(min, 0);
 	}
 
 	/**
-	 * The water effect on each plant's tiles: effects of the plants beside it (Effect Spread passes on what a plant
-	 * receives, worked out east to west, north to south). Returns one value per cell, same order as {@code cells}.
+	 * The water effects on each plant: effects of the plants beside it (Effect Spread passes on what a plant receives,
+	 * worked out east to west, north to south). One per cell, same order as {@code cells}.
 	 */
-	public static int[] waterEffects(List<Cell> cells) {
+	public static Effect[] waterEffects(List<Cell> cells) {
 		List<Set<StageTable.Effect>> applied = new ArrayList<>();
 		for (Cell c : cells) applied.add(new HashSet<>(c.crop().effects()));
 		List<Integer> order = new ArrayList<>();
@@ -84,7 +78,7 @@ public final class WaterModel {
 				applied.set(i, mine);
 			}
 		}
-		int[] out = new int[cells.size()];
+		Effect[] out = new Effect[cells.size()];
 		for (int i = 0; i < cells.size(); i++) {
 			Cell c = cells.get(i);
 			Set<StageTable.Effect> at = new HashSet<>();
@@ -92,9 +86,14 @@ public final class WaterModel {
 				if (j == i || cells.get(j).halted()) continue;
 				if (cells.get(j).besideTile(c.x(), c.z())) at.addAll(applied.get(j));
 			}
-			List<Integer> water = new ArrayList<>();
-			for (StageTable.Effect e : at) if (e.kind().equals("Water")) water.add(e.percent());
-			out[i] = applied(water);
+			int retain = 0;
+			boolean drain = false, immune = false;
+			for (StageTable.Effect e : at) {
+				if (e.kind().equals("Immunity")) immune = true;
+				else if (e.kind().equals("Water") && e.percent() > 0) retain = Math.max(retain, e.percent()); // improved replaces plain
+				else if (e.kind().equals("Water") && e.percent() < 0) drain = true;
+			}
+			out[i] = new Effect(retain, drain && !immune);
 		}
 		return out;
 	}
@@ -134,6 +133,19 @@ public final class WaterModel {
 		}
 		w -= left * ownLoss;
 		return Math.max(HALT, w);
+	}
+
+	/** Ticks until its water is below 0 (growth may skip stages from then on), 0 if it already is, -1 if never. */
+	public static int ticksUntilLow(double water, double ownLoss, int soggybuds) {
+		if (water < 0) return 0;
+		if (ownLoss <= 0 && soggybuds == 0) return -1;
+		int ticks = 0;
+		double w = water;
+		while (w >= 0 && ticks < 10_000) {
+			w -= ownLoss + (w > 0 ? soggybuds * SOGGYBUD_DRAIN : 0);
+			ticks++;
+		}
+		return ticks;
 	}
 
 	/** Ticks until the plant stops at −100 %, or -1 if it never does. */

@@ -33,6 +33,10 @@ public final class PlantEvents {
 
 	public static final int FLESHTRAP_HUNGER_PER_TICK = 20;
 	public static final int GLASSCORN_HARVEST_STAGE = 7;
+	/** It wraps back to stage 1 after 8 (the wiki: "Reduced Glasscorn Growth Stages from 9 to 8"). */
+	public static final int GLASSCORN_LAST_STAGE = 8;
+	/** Cheesebite gets a rat at these stages and stops until it's vacuumed (SkyShards' simulator notes). */
+	static final List<Integer> CHEESEBITE_RAT = List.of(4, 7);
 
 	private PlantEvents() {
 	}
@@ -63,7 +67,7 @@ public final class PlantEvents {
 		// Glasscorn starts over after its last stage: harvest from 7 on, before that
 		if (crop.resets()) {
 			if (stage < GLASSCORN_HARVEST_STAGE) out.add(new Event(tickAt(nextTick, cycle, GLASSCORN_HARVEST_STAGE - stage), Kind.GLASSCORN, name + " harvestable", plot, key));
-			else out.add(new Event(tickAt(nextTick, cycle, max - stage + 1), Kind.GLASSCORN, name + " resets", plot, key));
+			else out.add(new Event(tickAt(nextTick, cycle, Math.max(1, Math.min(max, GLASSCORN_LAST_STAGE) - stage + 1)), Kind.GLASSCORN, name + " resets", plot, key));
 			return out;
 		}
 		if (!growing) return out;
@@ -72,13 +76,18 @@ public final class PlantEvents {
 		int reset = crop.firstResetStage();
 		if (reset > 0) out.add(new Event(stage >= reset ? now : tickAt(nextTick, cycle, reset - stage), Kind.ALOE, name + " can reset", plot, key));
 		// Snoozling / Jerryflower stop at their sleep stages
-		for (int s : crop.sleepStages()) {
+		// Plants that stop until you do something: Snoozling asleep, Jerryflower wants Move Jerry, Cheesebite's rat
+		boolean jerry = name.equals("Jerryflower"), cheese = name.equals("Cheesebite");
+		List<Integer> stops = cheese ? CHEESEBITE_RAT : crop.sleepStages();
+		String now0 = jerry ? " needs 10 Move Jerry" : cheese ? " has a rat (vacuum it)" : " is asleep";
+		String soon = jerry ? " needs Move Jerry" : cheese ? " gets a rat" : " falls asleep";
+		for (int s : stops) {
 			if (s == stage) {
-				out.add(new Event(now, Kind.SLEEP, name + " is asleep", plot, key));
+				out.add(new Event(now, Kind.SLEEP, name + now0, plot, key));
 				break;
 			}
 			if (s > stage) {
-				out.add(new Event(tickAt(nextTick, cycle, s - stage), Kind.SLEEP, name + " falls asleep", plot, key));
+				out.add(new Event(tickAt(nextTick, cycle, s - stage), Kind.SLEEP, name + soon, plot, key));
 				break;
 			}
 		}
@@ -99,7 +108,7 @@ public final class PlantEvents {
 	}
 
 	private static final String[] ACTIONS = {" may decay", " fully grown", " needs water", " harvestable", " resets", " can reset", " is asleep",
-			" falls asleep", " fully charged", " needs meat"};
+			" falls asleep", " needs 10 Move Jerry", " needs Move Jerry", " has a rat (vacuum it)", " gets a rat", " fully charged", " needs meat"};
 
 	/**
 	 * Same kind of thing at about the same time (within a minute) becomes one line, whatever the crop or plot:
