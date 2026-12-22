@@ -97,9 +97,13 @@ public final class PlantEvents {
 		return k == Kind.DECAY || k == Kind.GROWN || k == Kind.DRY;
 	}
 
+	private static final String[] ACTIONS = {" may decay", " fully grown", " needs water", " harvestable", " resets", " can reset", " is asleep",
+			" falls asleep", " fully charged", " needs meat"};
+
 	/**
-	 * Same thing at about the same time on one plot becomes one line: "3× Lonelily fully grown" (one chat line, not
-	 * three). Keys are joined so it's still told again once any of them changes.
+	 * Same kind of thing at about the same time (within a minute) becomes one line, whatever the crop or plot:
+	 * "4× Magic Jellybean needs water", "3× Lonelily, 1× Sunflower may decay" over "Plots 4, 12". One chat line, not
+	 * four. Keys are joined so it's told again once one of them changes.
 	 */
 	public static List<Event> grouped(List<Event> events) {
 		List<Event> sorted = new ArrayList<>(events);
@@ -109,18 +113,43 @@ public final class PlantEvents {
 		for (int i = 0; i < sorted.size(); i++) {
 			if (used[i]) continue;
 			Event e = sorted.get(i);
-			int n = 1;
+			String action = actionOf(e.text());
+			java.util.Map<String, Integer> crops = new java.util.LinkedHashMap<>();
+			java.util.Set<String> plots = new java.util.LinkedHashSet<>();
+			crops.merge(e.text().substring(0, e.text().length() - action.length()), 1, Integer::sum);
+			plots.add(e.plot());
 			StringBuilder keys = new StringBuilder(e.key());
+			int n = 1;
 			for (int j = i + 1; j < sorted.size() && sorted.get(j).at() - e.at() <= 60_000L; j++) {
 				Event o = sorted.get(j);
-				if (used[j] || o.kind() != e.kind() || !o.text().equals(e.text()) || !o.plot().equals(e.plot())) continue;
+				if (used[j] || o.kind() != e.kind() || !actionOf(o.text()).equals(action)) continue;
 				used[j] = true;
 				n++;
+				crops.merge(o.text().substring(0, o.text().length() - action.length()), 1, Integer::sum);
+				plots.add(o.plot());
 				keys.append(';').append(o.key());
 			}
-			out.add(n == 1 ? e : new Event(e.at(), e.kind(), n + "× " + e.text(), e.plot(), keys.toString()));
+			if (n == 1) {
+				out.add(e);
+				continue;
+			}
+			StringBuilder text = new StringBuilder();
+			for (var c : crops.entrySet()) {
+				if (!text.isEmpty()) text.append(", ");
+				text.append(c.getValue()).append("× ").append(c.getKey());
+			}
+			plots.remove("");
+			String plot = plots.size() <= 1 ? String.join("", plots)
+					: "Plots " + String.join(", ", plots.stream().map(p -> p.replace("Plot ", "")).toList());
+			out.add(new Event(e.at(), e.kind(), text + action, plot, keys.toString()));
 		}
 		return out;
+	}
+
+	/** " needs water" etc. at the end of an event's text (or "" if none known: then only identical texts group). */
+	private static String actionOf(String text) {
+		for (String a : ACTIONS) if (text.endsWith(a) && text.length() > a.length()) return a;
+		return "";
 	}
 
 	private static final Pattern PART = Pattern.compile("(\\d+)\\s*([dhms])");

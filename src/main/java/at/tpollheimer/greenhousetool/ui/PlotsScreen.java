@@ -96,7 +96,9 @@ public class PlotsScreen extends BaseScreen {
 		g.text(seen, x1 - 6 - g.width(seen), y + 6, t.textFaint, false);
 		String summary = s.plants.size() + " plants · " + growing + " growing · " + grown + " grown" + (dry > 0 ? " · " + dry + " dry" : "");
 		g.text(g.clip(summary, tw), tx, y + 17, dry > 0 ? t.bad : t.textSecondary, false);
-		List<PlantEvents.Event> next = new ArrayList<>(s.events);
+		List<PlantEvents.Event> next = new ArrayList<>();
+		for (PlantEvents.Event e : s.events) if (at.tpollheimer.greenhousetool.config.ModConfig.get().comingUpExtras || PlantEvents.essential(e.kind())) next.add(e);
+		next = PlantEvents.grouped(next);
 		next.removeIf(e -> (e.kind() == PlantEvents.Kind.GROWN || e.kind() == PlantEvents.Kind.GLASSCORN) && e.at() < now - 30 * 60_000L);
 		next.sort(java.util.Comparator.comparingLong(PlantEvents.Event::at));
 		int ly = y + 30;

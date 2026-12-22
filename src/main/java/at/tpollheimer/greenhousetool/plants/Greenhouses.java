@@ -103,7 +103,6 @@ public final class Greenhouses {
 			s.events.addAll(PlantEvents.of(f.crop(), p.from, p.placed, now, nextTick, cycle, PlotInfo.hunger(key, now), PlotInfo.decayAt(key),
 					w == null ? -1 : w.dryAt(), plot, key));
 		}
-		s.events = PlantEvents.grouped(s.events);
 		// (Jellybean 108, harvest and chorus risk aren't listed: the tracker HUD shows those.)
 		Snapshot old = plots.put(keyOf(cornerX, cornerZ), s);
 		if (old == null || !sameShape(old, s)) dirty = true;
@@ -145,6 +144,7 @@ public final class Greenhouses {
 		List<PlantEvents.Event> out = new ArrayList<>();
 		boolean extras = ModConfig.get().comingUpExtras;
 		for (Snapshot s : plots.values()) for (PlantEvents.Event e : s.events) if (extras || PlantEvents.essential(e.kind())) out.add(e);
+		out = PlantEvents.grouped(out);
 		out.sort(Comparator.comparingLong(PlantEvents.Event::at));
 		return out;
 	}

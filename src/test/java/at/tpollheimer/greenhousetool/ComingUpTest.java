@@ -103,15 +103,24 @@ class ComingUpTest {
 	}
 
 	@Test
-	void sameTimeSamePlotIsOneLine() {
+	void sameTimeIsOneLine() {
 		List<PlantEvents.Event> events = List.of(new PlantEvents.Event(NOW, PlantEvents.Kind.GROWN, "Lonelily fully grown", "Plot 1", "a"),
 				new PlantEvents.Event(NOW + 1000, PlantEvents.Kind.GROWN, "Lonelily fully grown", "Plot 1", "b"),
 				new PlantEvents.Event(NOW, PlantEvents.Kind.GROWN, "Lonelily fully grown", "Plot 2", "c"),
 				new PlantEvents.Event(NOW + H, PlantEvents.Kind.GROWN, "Lonelily fully grown", "Plot 1", "d"));
 		List<PlantEvents.Event> g = PlantEvents.grouped(events);
-		assertEquals(3, g.size());
-		assertEquals("2× Lonelily fully grown", g.getFirst().text());
-		assertEquals("a;b", g.getFirst().key());
+		assertEquals(2, g.size());
+		assertEquals("3× Lonelily fully grown", g.getFirst().text());
+		assertEquals("Plots 1, 2", g.getFirst().plot());
+		assertEquals("a;b;c", g.getFirst().key());
+		// Different crops, same thing, same time: one line too
+		List<PlantEvents.Event> mixed = PlantEvents.grouped(List.of(new PlantEvents.Event(NOW, PlantEvents.Kind.DRY, "Magic Jellybean needs water", "Plot 4", "a"),
+				new PlantEvents.Event(NOW, PlantEvents.Kind.DRY, "Magic Jellybean needs water", "Plot 4", "b"),
+				new PlantEvents.Event(NOW, PlantEvents.Kind.DRY, "Lonelily needs water", "Plot 4", "c"),
+				new PlantEvents.Event(NOW, PlantEvents.Kind.DECAY, "Lonelily may decay", "Plot 4", "c")));
+		assertEquals(2, mixed.size());
+		assertEquals("2× Magic Jellybean, 1× Lonelily needs water", mixed.getFirst().text());
+		assertEquals("Plot 4", mixed.getFirst().plot());
 	}
 
 	@Test
