@@ -19,7 +19,7 @@ import at.tpollheimer.greenhousetool.plants.StageTable;
 class ComingUpTest {
 	private static final long H = 3_600_000L, NOW = 1_000_000_000L, NEXT = NOW + H, CYCLE = 4 * H;
 
-	private static StageTable.Crop crop(String name, int max, boolean resets, boolean hunger, List<Integer> sleep, Map<Integer, Double> reset, int perStage,
+	private static StageTable.Crop crop(String name, int max, boolean resets, boolean hunger, List<Integer> sleep, Map<Integer, Integer> reset, int perStage,
 			int limit) {
 		return new StageTable.Crop(name, name, max, true, 1, 1, true, false, max, Set.of("minecraft:farmland"), Map.of(), List.of(), List.of(), true, false,
 				false, resets, List.of(), 3 * 24 * H, hunger, sleep, reset, perStage, limit);
@@ -53,7 +53,7 @@ class ComingUpTest {
 		StageTable.Crop thunder = crop("Thunderling", 16, false, false, List.of(), Map.of(), 2000, 16000);
 		assertEquals(9, thunder.fullChargeStage());
 		assertEquals(NEXT + 3 * CYCLE, only(of(thunder, 5, -1, -1, -1), PlantEvents.Kind.CHARGE).at());
-		StageTable.Crop aloe = crop("All-in Aloe", 27, false, false, List.of(), Map.of(4, 3.0, 27, 72.0), 0, 0);
+		StageTable.Crop aloe = crop("All-in Aloe", 27, false, false, List.of(), Map.of(4, 3, 27, 72), 0, 0);
 		assertEquals(NEXT, only(of(aloe, 3, -1, -1, -1), PlantEvents.Kind.ALOE).at());
 		assertEquals(NOW, only(of(aloe, 12, -1, -1, -1), PlantEvents.Kind.ALOE).at());
 	}
