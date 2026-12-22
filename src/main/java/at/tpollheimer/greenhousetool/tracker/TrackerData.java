@@ -106,7 +106,7 @@ public final class TrackerData {
 	 */
 	public double perDay(int days, long now) {
 		if (sessions.isEmpty()) return 0;
-		long window = days * 86_400_000L;
+		long window = Math.min(days, 100_000) * 86_400_000L;
 		long first = trackingSince > 0 ? trackingSince : sessions.getFirst().start;
 		long span = Math.min(window, now - first);
 		span = Math.max(span, 86_400_000L);

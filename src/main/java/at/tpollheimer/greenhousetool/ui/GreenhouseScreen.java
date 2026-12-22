@@ -852,13 +852,15 @@ public class GreenhouseScreen extends BaseScreen {
 		long stage = HarvestTracker.nextStageAt(now);
 		long harvest = HarvestTracker.nextHarvestAt();
 		long dayStart = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+		Range range = Range.values()[Math.floorMod(trackerRange, Range.values().length)];
 		double avg7 = data.perDay(7, now);
+		double avgRange = data.perDay(range.days, now);
 		int tw = (w - 4) / 2;
 		p.tile(x0, y, x0 + tw, y + 25, "Next stage", stage < 0 ? "use Diagnostics Tool" : Fmt.duration(stage - now), stage < 0 ? t.textFaint : t.warn);
 		p.tile(x0 + tw + 4, y, x1, y + 25, "Next harvest", harvest < 0 ? "after 1st harvest" : harvest <= now ? "READY" : Fmt.duration(harvest - now), harvest > 0 && harvest <= now ? t.good : t.warn);
 		y += 29;
 		p.tile(x0, y, x0 + tw, y + 25, "Today", Fmt.coins(data.valueSince(dayStart)) + " (" + data.countSince(dayStart) + ")", t.coins);
-		p.tile(x0 + tw + 4, y, x1, y + 25, "Per day (7d)", Fmt.coins(avg7), t.coins);
+		p.tile(x0 + tw + 4, y, x1, y + 25, "Per day (" + range.shortLabel + ")", Fmt.coins(avgRange), t.coins);
 		y += 31;
 
 		g.text("Harvest every", x0, y + 2, t.textSecondary, false);
@@ -877,20 +879,15 @@ public class GreenhouseScreen extends BaseScreen {
 		}
 
 		y += 4;
-		p.label("Profit per day, last 7 days", x0, y);
+		p.label("Profit, " + range.label, x0, y);
+		// Which period the chart and the item list show; click to switch
+		String rangeChip = range.chip + "  ▸";
+		p.chip(x1 - g.width(t.chipLabel(rangeChip)) - 8, y - 3, rangeChip, false, t.accentSort, () -> {
+			trackerRange = (trackerRange + 1) % Range.values().length;
+			chartCache = null;
+		});
 		y += 10;
-		List<Painter.Point> days = new ArrayList<>();
-		LocalDate today = LocalDate.now();
-		for (int d = 6; d >= 0; d--) {
-			LocalDate day = today.minusDays(d);
-			long from = day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
-			long to = day.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
-			double v = 0;
-			for (TrackerData.Session s : data.sessions) if (s.end >= from && s.end < to) v += s.value();
-			String label = d == 0 ? "today" : day.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH);
-			days.add(new Painter.Point(label, v, v > 0 ? Fmt.coins(v) : "", d == 0));
-		}
-		p.chart(x0, y, w, 58, days, null);
+		p.chart(x0, y, w, 58, chartPoints(data, range, now), null);
 		y += 64;
 		Map<String, Double> items;
 		String header;
@@ -898,8 +895,8 @@ public class GreenhouseScreen extends BaseScreen {
 			items = data.sessions.get(selectedSession).items;
 			header = "Items from this harvest";
 		} else {
-			items = data.itemsSince(now - 7 * 86_400_000L);
-			header = "Items, last 7 days";
+			items = data.itemsSince(range.days >= 100_000 ? 0 : now - range.days * 86_400_000L);
+			header = "Items, " + range.label;
 		}
 		p.label(header, x0, y);
 		// What the coins are based on; click to switch
@@ -953,6 +950,105 @@ public class GreenhouseScreen extends BaseScreen {
 				showToast("Tracker history deleted");
 			} else resetArmedUntil = System.currentTimeMillis() + 4000;
 		});
+	}
+
+	/** The tracker's period: chart, item list and "per day" follow it. */
+	private enum Range {
+		WEEK(7, "last 7 days", "7d", "7 days"),
+		MONTH(30, "last 30 days", "30d", "30 days"),
+		ALL(1_000_000, "all time", "all", "All time");
+
+		final int days;
+		final String label, shortLabel, chip;
+
+		Range(int days, String label, String shortLabel, String chip) {
+			this.days = days;
+			this.label = label;
+			this.shortLabel = shortLabel;
+			this.chip = chip;
+		}
+	}
+
+	/** Remembered while the game runs, like the other tabs. */
+	private static int trackerRange;
+
+	/** For tests: 0 = 7 days, 1 = 30 days, 2 = all time. */
+	public static void setTrackerRange(int range) {
+		trackerRange = range;
+		chartCache = null;
+	}
+	private static List<Painter.Point> chartCache;
+	private static long chartCacheAt;
+	private static int chartCacheSessions = -1, chartCacheRange = -1;
+	private static Prices.Mode chartCacheMode;
+
+	/**
+	 * Bars for the chosen period: one per day for 7 and 30 days; for all time one per day, per week or per month,
+	 * whatever keeps it to about 30 bars. Worked out once a second, not every frame.
+	 */
+	private static List<Painter.Point> chartPoints(TrackerData data, Range range, long now) {
+		if (chartCache != null && chartCacheRange == range.ordinal() && chartCacheSessions == data.sessions.size() && chartCacheMode == Prices.mode()
+				&& now - chartCacheAt < 1000) return chartCache;
+		ZoneId zone = ZoneId.systemDefault();
+		LocalDate today = LocalDate.now();
+		List<LocalDate> starts = new ArrayList<>();
+		java.time.temporal.ChronoUnit unit = java.time.temporal.ChronoUnit.DAYS;
+		if (range == Range.ALL) {
+			LocalDate first = today;
+			for (TrackerData.Session s : data.sessions) {
+				LocalDate d = java.time.Instant.ofEpochMilli(s.end).atZone(zone).toLocalDate();
+				if (d.isBefore(first)) first = d;
+			}
+			long spanDays = java.time.temporal.ChronoUnit.DAYS.between(first, today) + 1;
+			if (spanDays <= 31) {
+				for (int d = (int) Math.max(6, spanDays - 1); d >= 0; d--) starts.add(today.minusDays(d));
+			} else if (spanDays <= 31 * 7) {
+				unit = java.time.temporal.ChronoUnit.WEEKS;
+				LocalDate week = today.minusDays(today.getDayOfWeek().getValue() - 1);
+				for (LocalDate w = first.minusDays(first.getDayOfWeek().getValue() - 1); !w.isAfter(week); w = w.plusWeeks(1)) starts.add(w);
+			} else {
+				unit = java.time.temporal.ChronoUnit.MONTHS;
+				for (LocalDate m = first.withDayOfMonth(1); !m.isAfter(today); m = m.plusMonths(1)) starts.add(m);
+			}
+		} else {
+			for (int d = range.days - 1; d >= 0; d--) starts.add(today.minusDays(d));
+		}
+		int n = starts.size();
+		double[] values = new double[n];
+		long[] bounds = new long[n + 1];
+		for (int i = 0; i < n; i++) bounds[i] = starts.get(i).atStartOfDay(zone).toInstant().toEpochMilli();
+		bounds[n] = starts.get(n - 1).plus(1, unit).atStartOfDay(zone).toInstant().toEpochMilli();
+		for (TrackerData.Session s : data.sessions) {
+			if (s.end < bounds[0] || s.end >= bounds[n]) continue;
+			int idx = java.util.Arrays.binarySearch(bounds, s.end);
+			if (idx < 0) idx = -idx - 2;
+			if (idx >= 0 && idx < n) values[idx] += s.value();
+		}
+		int maxIdx = 0;
+		for (int i = 1; i < n; i++) if (values[i] > values[maxIdx]) maxIdx = i;
+		// With many bars, only every few get a label (and only the best and the current one a value)
+		int every = n <= 8 ? 1 : n <= 16 ? 2 : n <= 31 ? 5 : 8;
+		java.time.format.DateTimeFormatter dayFmt = java.time.format.DateTimeFormatter.ofPattern("d.M.");
+		java.time.format.DateTimeFormatter monthFmt = java.time.format.DateTimeFormatter.ofPattern("MMM yy", java.util.Locale.ENGLISH);
+		List<Painter.Point> out = new ArrayList<>();
+		for (int i = 0; i < n; i++) {
+			LocalDate d = starts.get(i);
+			boolean current = i == n - 1;
+			String label;
+			if (current) label = unit == java.time.temporal.ChronoUnit.DAYS ? "today" : unit == java.time.temporal.ChronoUnit.WEEKS ? "this wk" : "this mo";
+			else if ((n - 1 - i) % every != 0) label = "";
+			else if (unit == java.time.temporal.ChronoUnit.MONTHS) label = d.format(monthFmt);
+			else if (n <= 8 && unit == java.time.temporal.ChronoUnit.DAYS) label = d.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH);
+			else label = d.format(dayFmt);
+			boolean showValue = values[i] > 0 && (n <= 8 || current || i == maxIdx);
+			out.add(new Painter.Point(label, values[i], showValue ? Fmt.coins(values[i]) : "", current));
+		}
+		chartCache = out;
+		chartCacheAt = now;
+		chartCacheSessions = data.sessions.size();
+		chartCacheRange = range.ordinal();
+		chartCacheMode = Prices.mode();
+		return out;
 	}
 
 	private int stat(Painter p, int x0, int x1, int y, String label, String value, int color) {

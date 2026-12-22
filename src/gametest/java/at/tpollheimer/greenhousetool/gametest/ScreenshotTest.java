@@ -75,6 +75,15 @@ public class ScreenshotTest implements FabricClientGameTest {
 				context.runOnClient(mc -> ((GreenhouseScreen) Platform.screen()).showTab(GreenhouseScreen.Tab.TRACKER));
 				context.waitTicks(3);
 				context.takeScreenshot("tracker-" + id);
+				if (id.equals("glass")) {
+					for (int r = 1; r <= 2; r++) {
+						int range = r;
+						context.runOnClient(mc -> GreenhouseScreen.setTrackerRange(range));
+						context.waitTicks(3);
+						context.takeScreenshot("tracker-" + id + (range == 1 ? "-30d" : "-all"));
+					}
+					context.runOnClient(mc -> GreenhouseScreen.setTrackerRange(0));
+				}
 			}
 			context.setScreen(() -> null);
 
@@ -225,6 +234,16 @@ public class ScreenshotTest implements FabricClientGameTest {
 			s.end = s.start + 95_000;
 			s.cells = 40 + (i * 7) % 23;
 			for (String[] d : drops) s.items.put(d[0], (double) Math.round(Double.parseDouble(d[1]) * (0.8 + (i % 5) * 0.1)));
+			data.sessions.addFirst(s);
+		}
+		// Older harvests, every other day for almost three months, so "30 days" and "all time" have something too
+		data.trackingSince = now - 85 * 86_400_000L;
+		for (int k = 1; k <= 40; k++) {
+			TrackerData.Session s = new TrackerData.Session();
+			s.start = now - 5 * 86_400_000L - k * 2 * 86_400_000L;
+			s.end = s.start + 95_000;
+			s.cells = 30 + (k * 5) % 30;
+			for (String[] d : drops) s.items.put(d[0], (double) Math.round(Double.parseDouble(d[1]) * (0.5 + (k % 7) * 0.12)));
 			data.sessions.addFirst(s);
 		}
 		ModConfig.get().activeFlowTitle = "Chloronite";

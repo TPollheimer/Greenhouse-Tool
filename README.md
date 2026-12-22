@@ -25,7 +25,7 @@ Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`. The 
 
 **Themes**: click the theme button in the top bar (or `/ght theme <name>`) to switch between **Greenhouse Glass**, **Botanist's Ledger** and **Night Lab**. Themes are plain JSON: drop your own into `config/greenhouse-tool/themes/` (start with `"extends": "glass"` and change only the colors you want; see `src/main/resources/assets/greenhouse-tool/themes/` for every key).
 
-**Tracker tab** (`/ght tracker`) – your logged harvests, profit today / last 24h / per day (7-day average) / all time, average per harvest, next growth stage, next harvest, and an item breakdown.
+**Tracker tab** (`/ght tracker`) – your logged harvests, profit today / last 24h / per day / all time, average per harvest, next growth stage, next harvest, and a profit chart and item breakdown for the last 7 days, the last 30 days or all time (chip next to the chart).
 
 ### How tracking works
 
