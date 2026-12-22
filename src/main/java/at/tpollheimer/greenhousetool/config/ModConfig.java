@@ -54,6 +54,14 @@ public final class ModConfig {
 	public boolean memeHideHud = true;
 	/** Stage and timers over every mutation in the greenhouse. */
 	public boolean plantTimers = true;
+	/** Water level over each growing plant, and a coloured box on its soil. */
+	public boolean waterLabels = true, waterHighlight = true;
+	/** Chorus collision chance and break order; the loss you accept, in percent. */
+	public boolean chorusWarning = true;
+	public double chorusTolerance = 0.2;
+	/** Break protection. */
+	public boolean protectPests = true, protectChorusOrder = true, protectUnripe = false, protectFortune = false;
+	public int fortuneThreshold = 2000;
 	/** Title, sound, chat and HUD countdown for a Magic Jellybean at 108/120. */
 	public boolean jellyAlert = true;
 	/** Mouse speed while the etherwarp zoom is fully in, in percent (100 = unchanged). */

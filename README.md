@@ -93,6 +93,22 @@ You can also bind keys for all of these under *Greenhouse Tool* in Controls (unb
 
 A small "37/120" over every growing mutation in the greenhouse you're on; placed and fully grown mutations get none. The stage is read from how the plant looks: blocks and armor stands are compared with MagicAddons' stage table (see Credits), so you don't need to check plants one by one. Where a look fits several stages it shows a range ("~30–40/120") until you look at the plant once with the Plant Diagnostics Tool; that reading is then counted on with the growth-stage ticks. The plot is read when you arrive on it, right after you break, place or use something there, a few seconds after each growth-stage tick, and otherwise once a minute. `/ght plants dump` writes what it recognised to `config/greenhouse-tool/plants-dump.txt`. Settings → Plant timers.
 
+### Water
+
+For every growing plant that needs water: its water level over it ("Water 45%", plus "dry in 3h" when it would stop at −100 % before it's grown) and a coloured box on its soil: black at −100 %, red getting lighter towards yellow at 0 %, then green, dark green at 100 %. The level comes from the Plant Diagnostics Tool ("Water: 45/100"), the bars Hypixel shows for a few seconds after you use a watering can, or 0 % for a plant that just appeared, and is counted down tick by tick: 20 % per tick, less beside Water Retain (+50 % / +100 %), more beside Water Drain (−30 %), another 2.5 % per tick for each growing Soggybud beside it; fully grown and placed plants don't drink. Settings → Plant timers.
+
+### Magic Jellybean at 108/120
+
+When a growing Magic Jellybean reaches 108/120 (the time to switch to the Jellybean + Chorus layout): a title with a sound, a chat line with its row and column, its label turns pink, and the tracker HUD counts down "Jellybean 108" before that. The stage it goes by is the lowest it can be at, so it's never early. Settings → Plant timers.
+
+### Chorus collision
+
+Each tick every growing Chorus Fruit jumps to a random free tile; when there are more of them than free tiles, the rest land on random occupied tiles and destroy what's there. The tracker HUD shows the exact chance of losing a plant at the next tick, and the chorus to take ("harvest 1", "break 2" over them) until the chance is at or under the loss you accept (0.2 % by default): ripe ones are harvested first, then the youngest broken. Settings → Chorus & protection.
+
+### Break protection
+
+Holds back your own click (nothing is sent) when you'd break: a young chorus that isn't in the break order, or a mutation while the pest debuff is active (both on by default); a mutation that isn't harvestable yet, or any mutation while your Farming Fortune is under a threshold (both off). Settings → Chorus & protection.
+
 ### Etherwarp zoom
 
 Sneak with an Aspect of the End/Void that has the Etherwarp Merger (or hold the Etherwarp Conduit and sneak) and the view zooms in smoothly; let go and it zooms back out. It only zooms when the block you aim at is at least 25 blocks away (adjustable). Settings → Etherwarp zoom: on/off, minimum distance, how far (5–80 %, default 30 %) how smooth (instant to 1 s, default 0.2 s) and how fast the mouse turns while zoomed (default 50 %, for precise aim). Only the field of view on your screen changes; the hand stays as it is.
@@ -146,6 +162,7 @@ To add a version: copy the newest `versions/<mc>` folder, update its `gradle.pro
 - Plot preview and crop textures: [Skyblocker](https://github.com/SkyblockerMod/Skyblocker).
 - Growth timer approach: inspired by SkyHanni's greenhouse growth cycle display.
 - Accurate growth-stage timer (following server ticks while in the Garden, learning the cycle length, Time Warp): approach from MagicAddons' greenhouse tick timing.
+- Water model, chorus collision and break protection: rules from MagicAddons (water per tick, effects, Soggybud drain, chorus teleport, pest debuff).
 - Growth stages from the look of a plant: the crop stage table of [MagicAddons](https://github.com/MagicHappened/MagicAddons) by MagicHappened, GPL-3.0. `tools/stage-export` exports it to `stages.json` (see `.github/workflows/stage-data.yml`); Greenhouse Tool matches the plants in your greenhouse against it.
 
 ## License

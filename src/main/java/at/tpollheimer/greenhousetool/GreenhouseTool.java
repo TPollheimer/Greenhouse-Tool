@@ -117,6 +117,8 @@ public class GreenhouseTool implements ClientModInitializer {
 		});
 
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
+			// Break protection: hold back your own click (nothing is sent)
+			if (level.isClientSide() && isSkyblockerLoaded() && at.tpollheimer.greenhousetool.plants.BreakProtection.refuses(pos)) return InteractionResult.FAIL;
 			if (level.isClientSide()) {
 				HarvestTracker.onBlockAction(pos);
 				if (isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
@@ -125,10 +127,21 @@ public class GreenhouseTool implements ClientModInitializer {
 		});
 		// Placing a crop or mutation, hoeing, watering: the plot looks different afterwards
 		net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-			if (level.isClientSide() && isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
+			if (level.isClientSide() && isSkyblockerLoaded()) {
+				at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
+				at.tpollheimer.greenhousetool.plants.PlotInfo.onUse(player.getItemInHand(hand));
+			}
+			return InteractionResult.PASS;
+		});
+		// Watering can used into the air: the water bars show up all the same
+		net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, level, hand) -> {
+			if (level.isClientSide() && isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlotInfo.onUse(player.getItemInHand(hand));
 			return InteractionResult.PASS;
 		});
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+			// Mutations shown as armor stands are broken by hitting the stand
+			if (level.isClientSide() && isSkyblockerLoaded() && entity instanceof net.minecraft.world.entity.decoration.ArmorStand
+					&& at.tpollheimer.greenhousetool.plants.BreakProtection.refuses(entity.blockPosition())) return InteractionResult.FAIL;
 			if (level.isClientSide()) HarvestTracker.onEntityAction(entity);
 			return InteractionResult.PASS;
 		});

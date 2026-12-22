@@ -66,6 +66,7 @@ jobs:
             if grep -qF "$m" hook-members.txt; then echo "ok   $m"; else echo "MISSING $m"; fail=1; fi
           done
           grep -E "turnPlayer\(" hook-members.txt || { echo "MISSING MouseHandler.turnPlayer"; fail=1; }
+          javap -p -cp "$JAR" net.minecraft.client.multiplayer.MultiPlayerGameMode | grep -E "boolean continueDestroyBlock\(net.minecraft.core.BlockPos, net.minecraft.core.Direction\)" || { echo "MISSING continueDestroyBlock"; fail=1; }
           exit $fail
 
       - name: Upload jar

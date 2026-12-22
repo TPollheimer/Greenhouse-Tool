@@ -96,6 +96,7 @@ public final class PlantTimers {
 	public static void init() {
 		StageTable.load();
 		load();
+		PlotInfo.load();
 		try {
 			LevelRenderExtractionCallback.EVENT.register(PlantTimers::render);
 		} catch (Throwable t) {
@@ -103,7 +104,17 @@ public final class PlantTimers {
 		}
 	}
 
+	/** A coloured box on the soil under a plant: its water. */
+	private record Box(AABB box, float[] rgb) {
+	}
+
+	private static volatile List<Box> boxes = List.of();
+
 	private static void render(PrimitiveCollector collector) {
+		for (Box b : boxes) {
+			collector.submitFilledBox(b.box(), b.rgb(), 0.35f, false);
+			collector.submitOutlinedBox(b.box(), b.rgb(), 0.9f, 2f, false);
+		}
 		for (Label l : labels) collector.submitText(l.text(), l.pos(), 0.6f, false);
 	}
 
@@ -111,6 +122,7 @@ public final class PlantTimers {
 		Minecraft mc = Minecraft.getInstance();
 		if (!ModConfig.get().plantTimers || mc.player == null || mc.level == null || !SkyblockerBridge.isInGarden()) {
 			if (!labels.isEmpty()) labels = List.of();
+			if (!boxes.isEmpty()) boxes = List.of();
 			plants = List.of();
 			cornerX = Integer.MIN_VALUE; // read the plot again when you come back
 			return;
@@ -151,6 +163,7 @@ public final class PlantTimers {
 			while (nextScan <= now && !pending.isEmpty()) nextScan = pending.pollFirst();
 			plants = StageMatcher.scan(mc.level, cornerX, cornerZ);
 			forgetRemoved();
+			PlotInfo.onScan(plants, cornerX, cornerZ);
 			if (dirty) save();
 			labels = buildLabels(now);
 		}
@@ -158,6 +171,11 @@ public final class PlantTimers {
 		if (tool && tick % 20 == 0) {
 			for (StageMatcher.Found p : plants) readFloatingText(mc, p);
 			if (dirty) save();
+		}
+		// After watering: Hypixel shows water bars over the plants for a moment
+		if (tick % 5 == 0) {
+			PlotInfo.readWaterBars(mc, plants, cornerX, cornerZ);
+			PlotInfo.saveIfDirty();
 		}
 		if (tick % 10 == 0) labels = buildLabels(System.currentTimeMillis());
 	}
@@ -208,6 +226,14 @@ public final class PlantTimers {
 			if (learnFrom(stack.getHoverName().getString(), stages)) return;
 			ItemLore lore = stack.get(DataComponents.LORE);
 			if (lore == null) continue;
+			for (Component line : lore.lines()) {
+				// "Water: 45/100" on the water bucket page
+				Double w = PlotInfo.waterFromLore(line.getString());
+				if (w != null && lookedAt.crop().needsWater() && !lookedAt.placed()) {
+					PlotInfo.reading(key(lookedAt), lookedAt.crop().name(), w, stageNow(lookedAt));
+					PlotInfo.saveIfDirty();
+				}
+			}
 			for (Component line : lore.lines()) if (learnFrom(line.getString(), stages)) return;
 		}
 	}
@@ -235,7 +261,7 @@ public final class PlantTimers {
 		dirty = true;
 	}
 
-	private static String key(StageMatcher.Found p) {
+	static String key(StageMatcher.Found p) {
 		return (cornerX + p.x()) + "," + StageMatcher.SOIL_Y + "," + (cornerZ + p.z());
 	}
 
@@ -268,6 +294,27 @@ public final class PlantTimers {
 
 	// ---- Labels ----------------------------------------------------------------------------------------------------
 
+	/** The plant whose footprint covers this block (soil level up to 16 above), on the plot you're on; or null. */
+	static StageMatcher.Found plantAt(int x, int y, int z) {
+		if (y < StageMatcher.SOIL_Y || y > StageMatcher.SOIL_Y + 16 || cornerX == Integer.MIN_VALUE) return null;
+		int cx = x - cornerX, cz = z - cornerZ;
+		for (StageMatcher.Found p : plants) {
+			if (cx >= p.x() && cx < p.x() + p.crop().w() && cz >= p.z() && cz < p.z() + p.crop().h()) return p;
+		}
+		return null;
+	}
+
+	/** The best guess of a plant's stage now: the tool's reading counted on, if the look agrees, else the lowest. */
+	static int stageNow(StageMatcher.Found p) {
+		if (p.placed()) return p.crop().maxStage();
+		Known k = known.get(key(p));
+		if (k != null && k.id.equals(p.crop().name())) {
+			int seen = stageAt(k, p.crop().maxStage(), System.currentTimeMillis());
+			if (seen >= p.from() && seen <= p.to()) return seen;
+		}
+		return p.from();
+	}
+
 	private static int stageAt(Known k, int stages, long now) {
 		return PlantStages.stageNow(k.stage, k.at, now, stages, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
 	}
@@ -278,6 +325,35 @@ public final class PlantTimers {
 	 */
 	private static List<Label> buildLabels(long now) {
 		List<Label> out = new ArrayList<>();
+		List<Box> waterBoxes = new ArrayList<>();
+		PlotInfo.update(plants, now);
+		ModConfig cfg = ModConfig.get();
+		for (StageMatcher.Found p : plants) {
+			// Water: a line under the stage, and a coloured box on the soil
+			PlotInfo.Water w = PlotInfo.water(key(p));
+			if (w != null) {
+				int rgb = WaterModel.colour(w.level());
+				if (cfg.waterLabels) {
+					String text = "Water " + Math.round(w.level()) + "%";
+					if (w.dryAt() > 0) text += " · dry in " + at.tpollheimer.greenhousetool.util.Fmt.duration(Math.max(0, w.dryAt() - now));
+					// Black text on black doesn't read: at −100 % the words are dark red, the box stays black
+					int textRgb = w.level() <= WaterModel.HALT ? 0xAA2222 : rgb;
+					out.add(new Label(p.top().add(0, -0.25, 0), Component.literal(text).withColor(textRgb)));
+				}
+				if (cfg.waterHighlight) {
+					double x0 = cornerX + p.x(), z0 = cornerZ + p.z();
+					waterBoxes.add(new Box(new AABB(x0, StageMatcher.SOIL_Y + 0.98, z0, x0 + p.crop().w(), StageMatcher.SOIL_Y + 1.04, z0 + p.crop().h()),
+							new float[] {((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f}));
+				}
+			}
+			// Chorus break order: "harvest 1" / "break 2" over the chorus to take
+			int order = cfg.chorusWarning ? PlotInfo.orderOf(p) : 0;
+			if (order > 0) {
+				boolean ripe = PlotInfo.breakOrder().get(order - 1).harvestRipe();
+				out.add(new Label(p.top().add(0, 0.25, 0), Component.literal((ripe ? "harvest " : "break ") + order).withStyle(ChatFormatting.RED)));
+			}
+		}
+		boxes = waterBoxes;
 		long jellyEta = -1;
 		long cycle = ModConfig.get().cycleMillis();
 		long nextTick = HarvestTracker.nextStageAt(now);

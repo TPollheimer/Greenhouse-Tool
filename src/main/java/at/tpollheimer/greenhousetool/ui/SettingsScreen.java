@@ -36,7 +36,8 @@ public class SettingsScreen extends BaseScreen {
 			{"General", "Look, SkyBlock textures and the mod's files"},
 			{"HUDs", "What stays on screen while you play"},
 			{"Harvest tracker", "Logging harvests, prices and the growth cycle"},
-			{"Plant timers", "Growth stage over every mutation"},
+			{"Plant timers", "Growth stage and water over every plant"},
+			{"Chorus & protection", "Chorus collision risk and break protection"},
 			{"Gear check", "Pet, armor, equipment and hoe in the Garden"},
 			{"Flow rankings", "How the flow list is sorted and filtered"},
 			{"Etherwarp zoom", "Zoom in while etherwarp is ready"},
@@ -47,6 +48,7 @@ public class SettingsScreen extends BaseScreen {
 	private static final java.util.Map<String, String> PAGE_OF = java.util.Map.of(
 			"Look", "General", "Server textures", "General", "Files", "General",
 			"Tracker HUD", "HUDs", "Hologram panel", "HUDs",
+			"Chorus collision", "Chorus & protection", "Break protection", "Chorus & protection",
 			"Drops that start the montage", "Memes", "How it plays", "Memes", "Your meme files", "Memes");
 
 	/** The topic you had open last time. */
@@ -129,8 +131,32 @@ public class SettingsScreen extends BaseScreen {
 		section("Plant timers");
 		rows.add(new Row("Stage & timers over plants", "37/120 · next stage · fully grown in, over every mutation (learns stages from the Diagnostics Tool)",
 				toggle(() -> cfg.plantTimers, v -> cfg.plantTimers = v)));
+		rows.add(new Row("Water over plants", "Water level of each growing plant, and when it runs dry before it's grown",
+				toggle(() -> cfg.waterLabels, v -> cfg.waterLabels = v)));
+		rows.add(new Row("Water highlight", "Soil coloured by water: black −100 %, red, yellow 0 %, green, dark green 100 %",
+				toggle(() -> cfg.waterHighlight, v -> cfg.waterHighlight = v)));
 		rows.add(new Row("Jellybean 108/120 alert", "Title, sound and chat line when a growing Magic Jellybean reaches 108; countdown in the tracker HUD",
 				toggle(() -> cfg.jellyAlert, v -> cfg.jellyAlert = v)));
+
+		section("Chorus collision");
+		rows.add(new Row("Chorus warning", "Chance a teleporting chorus breaks a plant at the next tick, and which chorus to take",
+				toggle(() -> cfg.chorusWarning, v -> cfg.chorusWarning = v)));
+		rows.add(new Row("Loss you accept", "The break order takes chorus until the chance is at or under this", new Stepper(
+				() -> String.format(java.util.Locale.ROOT, "%.1f%%", cfg.chorusTolerance),
+				() -> cfg.chorusTolerance = Math.max(0, Math.round((cfg.chorusTolerance - 0.1) * 10) / 10.0),
+				() -> cfg.chorusTolerance = Math.min(5, Math.round((cfg.chorusTolerance + 0.1) * 10) / 10.0))));
+		section("Break protection");
+		rows.add(new Row("While pests are active", "No breaking mutations while the pest debuff lowers your fortune",
+				toggle(() -> cfg.protectPests, v -> cfg.protectPests = v)));
+		rows.add(new Row("Chorus break order", "No breaking young chorus that isn't in the suggested break order",
+				toggle(() -> cfg.protectChorusOrder, v -> cfg.protectChorusOrder = v)));
+		rows.add(new Row("Before harvestable", "No breaking mutations that aren't harvestable yet",
+				toggle(() -> cfg.protectUnripe, v -> cfg.protectUnripe = v)));
+		rows.add(new Row("Under Farming Fortune", "No breaking mutations under the fortune below (needs the tab list's Stats widget)",
+				toggle(() -> cfg.protectFortune, v -> cfg.protectFortune = v)));
+		rows.add(new Row("Fortune threshold", "Farming Fortune needed to break mutations", new Stepper(
+				() -> String.valueOf(cfg.fortuneThreshold), () -> cfg.fortuneThreshold = Math.max(0, cfg.fortuneThreshold - 50),
+				() -> cfg.fortuneThreshold = Math.min(5000, cfg.fortuneThreshold + 50))));
 
 		section("Gear check");
 		rows.add(new Row("Gear check", "Pet, armor, equipment and the right hoe while in the Garden", toggle(() -> cfg.gearCheck, v -> cfg.gearCheck = v)));

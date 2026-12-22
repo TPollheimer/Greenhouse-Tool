@@ -42,8 +42,18 @@ public final class StageTable {
 		}
 	}
 
+	/** An effect a plant gives the tiles beside it, e.g. WaterRetain (Water, +50). */
+	public record Effect(String name, String kind, int percent) {
+	}
+
 	public record Crop(String name, String id, int maxStage, boolean mutation, int w, int h, boolean rotates,
-			boolean stemAgeVaries, int placedAt, Set<String> soils, Map<String, Pose> poses, List<Stage> growing, List<Stage> placed) {
+			boolean stemAgeVaries, int placedAt, Set<String> soils, Map<String, Pose> poses, List<Stage> growing, List<Stage> placed,
+			boolean needsWater, boolean drainsNeighbours, boolean teleports, boolean resets, List<Effect> effects) {
+		public boolean spreadsEffects() {
+			for (Effect e : effects) if (e.name().equals("EffectSpread")) return true;
+			return false;
+		}
+
 		/** The head pose a stand should have here, or null if the table doesn't say. */
 		public float[] headPose(Stand s, int x, int z) {
 			if (s.head() != null) return s.head();
@@ -101,7 +111,8 @@ public final class StageTable {
 			Crop crop = new Crop(o.get("name").getAsString(), o.get("id").getAsString(), o.get("maxStage").getAsInt(),
 					o.get("mutation").getAsBoolean(), o.get("w").getAsInt(), o.get("h").getAsInt(), o.get("rotates").getAsBoolean(),
 					o.get("stemAgeVaries").getAsBoolean(), o.get("placedAt").getAsInt(), soils, poses,
-					stages(o.getAsJsonArray("growing"), false), stages(o.getAsJsonArray("placed"), true));
+					stages(o.getAsJsonArray("growing"), false), stages(o.getAsJsonArray("placed"), true),
+					bool(o, "needsWater", true), bool(o, "drainsNeighbours", false), bool(o, "teleports", false), bool(o, "resets", false), effects(o));
 			list.add(crop);
 			for (String s : soils) soil.computeIfAbsent(s, k -> new ArrayList<>()).add(crop);
 		}
@@ -130,6 +141,20 @@ public final class StageTable {
 			}
 			int from = placed ? -1 : s.get("from").getAsInt(), to = placed ? -1 : s.get("to").getAsInt();
 			out.add(new Stage(from, to, placed, blocks, stands));
+		}
+		return out;
+	}
+
+	private static boolean bool(JsonObject o, String key, boolean fallback) {
+		return o.has(key) ? o.get(key).getAsBoolean() : fallback;
+	}
+
+	private static List<Effect> effects(JsonObject o) {
+		List<Effect> out = new ArrayList<>();
+		if (!o.has("effects")) return out;
+		for (JsonElement e : o.getAsJsonArray("effects")) {
+			JsonObject eo = e.getAsJsonObject();
+			out.add(new Effect(eo.get("name").getAsString(), eo.get("kind").getAsString(), eo.get("percent").getAsInt()));
 		}
 		return out;
 	}

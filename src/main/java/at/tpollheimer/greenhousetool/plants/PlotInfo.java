@@ -1,0 +1,340 @@
+package at.tpollheimer.greenhousetool.plants;
+
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+
+import at.tpollheimer.greenhousetool.GreenhouseTool;
+import at.tpollheimer.greenhousetool.config.ModConfig;
+import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
+import at.tpollheimer.greenhousetool.tracker.HarvestTracker;
+import at.tpollheimer.greenhousetool.tracker.TrackerData;
+
+/**
+ * Water and chorus for the plot you're on. Water is known from a reading (Diagnostics Tool "Water: 45/100", the bars
+ * Hypixel shows for a few seconds after watering, or 0 % for a plant that just appeared) and counted down tick by
+ * tick with {@link WaterModel}. Chorus risk and break order come from {@link ChorusRisk}.
+ */
+public final class PlotInfo {
+	/** A water reading: the level, when, and the plant's stage then (it only drinks until fully grown). */
+	public static final class Reading {
+		public String crop;
+		public double level;
+		public long at;
+		public int stage;
+
+		Reading(String crop, double level, long at, int stage) {
+			this.crop = crop;
+			this.level = level;
+			this.at = at;
+			this.stage = stage;
+		}
+	}
+
+	/** What a plant's water looks like now. {@code dryAt}/{@code grownAt}: epoch ms, -1 if not. */
+	public record Water(double level, long dryAt, long grownAt) {
+	}
+
+	private static final Gson GSON = new Gson();
+	private static final Set<String> WATERING_CANS = Set.of("HYDRO_CAN_1000", "HYDRO_CAN_TURBO_2000", "HYDRO_CAN_ULTRA_3000", "AQUAMASTER_X", "AQUAMASTER_HYDROMAX");
+	private static final long WATERING_WINDOW_MS = 5_000;
+	public static final String CHORUS = "Chorus Fruit";
+
+	private static Map<String, Reading> readings = new HashMap<>();
+	private static boolean dirty;
+	private static long wateringUntil;
+	/** Cells that had no plant at the last scan (a plant appearing there starts at 0 % water). */
+	private static Set<String> emptyBefore = null;
+	private static int scanCornerX = Integer.MIN_VALUE, scanCornerZ;
+
+	private static Map<String, Water> water = Map.of();
+	private static volatile double chorusChance;
+	private static volatile List<ChorusRisk.Step> breakOrder = List.of();
+	private static volatile Set<String> breakOrderKeys = Set.of();
+
+	private PlotInfo() {
+	}
+
+	// ---- Readings ----------------------------------------------------------------------------------------------------
+
+	static void reading(String key, String crop, double level, int stage) {
+		readings.put(key, new Reading(crop, Math.max(WaterModel.HALT, Math.min(WaterModel.FULL, level)), System.currentTimeMillis(), stage));
+		dirty = true;
+	}
+
+	/** "Water: 45/100" from the Diagnostics menu, or null. */
+	static Double waterFromLore(String line) {
+		String t = ChatFormatting.stripFormatting(line);
+		if (t == null) return null;
+		t = t.trim();
+		if (!t.regionMatches(true, 0, "Water", 0, 5) || !t.contains(":")) return null;
+		String v = t.substring(t.indexOf(':') + 1);
+		int slash = v.indexOf('/');
+		if (slash >= 0) v = v.substring(0, slash);
+		try {
+			return Double.parseDouble(v.trim().replace("%", ""));
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
+	/** You used an item: with a watering can, read the water bars for the next few seconds. */
+	public static void onUse(ItemStack held) {
+		if (held.isEmpty()) return;
+		if (WATERING_CANS.contains(SkyblockerBridge.itemId(held))) wateringUntil = System.currentTimeMillis() + WATERING_WINDOW_MS;
+	}
+
+	/** While the watering window is open: the bars over watered plants (blue notches, red below zero). */
+	static void readWaterBars(Minecraft mc, List<StageMatcher.Found> plants, int cornerX, int cornerZ) {
+		if (System.currentTimeMillis() > wateringUntil || mc.level == null) return;
+		AABB area = new AABB(cornerX - 1, StageMatcher.SOIL_Y, cornerZ - 1, cornerX + 11, StageMatcher.SOIL_Y + 16, cornerZ + 11);
+		for (ArmorStand stand : mc.level.getEntitiesOfClass(ArmorStand.class, area, a -> a.getCustomName() != null)) {
+			Integer percent = barPercent(stand.getCustomName());
+			if (percent == null) continue;
+			int x = (int) Math.floor(stand.getX()) - cornerX, z = (int) Math.floor(stand.getZ()) - cornerZ;
+			for (StageMatcher.Found p : plants) {
+				if (x < p.x() || x >= p.x() + p.crop().w() || z < p.z() || z >= p.z() + p.crop().h()) continue;
+				if (!p.crop().needsWater() || p.placed()) break;
+				reading(PlantTimers.key(p), p.crop().name(), percent, PlantTimers.stageNow(p));
+				break;
+			}
+		}
+	}
+
+	/** A bar of notches (|): blue filled, red below zero, white/grey empty. Null if it isn't a water bar. */
+	public static Integer barPercent(Component name) {
+		int[] n = new int[4]; // filled, negative, empty, other
+		name.visit((Style style, String text) -> {
+			int notches = notches(text);
+			if (notches > 0) {
+				TextColor c = style.getColor();
+				int v = c == null ? -1 : c.getValue();
+				if (v == colour(ChatFormatting.BLUE)) n[0] += notches;
+				else if (v == colour(ChatFormatting.RED)) n[1] += notches;
+				else if (v == colour(ChatFormatting.WHITE) || v == colour(ChatFormatting.GRAY) || v == colour(ChatFormatting.DARK_GRAY)) n[2] += notches;
+				else n[3] += notches;
+			}
+			return Optional.empty();
+		}, Style.EMPTY);
+		int total = n[0] + n[1] + n[2] + n[3];
+		if (total == 0 || n[3] > 0) return null;
+		if (n[1] > 0) return -(n[1] * 100 / total);
+		return n[0] * 100 / total;
+	}
+
+	private static int colour(ChatFormatting f) {
+		Integer c = f.getColor();
+		return c == null ? -2 : c;
+	}
+
+	private static int notches(String text) {
+		String run = text.trim();
+		if (run.length() >= 3 && !Character.isLetterOrDigit(run.charAt(0)) && run.chars().allMatch(ch -> ch == run.charAt(0))) return run.length();
+		int count = 0;
+		for (int i = 0; i < text.length(); i++) if (text.charAt(i) == '|') count++;
+		return count;
+	}
+
+	// ---- After each scan ---------------------------------------------------------------------------------------------
+
+	/** New plants start at 0 % water; readings of plants that are gone or replaced are dropped. */
+	static void onScan(List<StageMatcher.Found> plants, int cornerX, int cornerZ) {
+		Set<String> occupied = new HashSet<>();
+		Map<String, StageMatcher.Found> byKey = new HashMap<>();
+		for (StageMatcher.Found p : plants) {
+			for (int dx = 0; dx < p.crop().w(); dx++) for (int dz = 0; dz < p.crop().h(); dz++) occupied.add((p.x() + dx) + "," + (p.z() + dz));
+			byKey.put(PlantTimers.key(p), p);
+		}
+		boolean samePlot = scanCornerX == cornerX && scanCornerZ == cornerZ;
+		if (samePlot && emptyBefore != null) {
+			for (StageMatcher.Found p : plants) {
+				if (!emptyBefore.contains(p.x() + "," + p.z()) || !p.crop().needsWater() || p.placed()) continue;
+				reading(PlantTimers.key(p), p.crop().name(), 0, PlantTimers.stageNow(p));
+			}
+		}
+		Set<String> empty = new HashSet<>();
+		for (int x = 0; x < 10; x++) for (int z = 0; z < 10; z++) if (!occupied.contains(x + "," + z)) empty.add(x + "," + z);
+		emptyBefore = plants.isEmpty() ? null : empty; // an empty scan is more likely "not loaded yet" than "all harvested"
+		scanCornerX = cornerX;
+		scanCornerZ = cornerZ;
+		if (!plants.isEmpty()) {
+			var it = readings.entrySet().iterator();
+			while (it.hasNext()) {
+				var e = it.next();
+				String[] xyz = e.getKey().split(",");
+				int x = Integer.parseInt(xyz[0]), z = Integer.parseInt(xyz[2]);
+				if (x < cornerX || x >= cornerX + 10 || z < cornerZ || z >= cornerZ + 10) continue;
+				StageMatcher.Found p = byKey.get(e.getKey());
+				if (p == null || !p.crop().name().equals(e.getValue().crop)) {
+					it.remove();
+					dirty = true;
+				}
+			}
+		}
+		if (dirty) save();
+	}
+
+	// ---- Working out water and chorus --------------------------------------------------------------------------------
+
+	/** Recomputes water and chorus for the plants found (called when labels are rebuilt). */
+	static void update(List<StageMatcher.Found> plants, long now) {
+		long cycle = ModConfig.get().cycleMillis();
+		long anchor = TrackerData.get().stageAnchor;
+		long nextTick = HarvestTracker.nextStageAt(now);
+
+		// Water: first who has stopped (gives no effects), then the effects, then each plant's level
+		List<WaterModel.Cell> cells = new ArrayList<>();
+		Map<String, Double> levels = new HashMap<>();
+		for (StageMatcher.Found p : plants) {
+			String key = PlantTimers.key(p);
+			Reading r = readings.get(key);
+			Double level = null;
+			if (r != null && r.crop.equals(p.crop().name())) {
+				int ticks = (int) Math.min(10_000, PlantStages.ticksBetween(r.at, now, anchor, cycle));
+				int drinking = Math.max(0, Math.min(ticks, p.crop().maxStage() - r.stage));
+				level = WaterModel.after(r.level, drinking, WaterModel.LOSS_PER_TICK, 0); // rough, for "halted" only
+			}
+			levels.put(key, level);
+			boolean growing = !p.placed() && PlantTimers.stageNow(p) < p.crop().maxStage();
+			cells.add(new WaterModel.Cell(p.x(), p.z(), p.crop(), level != null && level <= WaterModel.HALT,
+					p.crop().drainsNeighbours() && growing));
+		}
+		int[] effects = WaterModel.waterEffects(cells);
+		int[] soggy = WaterModel.soggybudsBeside(cells);
+		Map<String, Water> out = new HashMap<>();
+		for (int i = 0; i < plants.size(); i++) {
+			StageMatcher.Found p = plants.get(i);
+			String key = PlantTimers.key(p);
+			Reading r = readings.get(key);
+			if (r == null || !r.crop.equals(p.crop().name()) || !p.crop().needsWater() || p.placed() || p.crop().drainsNeighbours()) continue;
+			int stage = PlantTimers.stageNow(p);
+			int max = p.crop().maxStage();
+			double loss = WaterModel.lossPerTick(effects[i]);
+			int ticks = (int) Math.min(10_000, PlantStages.ticksBetween(r.at, now, anchor, cycle));
+			int drinking = Math.max(0, Math.min(ticks, max - r.stage));
+			double level = WaterModel.after(r.level, drinking, loss, soggy[i]);
+			long dryAt = -1, grownAt = -1;
+			if (stage < max && nextTick > 0) {
+				int toHalt = WaterModel.ticksUntilHalt(level, loss, soggy[i]);
+				int toGrown = max - stage;
+				if (toHalt >= 0 && toHalt < toGrown) dryAt = nextTick + (long) Math.max(0, toHalt - 1) * cycle;
+				else grownAt = nextTick + (long) (toGrown - 1) * cycle;
+			}
+			out.put(key, new Water(level, dryAt, grownAt));
+		}
+		water = out;
+
+		// Chorus: tiles for the next tick
+		ChorusRisk.Tile[][] tiles = new ChorusRisk.Tile[10][10];
+		int[][] stages = new int[10][10];
+		for (ChorusRisk.Tile[] col : tiles) java.util.Arrays.fill(col, ChorusRisk.Tile.EMPTY);
+		Map<String, String> keyAt = new HashMap<>();
+		boolean anyYoung = false;
+		for (StageMatcher.Found p : plants) {
+			boolean chorus = CHORUS.equals(p.crop().name());
+			int stage = PlantTimers.stageNow(p);
+			ChorusRisk.Tile kind;
+			if (chorus && !p.placed() && stage < p.crop().maxStage()) {
+				kind = ChorusRisk.Tile.YOUNG;
+				anyYoung = true;
+			} else if (chorus) kind = ChorusRisk.Tile.RIPE;
+			else if (p.crop().name().equals("Dead Plant")) kind = ChorusRisk.Tile.DEAD;
+			else kind = ChorusRisk.Tile.PLANT;
+			for (int dx = 0; dx < p.crop().w(); dx++) {
+				for (int dz = 0; dz < p.crop().h(); dz++) {
+					int x = p.x() + dx, z = p.z() + dz;
+					if (x >= 10 || z >= 10) continue;
+					tiles[x][z] = kind;
+					stages[x][z] = stage;
+				}
+			}
+			keyAt.put(p.x() + "," + p.z(), PlantTimers.key(p));
+		}
+		if (!anyYoung) {
+			chorusChance = 0;
+			breakOrder = List.of();
+			breakOrderKeys = Set.of();
+			return;
+		}
+		chorusChance = ChorusRisk.nextTick(tiles);
+		List<ChorusRisk.Step> order = ChorusRisk.breakOrder(tiles, stages, ModConfig.get().chorusTolerance / 100.0);
+		Set<String> keys = new HashSet<>();
+		for (ChorusRisk.Step s : order) keys.add(keyAt.getOrDefault(s.x() + "," + s.z(), ""));
+		breakOrder = order;
+		breakOrderKeys = keys;
+	}
+
+	public static Water water(String key) {
+		return water.get(key);
+	}
+
+	public static double chorusChance() {
+		return chorusChance;
+	}
+
+	public static List<ChorusRisk.Step> breakOrder() {
+		return breakOrder;
+	}
+
+	/** Position (1-based) of the plant at {@code key} in the break order, or 0. */
+	public static int orderOf(StageMatcher.Found p) {
+		List<ChorusRisk.Step> order = breakOrder;
+		for (int i = 0; i < order.size(); i++) if (order.get(i).x() == p.x() && order.get(i).z() == p.z()) return i + 1;
+		return 0;
+	}
+
+	public static boolean inBreakOrder(String key) {
+		return breakOrderKeys.contains(key);
+	}
+
+	// ---- Saving ------------------------------------------------------------------------------------------------------
+
+	private static Path file() {
+		return GreenhouseTool.configDir().resolve("water.json");
+	}
+
+	static void load() {
+		Path f = file();
+		if (!Files.exists(f)) return;
+		try (Reader r = Files.newBufferedReader(f)) {
+			Map<String, Reading> m = GSON.fromJson(r, new TypeToken<HashMap<String, Reading>>() {
+			}.getType());
+			if (m != null) readings = new HashMap<>(m);
+		} catch (Exception e) {
+			GreenhouseTool.LOGGER.warn("Couldn't read water.json: {}", e.toString());
+		}
+	}
+
+	static void save() {
+		dirty = false;
+		try {
+			Files.createDirectories(file().getParent());
+			Files.writeString(file(), GSON.toJson(readings));
+		} catch (Exception e) {
+			GreenhouseTool.LOGGER.warn("Couldn't save water.json: {}", e.toString());
+		}
+	}
+
+	static void saveIfDirty() {
+		if (dirty) save();
+	}
+}

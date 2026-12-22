@@ -11,7 +11,8 @@
     "PackStatusMixin",
     "CameraMixin",
     "HudMixin",
-    "MouseMixin"
+    "MouseMixin",
+    "BreakMixin"
   ],
   "injectors": {
     "defaultRequire": 1

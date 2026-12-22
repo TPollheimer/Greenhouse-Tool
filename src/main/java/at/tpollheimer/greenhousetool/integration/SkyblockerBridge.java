@@ -273,6 +273,15 @@ public final class SkyblockerBridge {
 		}
 	}
 
+	/** The sidebar lines with their colours (Skyblocker keeps them), or empty. */
+	public static java.util.List<net.minecraft.network.chat.Component> scoreboardLines() {
+		try {
+			return new java.util.ArrayList<>(de.hysky.skyblocker.utils.Utils.TEXT_SCOREBOARD);
+		} catch (Throwable t) {
+			return java.util.List.of();
+		}
+	}
+
 	/** The skin texture of a player head (Base64), or "" if it has none. */
 	public static String headTexture(ItemStack head) {
 		try {
