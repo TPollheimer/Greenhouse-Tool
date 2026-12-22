@@ -296,7 +296,7 @@ public final class PlantTimers {
 
 	/** The plant whose footprint covers this block (soil level up to 16 above), on the plot you're on; or null. */
 	static StageMatcher.Found plantAt(int x, int y, int z) {
-		if (y < StageMatcher.SOIL_Y || y > StageMatcher.SOIL_Y + 16 || cornerX == Integer.MIN_VALUE) return null;
+		if (y <= StageMatcher.SOIL_Y || y > StageMatcher.SOIL_Y + 16 || cornerX == Integer.MIN_VALUE) return null; // the soil itself is yours to change
 		int cx = x - cornerX, cz = z - cornerZ;
 		for (StageMatcher.Found p : plants) {
 			if (cx >= p.x() && cx < p.x() + p.crop().w() && cz >= p.z() && cz < p.z() + p.crop().h()) return p;
