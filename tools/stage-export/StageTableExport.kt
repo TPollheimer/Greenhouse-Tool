@@ -50,6 +50,11 @@ object StageTableExport {
         addProperty("drainsNeighbours", crop.drainsNeighbours)
         addProperty("teleports", crop.teleportsWhileGrowing)
         addProperty("resets", crop.resetsToFirstStage)
+        addProperty("decayMs", crop.decayTimeMs)
+        addProperty("hunger", crop.hasHungerBar)
+        add("sleepStages", JsonArray().apply { crop.sleepStages.sorted().forEach { add(it) } })
+        add("resetPercent", JsonObject().apply { crop.resetPercentByStage.forEach { (stage, percent) -> addProperty(stage.toString(), percent) } })
+        crop.chargeRule?.let { rule -> add("charge", JsonObject().apply { addProperty("perStage", rule.perStage); addProperty("limit", rule.limit) }) }
         add("effects", JsonArray().apply {
             crop.effects.forEach { e ->
                 add(JsonObject().apply {
