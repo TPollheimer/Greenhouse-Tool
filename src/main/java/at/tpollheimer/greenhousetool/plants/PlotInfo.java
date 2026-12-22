@@ -172,6 +172,41 @@ public final class PlotInfo {
 	// ---- After each scan ---------------------------------------------------------------------------------------------
 
 	/** New plants start at 0 % water; readings of plants that are gone or replaced are dropped. */
+	// ---- What you touched (so a plot that's still loading isn't taken for planting or harvesting) --------------------
+
+	private static final Map<String, Long> touched = new HashMap<>();
+	/** Readings whose plant wasn't seen: since when, and in how many scans. */
+	private static final Map<String, long[]> unseen = new HashMap<>();
+	private static final long TOUCH_MS = 20_000;
+
+	/** You hit or used this block (or a plant's armor stand there). */
+	public static void touch(int x, int z) {
+		long now = System.currentTimeMillis();
+		touched.put(x + "," + z, now);
+		if (touched.size() > 64) touched.values().removeIf(t -> now - t > TOUCH_MS);
+	}
+
+	/** Whether you touched the plant (or right next to it) in the last 20 s. */
+	private static boolean touchedRecently(StageMatcher.Found p, int cornerX, int cornerZ) {
+		return touchedRecently(cornerX + p.x(), cornerZ + p.z(), p.crop().w(), p.crop().h());
+	}
+
+	private static boolean touchedRecently(int x0, int z0, int w, int h) {
+		long now = System.currentTimeMillis();
+		for (int x = x0 - 1; x <= x0 + w; x++) {
+			for (int z = z0 - 1; z <= z0 + h; z++) {
+				Long t = touched.get(x + "," + z);
+				if (t != null && now - t < TOUCH_MS) return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * After a scan. A plant only counts as freshly planted (0 % water) if its cell was empty before AND you just
+	 * clicked there; otherwise it was only not loaded yet (coming back from the hub, armor stands arrive late). A
+	 * reading is only dropped when you touched that plant, or it's been missing (or another crop) in 3 scans over 45 s.
+	 */
 	static void onScan(List<StageMatcher.Found> plants, int cornerX, int cornerZ) {
 		Set<String> occupied = new HashSet<>();
 		Map<String, StageMatcher.Found> byKey = new HashMap<>();
@@ -183,6 +218,7 @@ public final class PlotInfo {
 		if (samePlot && emptyBefore != null) {
 			for (StageMatcher.Found p : plants) {
 				if (!emptyBefore.contains(p.x() + "," + p.z()) || !p.crop().needsWater() || p.placed()) continue;
+				if (!touchedRecently(p, cornerX, cornerZ)) continue; // just loaded late, not planted
 				reading(PlantTimers.key(p), p.crop().name(), 0, PlantTimers.stageNow(p));
 			}
 		}
@@ -192,32 +228,41 @@ public final class PlotInfo {
 		scanCornerX = cornerX;
 		scanCornerZ = cornerZ;
 		if (!plants.isEmpty()) {
-			var it = readings.entrySet().iterator();
-			while (it.hasNext()) {
-				var e = it.next();
+			// Every key we keep something for on this plot, checked once per scan
+			Map<String, String> cropOf = new HashMap<>();
+			for (var e : extras.entrySet()) cropOf.put(e.getKey(), e.getValue().crop);
+			for (var e : readings.entrySet()) cropOf.put(e.getKey(), e.getValue().crop);
+			for (var e : cropOf.entrySet()) {
 				String[] xyz = e.getKey().split(",");
 				int x = Integer.parseInt(xyz[0]), z = Integer.parseInt(xyz[2]);
 				if (x < cornerX || x >= cornerX + 10 || z < cornerZ || z >= cornerZ + 10) continue;
 				StageMatcher.Found p = byKey.get(e.getKey());
-				if (p == null || !p.crop().name().equals(e.getValue().crop)) {
-					it.remove();
-					dirty = true;
+				if (p != null && p.crop().name().equals(e.getValue())) {
+					unseen.remove(e.getKey());
+					continue;
 				}
-			}
-			var ex = extras.entrySet().iterator();
-			while (ex.hasNext()) {
-				var e = ex.next();
-				String[] xyz = e.getKey().split(",");
-				int x = Integer.parseInt(xyz[0]), z = Integer.parseInt(xyz[2]);
-				if (x < cornerX || x >= cornerX + 10 || z < cornerZ || z >= cornerZ + 10) continue;
-				StageMatcher.Found p = byKey.get(e.getKey());
-				if (p == null || !p.crop().name().equals(e.getValue().crop)) {
-					ex.remove();
-					dirty = true;
-				}
+				if (!gone(e.getKey(), x, z)) continue;
+				if (readings.remove(e.getKey()) != null) dirty = true;
+				if (extras.remove(e.getKey()) != null) dirty = true;
 			}
 		}
 		if (dirty) save();
+	}
+
+	/** A reading's plant is really gone: you touched it, or it's been missing in 3 scans over at least 45 s. */
+	private static boolean gone(String key, int x, int z) {
+		if (touchedRecently(x, z, 1, 1)) {
+			unseen.remove(key);
+			return true;
+		}
+		long now = System.currentTimeMillis();
+		long[] u = unseen.computeIfAbsent(key, k -> new long[] {now, 0});
+		u[1]++;
+		if (u[1] >= 3 && now - u[0] >= 45_000) {
+			unseen.remove(key);
+			return true;
+		}
+		return false;
 	}
 
 	// ---- Working out water and chorus --------------------------------------------------------------------------------
@@ -433,6 +478,8 @@ public final class PlotInfo {
 	private static final class Saved {
 		Map<String, Reading> readings;
 		Map<String, Extra> extras;
+		/** 2: readings made by the "freshly planted" guess before 1.10.2 are dropped (they were often wrong). */
+		int version;
 	}
 
 	private static Path file() {
@@ -446,6 +493,11 @@ public final class PlotInfo {
 			Saved saved = GSON.fromJson(r, Saved.class);
 			if (saved != null && saved.readings != null) readings = new HashMap<>(saved.readings);
 			if (saved != null && saved.extras != null) extras = new HashMap<>(saved.extras);
+			if (saved == null || saved.version < 2) {
+				// Before 1.10.2 a plot that loaded late got 0 % for plants that were only not loaded yet
+				readings.values().removeIf(r -> r.level == 0);
+				dirty = true;
+			}
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't read water.json: {}", e.toString());
 		}
@@ -458,6 +510,7 @@ public final class PlotInfo {
 			Saved saved = new Saved();
 			saved.readings = readings;
 			saved.extras = extras;
+			saved.version = 2;
 			Files.writeString(file(), GSON.toJson(saved));
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't save water.json: {}", e.toString());

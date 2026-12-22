@@ -124,13 +124,26 @@ public class GreenhouseTool implements ClientModInitializer {
 			if (level.isClientSide() && isSkyblockerLoaded() && at.tpollheimer.greenhousetool.plants.BreakProtection.refuses(pos)) return InteractionResult.FAIL;
 			if (level.isClientSide()) {
 				HarvestTracker.onBlockAction(pos);
-				if (isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
+				if (isSkyblockerLoaded()) {
+					at.tpollheimer.greenhousetool.plants.PlotInfo.touch(pos.getX(), pos.getZ());
+					at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
+				}
 			}
 			return InteractionResult.PASS;
 		});
 		// Placing a crop or mutation, hoeing, watering: the plot looks different afterwards
 		net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (level.isClientSide() && isSkyblockerLoaded()) {
+				at.tpollheimer.greenhousetool.plants.PlotInfo.touch(hit.getBlockPos().getX(), hit.getBlockPos().getZ());
+				at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
+				at.tpollheimer.greenhousetool.plants.PlotInfo.onUse(player.getItemInHand(hand));
+			}
+			return InteractionResult.PASS;
+		});
+		// Right-clicking a mutation's armor stand (Diagnostics Tool, watering can)
+		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (level.isClientSide() && isSkyblockerLoaded() && entity instanceof net.minecraft.world.entity.decoration.ArmorStand) {
+				at.tpollheimer.greenhousetool.plants.PlotInfo.touch(entity.getBlockX(), entity.getBlockZ());
 				at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
 				at.tpollheimer.greenhousetool.plants.PlotInfo.onUse(player.getItemInHand(hand));
 			}
@@ -145,12 +158,18 @@ public class GreenhouseTool implements ClientModInitializer {
 			// Mutations shown as armor stands are broken by hitting the stand
 			if (level.isClientSide() && isSkyblockerLoaded() && entity instanceof net.minecraft.world.entity.decoration.ArmorStand
 					&& at.tpollheimer.greenhousetool.plants.BreakProtection.refuses(entity.blockPosition())) return InteractionResult.FAIL;
-			if (level.isClientSide()) HarvestTracker.onEntityAction(entity);
+			if (level.isClientSide()) {
+				HarvestTracker.onEntityAction(entity);
+				if (isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlotInfo.touch(entity.getBlockX(), entity.getBlockZ());
+			}
 			return InteractionResult.PASS;
 		});
 		ClientPlayerBlockBreakEvents.AFTER.register((level, player, pos, state) -> {
 			HarvestTracker.onBlockAction(pos);
-			if (isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
+			if (isSkyblockerLoaded()) {
+				at.tpollheimer.greenhousetool.plants.PlotInfo.touch(pos.getX(), pos.getZ());
+				at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
+			}
 		});
 		// MODIFY_GAME runs for every message, even ones another mod hides afterwards
 		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> {

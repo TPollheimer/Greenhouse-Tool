@@ -83,7 +83,20 @@ public final class PlantTimers {
 		long now = System.currentTimeMillis();
 		scanAt(now + 1_500);
 		scanAt(now + 5_000);
+		// The plant you just clicked with the Diagnostics Tool is the one its menu is about: hold on to it
+		Minecraft mc = Minecraft.getInstance();
+		if (holdingTool(mc)) {
+			StageMatcher.Found p = plantUnderCrosshair(mc);
+			if (p != null) {
+				lookedAt = p;
+				lookedAtWhen = now;
+				clickedUntil = now + 3_000;
+			}
+		}
 	}
+
+	/** Until then, looking elsewhere doesn't change which plant the open menu belongs to. */
+	private static long clickedUntil;
 	private static StageMatcher.Found lookedAt;
 	private static long lookedAtWhen;
 	private static int tick;
@@ -132,7 +145,7 @@ public final class PlantTimers {
 		tick++;
 		boolean tool = holdingTool(mc);
 		// What you're looking at, for the Diagnostics menu / action bar (kept for a while while a menu is open)
-		if (Platform.screen() == null) {
+		if (Platform.screen() == null && System.currentTimeMillis() > clickedUntil) {
 			StageMatcher.Found p = plantUnderCrosshair(mc);
 			if (p != null) {
 				lookedAt = p;
