@@ -97,7 +97,7 @@ public class PlotsScreen extends BaseScreen {
 		String summary = s.plants.size() + " plants · " + growing + " growing · " + grown + " grown" + (dry > 0 ? " · " + dry + " dry" : "");
 		g.text(g.clip(summary, tw), tx, y + 17, dry > 0 ? t.bad : t.textSecondary, false);
 		List<PlantEvents.Event> next = new ArrayList<>(s.events);
-		next.removeIf(e -> e.kind() == PlantEvents.Kind.JELLY && e.at() < now - 30 * 60_000L || e.kind() == PlantEvents.Kind.GLASSCORN && e.at() < now - 30 * 60_000L);
+		next.removeIf(e -> (e.kind() == PlantEvents.Kind.GROWN || e.kind() == PlantEvents.Kind.GLASSCORN) && e.at() < now - 30 * 60_000L);
 		next.sort(java.util.Comparator.comparingLong(PlantEvents.Event::at));
 		int ly = y + 30;
 		if (next.isEmpty()) g.text("Nothing coming up", tx, ly, t.textFaint, false);

@@ -103,10 +103,8 @@ public final class Greenhouses {
 			s.events.addAll(PlantEvents.of(f.crop(), p.from, p.placed, now, nextTick, cycle, PlotInfo.hunger(key, now), PlotInfo.decayAt(key),
 					w == null ? -1 : w.dryAt(), plot, key));
 		}
-		// Magic Jellybean at 108 (its own alert does the telling)
-		long jelly = JellyAlert.eta();
-		if (jelly >= 0 && ModConfig.get().jellyAlert) s.events.add(new PlantEvents.Event(now + jelly, PlantEvents.Kind.JELLY, "Jellybean at 108", plot, ""));
-		// (Chorus risk isn't listed: the tracker HUD and the labels already show it live, with what to break.)
+		s.events = PlantEvents.grouped(s.events);
+		// (Jellybean 108, harvest and chorus risk aren't listed: the tracker HUD shows those.)
 		Snapshot old = plots.put(keyOf(cornerX, cornerZ), s);
 		if (old == null || !sameShape(old, s)) dirty = true;
 		if (now - lastSave > 60_000 && dirty) save();
@@ -142,12 +140,11 @@ public final class Greenhouses {
 		return WaterModel.after(p.water, drinking, p.loss, p.soggy);
 	}
 
-	/** Everything coming up on every plot, plus the next harvest; soonest first. */
+	/** What's coming up on every plot, soonest first: decay, fully grown, needs water (+ the extras if turned on). */
 	public static List<PlantEvents.Event> upcoming(long now) {
 		List<PlantEvents.Event> out = new ArrayList<>();
-		for (Snapshot s : plots.values()) out.addAll(s.events);
-		long harvest = HarvestTracker.nextHarvestAt();
-		if (harvest > 0) out.add(new PlantEvents.Event(harvest, PlantEvents.Kind.HARVEST, "Harvest", "", ""));
+		boolean extras = ModConfig.get().comingUpExtras;
+		for (Snapshot s : plots.values()) for (PlantEvents.Event e : s.events) if (extras || PlantEvents.essential(e.kind())) out.add(e);
 		out.sort(Comparator.comparingLong(PlantEvents.Event::at));
 		return out;
 	}

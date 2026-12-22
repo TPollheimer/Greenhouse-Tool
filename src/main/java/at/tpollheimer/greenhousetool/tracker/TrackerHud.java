@@ -101,8 +101,7 @@ public final class TrackerHud {
 					chorus * 100 > cfg.chorusTolerance ? t.bad : t.warn));
 		}
 		long jelly = at.tpollheimer.greenhousetool.plants.JellyAlert.eta();
-		// (the coming-up list shows it when it's on, so it isn't there twice)
-		if (cfg.jellyAlert && jelly >= 0 && !at.tpollheimer.greenhousetool.ui.ComingUpHud.visible()) out.add(new Line("Jellybean 108", jelly == 0 ? "NOW" : "~" + Fmt.duration(jelly), jelly == 0 ? t.good : t.warn));
+		if (cfg.jellyAlert && jelly >= 0) out.add(new Line("Jellybean 108", jelly == 0 ? "NOW" : "~" + Fmt.duration(jelly), jelly == 0 ? t.good : t.warn));
 		if (cfg.activeFlowExpected > 0) out.add(new Line("SkyShards expects", Fmt.coins(cfg.activeFlowExpected) + "/d", t.textSecondary));
 		return out;
 	}

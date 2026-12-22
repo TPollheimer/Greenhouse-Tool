@@ -380,6 +380,8 @@ public final class PlantTimers {
 				// The tool's reading counted on, as long as the look still agrees with it
 				if (seen >= from && seen <= to) from = to = seen;
 			}
+			// Fully grown counts as placed: no stage label, no 108 alert
+			if (from >= max) continue;
 			// Magic Jellybean: 108/120 is when to switch plots (judged by the lowest stage it can be at, so never early)
 			boolean jelly108 = JellyAlert.reached(crop, from);
 			if (JellyAlert.CROP.equals(crop.name())) {
@@ -387,7 +389,6 @@ public final class PlantTimers {
 				if (at >= 0 && (jellyEta < 0 || at < jellyEta)) jellyEta = at;
 				if (jelly108) JellyAlert.reachedAt(key(p), p.x(), p.z());
 			}
-			if (from >= max) continue;
 			String text = from == to ? from + "/" + max : PlantStages.range(from, to, max);
 			ChatFormatting colour = jelly108 ? ChatFormatting.LIGHT_PURPLE : from == to ? ChatFormatting.YELLOW : ChatFormatting.GOLD;
 			out.add(new Label(p.top(), Component.literal(text).withStyle(colour)));

@@ -139,7 +139,7 @@ public final class ComingUpHud {
 
 	/** Events that are over once they're past (the others hold until you act: asleep, charged, hungry, dry). */
 	private static boolean stale(PlantEvents.Kind k) {
-		return k == PlantEvents.Kind.HARVEST || k == PlantEvents.Kind.JELLY || k == PlantEvents.Kind.GLASSCORN || k == PlantEvents.Kind.CHORUS;
+		return k == PlantEvents.Kind.HARVEST || k == PlantEvents.Kind.JELLY || k == PlantEvents.Kind.GROWN || k == PlantEvents.Kind.GLASSCORN || k == PlantEvents.Kind.CHORUS;
 	}
 
 	/** Things that cost you something if you don't act (red when due) vs. things that are ready (green). */

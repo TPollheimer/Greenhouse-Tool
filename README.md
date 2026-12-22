@@ -112,7 +112,7 @@ Holds back your own click (nothing is sent) when you'd break: a young chorus tha
 
 ### Coming up
 
-A small list of the next things that need you, over all your greenhouses, soonest first: next harvest, Jellybean 108, a plant running dry or reaching a decay attempt, Glasscorn harvestable or about to reset, All-in Aloe able to reset, Snoozling or Jerryflower falling asleep, Thunderling fully charged, Fleshtrap needing meat. By default it sits just left of the scoreboard (the left side already has the tracker, hologram and gear boxes); `/ght hud` moves it, R puts it back. When a plant warning comes due you get one chat line and a sound. Harvest and Jellybean keep their own alerts, so there's never a second one.
+A small list of what's next over all your greenhouses, soonest first: when plants may decay, when growing mutations are fully grown, and when one needs water before it's grown (a plant that's grown before it would run dry isn't listed). Several of the same on one plot at the same time are one line ("3× Lonelily fully grown"). Fully grown counts as placed, so a grown Magic Jellybean doesn't set off the 108 alert either. Harvest and Jellybean 108 stay in the tracker HUD. Snoozling asleep, Thunderling charged, Glasscorn, Aloe and Fleshtrap meat can be added under Settings → HUDs → "Plant specials too". By default it sits just left of the scoreboard; `/ght hud` moves it, R puts it back. When something on the list comes due you get one chat line and a sound.
 
 Decay times come from the Diagnostics Tool ("Decay attempt in" / "Age") and Fleshtrap's food from its bar, so a plant shows those after you've looked at it once. Greenhouses you aren't on are counted forward from when you last saw them; `/ght plots` says how long ago that was.
 

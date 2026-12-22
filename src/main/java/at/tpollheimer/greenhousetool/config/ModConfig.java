@@ -72,6 +72,8 @@ public final class ModConfig {
 	public int comingY = -1;
 	/** A chat line and sound when a plant warning comes due (dry, decay, asleep, charged, hungry, Glasscorn, Aloe). */
 	public boolean comingUpAlerts = true;
+	/** Also list asleep / charged / Glasscorn / Aloe / Fleshtrap (by default only decay, fully grown, needs water). */
+	public boolean comingUpExtras = false;
 	/** Step-by-step switch to a pasted layout (checklist in the hologram panel, "next" over the cell). */
 	public boolean layoutSteps = true;
 	/** Mouse speed while the etherwarp zoom is fully in, in percent (100 = unchanged). */

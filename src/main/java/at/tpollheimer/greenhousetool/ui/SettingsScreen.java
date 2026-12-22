@@ -135,12 +135,14 @@ public class SettingsScreen extends BaseScreen {
 				toggle(() -> cfg.layoutSteps, v -> cfg.layoutSteps = v)));
 
 		section("Coming up");
-		rows.add(new Row("Show the coming-up list", "Next harvest, Jellybean 108, dry, decay, asleep, charged, hungry… over all greenhouses",
+		rows.add(new Row("Show the coming-up list", "When plants decay, are fully grown or need water, over all greenhouses (harvest and Jellybean 108 stay in the tracker)",
 				toggle(() -> cfg.comingUp, v -> cfg.comingUp = v)));
 		rows.add(new Row("Only in the Garden", "Hide it everywhere else", toggle(() -> cfg.comingUpOnlyInGarden, v -> cfg.comingUpOnlyInGarden = v)));
+		rows.add(new Row("Plant specials too", "Also list Snoozling asleep, Thunderling charged, Glasscorn, Aloe, Fleshtrap meat",
+				toggle(() -> cfg.comingUpExtras, v -> cfg.comingUpExtras = v)));
 		rows.add(new Row("Lines", "How many events it lists", new Stepper(() -> String.valueOf(cfg.comingUpLines),
 				() -> cfg.comingUpLines = Math.max(1, cfg.comingUpLines - 1), () -> cfg.comingUpLines = Math.min(12, cfg.comingUpLines + 1))));
-		rows.add(new Row("Chat alert when due", "One chat line and sound per plant warning (harvest and Jellybean keep their own alerts)",
+		rows.add(new Row("Chat alert when due", "One chat line and sound when something on the list comes due",
 				toggle(() -> cfg.comingUpAlerts, v -> cfg.comingUpAlerts = v)));
 		rows.add(new Row("All greenhouses", "Every plot you've visited, counted forward while you're away (/ght plots)",
 				new Action(() -> "Open…", () -> Platform.setScreen(new PlotsScreen(this)), false)));

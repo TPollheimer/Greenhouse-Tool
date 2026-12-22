@@ -87,6 +87,34 @@ class ComingUpTest {
 	}
 
 	@Test
+	void grownAndWaterOnlyWhileGrowing() {
+		StageTable.Crop c = crop("Lonelily", 10, false, false, List.of(), Map.of(), 0, 0);
+		// Stage 8 of 10: fully grown in 2 ticks
+		assertEquals(NEXT + CYCLE, only(of(c, 8, -1, -1, -1), PlantEvents.Kind.GROWN).at());
+		// Would run dry after it's grown: nothing to remind
+		assertNull(only(of(c, 8, -1, -1, NEXT + 3 * CYCLE), PlantEvents.Kind.DRY));
+		assertTrue(only(of(c, 8, -1, -1, NOW + H / 2), PlantEvents.Kind.DRY).text().contains("needs water"));
+		// Fully grown counts as placed: only decay
+		List<PlantEvents.Event> grown = of(c, 10, -1, NOW + H, NOW + H / 2);
+		assertEquals(1, grown.size());
+		assertEquals(PlantEvents.Kind.DECAY, grown.getFirst().kind());
+		assertTrue(PlantEvents.essential(PlantEvents.Kind.GROWN));
+		assertFalse(PlantEvents.essential(PlantEvents.Kind.SLEEP));
+	}
+
+	@Test
+	void sameTimeSamePlotIsOneLine() {
+		List<PlantEvents.Event> events = List.of(new PlantEvents.Event(NOW, PlantEvents.Kind.GROWN, "Lonelily fully grown", "Plot 1", "a"),
+				new PlantEvents.Event(NOW + 1000, PlantEvents.Kind.GROWN, "Lonelily fully grown", "Plot 1", "b"),
+				new PlantEvents.Event(NOW, PlantEvents.Kind.GROWN, "Lonelily fully grown", "Plot 2", "c"),
+				new PlantEvents.Event(NOW + H, PlantEvents.Kind.GROWN, "Lonelily fully grown", "Plot 1", "d"));
+		List<PlantEvents.Event> g = PlantEvents.grouped(events);
+		assertEquals(3, g.size());
+		assertEquals("2× Lonelily fully grown", g.getFirst().text());
+		assertEquals("a;b", g.getFirst().key());
+	}
+
+	@Test
 	void durations() {
 		assertEquals(26 * H + 3 * 60_000L, PlantEvents.duration(" 1d 2h 3m"));
 		assertEquals(45 * 60_000L + 10_000L, PlantEvents.duration("45m 10s"));

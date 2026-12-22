@@ -15,6 +15,8 @@ public final class PlantEvents {
 		HARVEST(false),
 		/** Magic Jellybean at 108 (has its own alert). */
 		JELLY(false),
+		/** A growing mutation reaches its last stage. */
+		GROWN(true),
 		DRY(true), DECAY(true), GLASSCORN(true), ALOE(true), SLEEP(true), CHARGE(true), HUNGER(true), CHORUS(false);
 
 		/** Whether the coming-up list sends its own chat line and sound when it's due (no double alerts). */
@@ -52,8 +54,10 @@ public final class PlantEvents {
 		boolean growing = !placed && stage < max;
 		if (decayAt > 0) out.add(new Event(decayAt, Kind.DECAY, name + " may decay", plot, key));
 		if (nextTick <= 0) return out; // no growth timer yet: nothing to count ticks with
-		if (dryAt > 0) out.add(new Event(dryAt, Kind.DRY, name + " runs dry", plot, key));
-		if (placed) return out;
+		if (placed || stage >= max) return out; // fully grown counts as placed: only decay matters now
+		// Water only matters while it still grows (it halts at -100%, and only if that comes before it's grown)
+		long grownAt = tickAt(nextTick, cycle, max - stage);
+		if (dryAt > 0 && dryAt < grownAt) out.add(new Event(dryAt, Kind.DRY, name + " needs water", plot, key));
 
 		// Glasscorn starts over after its last stage: harvest from 7 on, before that
 		if (crop.resets()) {
@@ -62,6 +66,7 @@ public final class PlantEvents {
 			return out;
 		}
 		if (!growing) return out;
+		out.add(new Event(grownAt, Kind.GROWN, name + " fully grown", plot, key));
 		// All-in Aloe can reset from its first reset stage on
 		int reset = crop.firstResetStage();
 		if (reset > 0) out.add(new Event(stage >= reset ? now : tickAt(nextTick, cycle, reset - stage), Kind.ALOE, name + " can reset", plot, key));
@@ -83,6 +88,37 @@ public final class PlantEvents {
 		if (crop.hunger() && hunger >= 0) {
 			int ticks = (hunger + FLESHTRAP_HUNGER_PER_TICK - 1) / FLESHTRAP_HUNGER_PER_TICK;
 			out.add(new Event(ticks <= 0 ? now : tickAt(nextTick, cycle, ticks), Kind.HUNGER, name + " needs meat", plot, key));
+		}
+		return out;
+	}
+
+	/** The three that matter most (decay, fully grown, needs water); the rest are optional extras. */
+	public static boolean essential(Kind k) {
+		return k == Kind.DECAY || k == Kind.GROWN || k == Kind.DRY;
+	}
+
+	/**
+	 * Same thing at about the same time on one plot becomes one line: "3× Lonelily fully grown" (one chat line, not
+	 * three). Keys are joined so it's still told again once any of them changes.
+	 */
+	public static List<Event> grouped(List<Event> events) {
+		List<Event> sorted = new ArrayList<>(events);
+		sorted.sort(java.util.Comparator.comparingLong(Event::at));
+		List<Event> out = new ArrayList<>();
+		boolean[] used = new boolean[sorted.size()];
+		for (int i = 0; i < sorted.size(); i++) {
+			if (used[i]) continue;
+			Event e = sorted.get(i);
+			int n = 1;
+			StringBuilder keys = new StringBuilder(e.key());
+			for (int j = i + 1; j < sorted.size() && sorted.get(j).at() - e.at() <= 60_000L; j++) {
+				Event o = sorted.get(j);
+				if (used[j] || o.kind() != e.kind() || !o.text().equals(e.text()) || !o.plot().equals(e.plot())) continue;
+				used[j] = true;
+				n++;
+				keys.append(';').append(o.key());
+			}
+			out.add(n == 1 ? e : new Event(e.at(), e.kind(), n + "× " + e.text(), e.plot(), keys.toString()));
 		}
 		return out;
 	}
