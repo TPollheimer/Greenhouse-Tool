@@ -54,6 +54,8 @@ public final class ModConfig {
 	public boolean memeHideHud = true;
 	/** Stage and timers over every mutation in the greenhouse. */
 	public boolean plantTimers = true;
+	/** Title, sound, chat and HUD countdown for a Magic Jellybean at 108/120. */
+	public boolean jellyAlert = true;
 	/** Mouse speed while the etherwarp zoom is fully in, in percent (100 = unchanged). */
 	public int etherZoomMouse = 50;
 	/** Only zoom when the block you aim at is at least this many blocks away. */

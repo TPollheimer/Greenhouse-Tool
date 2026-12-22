@@ -94,6 +94,8 @@ public final class TrackerHud {
 		long dayStart = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
 		out.add(new Line("Today", Fmt.coins(data.valueSince(dayStart)), t.coins));
 		out.add(new Line("Per day (7d)", Fmt.coins(data.perDay(7, now)), t.coins));
+		long jelly = at.tpollheimer.greenhousetool.plants.JellyAlert.eta();
+		if (cfg.jellyAlert && jelly >= 0) out.add(new Line("Jellybean 108", jelly == 0 ? "NOW" : "~" + Fmt.duration(jelly), jelly == 0 ? t.good : t.warn));
 		if (cfg.activeFlowExpected > 0) out.add(new Line("SkyShards expects", Fmt.coins(cfg.activeFlowExpected) + "/d", t.textSecondary));
 		return out;
 	}

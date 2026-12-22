@@ -259,6 +259,7 @@ public final class PlantTimers {
 			// show up one by one.
 			if (missing.merge(e.getKey(), 1, Integer::sum) >= 10) {
 				missing.remove(e.getKey());
+				JellyAlert.forget(e.getKey());
 				it.remove();
 				dirty = true;
 			}
@@ -277,6 +278,9 @@ public final class PlantTimers {
 	 */
 	private static List<Label> buildLabels(long now) {
 		List<Label> out = new ArrayList<>();
+		long jellyEta = -1;
+		long cycle = ModConfig.get().cycleMillis();
+		long nextTick = HarvestTracker.nextStageAt(now);
 		for (StageMatcher.Found p : plants) {
 			StageTable.Crop crop = p.crop();
 			if (!crop.mutation() || p.placed() || crop.maxStage() <= 1) continue;
@@ -288,10 +292,19 @@ public final class PlantTimers {
 				// The tool's reading counted on, as long as the look still agrees with it
 				if (seen >= from && seen <= to) from = to = seen;
 			}
+			// Magic Jellybean: 108/120 is when to switch plots (judged by the lowest stage it can be at, so never early)
+			boolean jelly108 = JellyAlert.reached(crop, from);
+			if (JellyAlert.CROP.equals(crop.name())) {
+				long at = jelly108 ? 0 : nextTick > 0 ? nextTick - now + (long) (JellyAlert.STAGE - from - 1) * cycle : -1;
+				if (at >= 0 && (jellyEta < 0 || at < jellyEta)) jellyEta = at;
+				if (jelly108) JellyAlert.reachedAt(key(p), p.x(), p.z());
+			}
 			if (from >= max) continue;
 			String text = from == to ? from + "/" + max : PlantStages.range(from, to, max);
-			out.add(new Label(p.top(), Component.literal(text).withStyle(from == to ? ChatFormatting.YELLOW : ChatFormatting.GOLD)));
+			ChatFormatting colour = jelly108 ? ChatFormatting.LIGHT_PURPLE : from == to ? ChatFormatting.YELLOW : ChatFormatting.GOLD;
+			out.add(new Label(p.top(), Component.literal(text).withStyle(colour)));
 		}
+		JellyAlert.update(jellyEta);
 		return out;
 	}
 

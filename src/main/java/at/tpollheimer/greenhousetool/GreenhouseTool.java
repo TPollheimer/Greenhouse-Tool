@@ -166,6 +166,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		Platform.registerHud(NAMESPACE, "hologram", HologramHud::render);
 		Platform.registerHud(NAMESPACE, "gear", GearHud::render);
 		Platform.registerHud(NAMESPACE, "meme", GemstoneMeme::render);
+		Platform.registerHud(NAMESPACE, "jelly", at.tpollheimer.greenhousetool.plants.JellyAlert::render);
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			dispatcher.register(commands("ght"));

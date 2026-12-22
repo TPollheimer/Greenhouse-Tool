@@ -129,6 +129,8 @@ public class SettingsScreen extends BaseScreen {
 		section("Plant timers");
 		rows.add(new Row("Stage & timers over plants", "37/120 · next stage · fully grown in, over every mutation (learns stages from the Diagnostics Tool)",
 				toggle(() -> cfg.plantTimers, v -> cfg.plantTimers = v)));
+		rows.add(new Row("Jellybean 108/120 alert", "Title, sound and chat line when a growing Magic Jellybean reaches 108; countdown in the tracker HUD",
+				toggle(() -> cfg.jellyAlert, v -> cfg.jellyAlert = v)));
 
 		section("Gear check");
 		rows.add(new Row("Gear check", "Pet, armor, equipment and the right hoe while in the Garden", toggle(() -> cfg.gearCheck, v -> cfg.gearCheck = v)));

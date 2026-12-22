@@ -46,6 +46,19 @@ object StageTableExport {
         addProperty("rotates", crop.rotatesWithPlot)
         addProperty("stemAgeVaries", crop.stemAgeVaries)
         addProperty("placedAt", crop.stagePlacedAt)
+        addProperty("needsWater", crop.needsWater)
+        addProperty("drainsNeighbours", crop.drainsNeighbours)
+        addProperty("teleports", crop.teleportsWhileGrowing)
+        addProperty("resets", crop.resetsToFirstStage)
+        add("effects", JsonArray().apply {
+            crop.effects.forEach { e ->
+                add(JsonObject().apply {
+                    addProperty("name", e.name)
+                    addProperty("kind", e.kind.name)
+                    addProperty("percent", e.percent)
+                })
+            }
+        })
         add("soils", JsonArray().apply { crop.requiredSoil.forEach { add(BuiltInRegistries.BLOCK.getKey(it).toString()) } })
         add("poses", JsonObject().apply {
             crop.standPoses.forEach { (hash, pose) ->
