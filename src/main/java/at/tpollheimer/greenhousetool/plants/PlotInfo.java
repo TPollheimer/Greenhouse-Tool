@@ -56,12 +56,6 @@ public final class PlotInfo {
 	/** Other readings of a plant: when it may decay (Diagnostics), and Fleshtrap's food (its bar) and when read. */
 	public static final class Extra {
 		public String crop;
-		public long decayAt = -1;
-		/** "Mutates Remaining" (counted down as it helps; may go below 0) once read, "Times Mutated", when read. */
-		public boolean mutatesKnown;
-		public int mutates;
-		public int helped;
-		public long decayReadAt;
 		public int hunger = -1;
 		public long hungerAt;
 
@@ -255,6 +249,7 @@ public final class PlotInfo {
 			for (int x = 0; x < 10; x++) for (int z = 0; z < 10; z++) if (!occupied.contains(x + "," + z)) empty.add(x + "," + z);
 			// While the plot is still loading, keep what we knew: plants missing then were only not loaded yet
 			if (settled) {
+				dropGoneKinds(plants, cornerX, cornerZ);
 				emptyBefore = plants.isEmpty() ? null : empty; // an empty scan is more likely "not loaded yet" than "all harvested"
 				emptyBeforeAt = System.currentTimeMillis();
 				scanCornerX = cornerX;
@@ -408,34 +403,51 @@ public final class PlotInfo {
 	}
 
 	/**
-	 * The Diagnostics Tool's "Decay Info": "Mutates Remaining: 8" and "Decay attempt in: 1d 22h 20m 41s". A crop only
-	 * decays once both are used up: it has to help spawn that many more mutations first, and the timer has to run out.
+	 * Decay is per mutation type on a plot: all of one kind share one "Mutates Remaining" (mutations they still have
+	 * to help spawn) and one decay timer. Read from the Diagnostics Tool's "Decay Info", counted down by new spawns.
 	 */
-	static void decayReading(String key, StageTable.Crop crop, List<String> lore) {
+	public static final class KindDecay {
+		public long decayAt = -1;
+		public boolean known;
+		public int mutates;
+		public long readAt;
+	}
+
+	private static Map<String, KindDecay> kinds = new HashMap<>();
+
+	private static String kindKey(int cornerX, int cornerZ, String crop) {
+		return cornerX + "," + cornerZ + "|" + crop;
+	}
+
+	/** The shared decay of a kind on a plot, or null if never read. */
+	public static KindDecay kindDecay(int cornerX, int cornerZ, String crop) {
+		return kinds.get(kindKey(cornerX, cornerZ, crop));
+	}
+
+	/** "Mutates Remaining: 8" and "Decay attempt in: 1d 22h 20m 41s" from the Diagnostics menu, for that kind on that plot. */
+	static void decayReading(int cornerX, int cornerZ, StageTable.Crop crop, List<String> lore) {
 		if (crop.decayMs() < 0) return; // never decays
 		long now = System.currentTimeMillis();
 		long attempt = -1;
-		int mutates = -1, helped = -1;
+		int mutates = -1;
 		for (String raw : lore) {
 			String line = ChatFormatting.stripFormatting(raw);
 			if (line == null) continue;
 			line = line.trim();
 			if (line.startsWith("Decay attempt in")) attempt = PlantEvents.duration(line.substring("Decay attempt in".length()));
 			else if (line.startsWith("Mutates Remaining")) mutates = firstNumber(line);
-			else if (line.startsWith("Times Mutated")) helped = firstNumber(line);
 		}
 		if (attempt < 0 && mutates < 0) return;
-		Extra e = extra(key, crop.name());
-		long at = attempt >= 0 ? now + attempt : e.decayAt;
+		KindDecay k = kinds.computeIfAbsent(kindKey(cornerX, cornerZ, crop.name()), x -> new KindDecay());
+		long at = attempt >= 0 ? now + attempt : k.decayAt;
 		// Only worth saving when it really changed (the menu is read every few ticks)
-		if (Math.abs(at - e.decayAt) > 60_000 || (mutates >= 0 && (!e.mutatesKnown || mutates != e.mutates)) || (helped >= 0 && helped != e.helped)) {
-			e.decayAt = at;
+		if (Math.abs(at - k.decayAt) > 60_000 || (mutates >= 0 && (!k.known || mutates != k.mutates))) {
+			k.decayAt = at;
 			if (mutates >= 0) {
-				e.mutates = mutates;
-				e.mutatesKnown = true;
+				k.mutates = mutates;
+				k.known = true;
 			}
-			if (helped >= 0) e.helped = helped;
-			e.decayReadAt = now;
+			k.readAt = now;
 			dirty = true;
 		}
 	}
@@ -465,10 +477,12 @@ public final class PlotInfo {
 		for (String key : MutationCredit.credited(me, MutationRecipes.of(spawned.crop().name()), others)) {
 			StageMatcher.Found q = byKeyOf(plants, key);
 			if (q == null) continue;
-			Extra e = extra(key, q.crop().name());
-			e.helped++;
-			if (e.mutatesKnown) e.mutates--;
-			dirty = true;
+			// Each plant it used counts once against its kind's shared count
+			KindDecay k = kinds.get(kindKey(cornerX, cornerZ, q.crop().name()));
+			if (k != null && k.known) {
+				k.mutates--;
+				dirty = true;
+			}
 		}
 	}
 
@@ -529,9 +543,13 @@ public final class PlotInfo {
 		return (int) Math.max(0, e.hunger - ticks * PlantEvents.FLESHTRAP_HUNGER_PER_TICK);
 	}
 
-	public static long decayAt(String key) {
-		Extra e = extras.get(key);
-		return e == null ? -1 : e.decayAt;
+	/** Forget kinds that aren't on this plot any more (from a fully loaded scan). */
+	static void dropGoneKinds(List<StageMatcher.Found> plants, int cornerX, int cornerZ) {
+		if (plants.isEmpty()) return;
+		Set<String> here = new HashSet<>();
+		for (StageMatcher.Found p : plants) here.add(kindKey(cornerX, cornerZ, p.crop().name()));
+		String prefix = cornerX + "," + cornerZ + "|";
+		if (kinds.keySet().removeIf(k -> k.startsWith(prefix) && !here.contains(k))) dirty = true;
 	}
 
 	public static Water water(String key) {
@@ -570,6 +588,7 @@ public final class PlotInfo {
 	private static final class Saved {
 		Map<String, Reading> readings;
 		Map<String, Extra> extras;
+		Map<String, KindDecay> kinds;
 		/** 2: readings made by the "freshly planted" guess before 1.10.2 are dropped (they were often wrong). */
 		int version;
 	}
@@ -585,6 +604,7 @@ public final class PlotInfo {
 			Saved saved = GSON.fromJson(r, Saved.class);
 			if (saved != null && saved.readings != null) readings = new HashMap<>(saved.readings);
 			if (saved != null && saved.extras != null) extras = new HashMap<>(saved.extras);
+			if (saved != null && saved.kinds != null) kinds = new HashMap<>(saved.kinds);
 			if (saved == null || saved.version < 2) {
 				// Before 1.10.2 a plot that loaded late got 0 % for plants that were only not loaded yet
 				readings.values().removeIf(reading -> reading.level == 0);
@@ -602,6 +622,7 @@ public final class PlotInfo {
 			Saved saved = new Saved();
 			saved.readings = readings;
 			saved.extras = extras;
+			saved.kinds = kinds;
 			saved.version = 2;
 			Files.writeString(file(), GSON.toJson(saved));
 		} catch (Exception e) {

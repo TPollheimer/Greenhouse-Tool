@@ -187,7 +187,7 @@ public class PlotDetailScreen extends BaseScreen {
 		if (water != null && growing) out.add(Component.literal(String.format(Locale.ROOT, "Water %.0f%%", water)).withStyle(water <= 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
 		if (pl.mutatesKnown && !pl.canDecay) {
 			out.add(Component.literal("Decay: " + pl.mutates + " more mutation" + (pl.mutates == 1 ? "" : "s") + " first"
-					+ (pl.pooled ? " (shared with its kind here)" : "")).withStyle(ChatFormatting.GREEN));
+					+ " (all " + pl.crop + " here)").withStyle(ChatFormatting.GREEN));
 			if (pl.decayAt > 0) out.add(Component.literal("  next check in " + Fmt.duration(Math.max(0, pl.decayAt - now)) + ", then +24h each time").withStyle(ChatFormatting.DARK_GRAY));
 		} else if (pl.decayAt > 0) {
 			out.add(Component.literal((pl.mutatesKnown ? "No mutations left: " : "") + "may decay " + (pl.decayAt <= now ? "now" : "in " + Fmt.duration(pl.decayAt - now)))

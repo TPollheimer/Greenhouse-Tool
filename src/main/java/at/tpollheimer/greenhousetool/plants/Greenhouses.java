@@ -44,9 +44,9 @@ public final class Greenhouses {
 		public int soggy;
 		/** Next decay attempt (pushed back 24 h at a time while the minimum isn't met), or -1. */
 		public long decayAt = -1;
-		/** Mutations still to help spawn before it can decay (its kind's shared count if pooled); known? pooled? */
+		/** Mutations its kind on this plot still has to help spawn before they can decay (shared); known? */
 		public int mutates;
-		public boolean mutatesKnown, pooled, canDecay;
+		public boolean mutatesKnown, canDecay;
 	}
 
 	/** One greenhouse as last seen. */
@@ -88,12 +88,6 @@ public final class Greenhouses {
 		s.number = numberOf(cornerX, cornerZ);
 		s.savedAt = now;
 		String plot = "Plot " + s.number;
-		// Shared counts: fully grown plants of a kind that have helped at least once pool their remaining mutations
-		Map<String, Integer> pools = new HashMap<>();
-		for (StageMatcher.Found f : found) {
-			PlotInfo.Extra e = PlotInfo.extra(PlantTimers.key(f));
-			if (e != null && e.mutatesKnown && pooled(f, e)) pools.merge(f.crop().name(), e.mutates, Integer::sum);
-		}
 		long nextTick = HarvestTracker.nextStageAt(now);
 		long cycle = ModConfig.get().cycleMillis();
 		for (StageMatcher.Found f : found) {
@@ -117,12 +111,13 @@ public final class Greenhouses {
 				p.soggy = w.soggy();
 			}
 			s.plants.add(p);
-			PlotInfo.Extra ex = PlotInfo.extra(key);
-			p.mutatesKnown = ex != null && ex.mutatesKnown;
-			p.pooled = ex != null && pooled(f, ex);
-			p.mutates = !p.mutatesKnown ? 0 : p.pooled ? pools.getOrDefault(f.crop().name(), ex.mutates) : ex.mutates;
-			p.canDecay = MutationCredit.minimumMet(p.mutatesKnown, ex == null ? 0 : ex.mutates, p.pooled, p.mutates);
-			long rawDecay = f.crop().decayMs() < 0 ? -1 : PlotInfo.decayAt(key);
+			// One count and one timer for all of this kind on the plot (only grown or placed ones decay)
+			PlotInfo.KindDecay kd = PlotInfo.kindDecay(cornerX, cornerZ, f.crop().name());
+			p.mutatesKnown = kd != null && kd.known;
+			p.mutates = p.mutatesKnown ? kd.mutates : 0;
+			p.canDecay = !p.mutatesKnown || p.mutates <= 0;
+			boolean grownOrPlaced = p.placed || p.from >= p.max;
+			long rawDecay = f.crop().decayMs() < 0 || kd == null || !grownOrPlaced ? -1 : kd.decayAt;
 			// Timer ran out before the minimum was met: it was pushed back by a day (each time)
 			p.decayAt = p.canDecay ? rawDecay : MutationCredit.extended(rawDecay, now);
 			// With mutations still to go, the decay attempt can't succeed: nothing to warn about
@@ -137,11 +132,6 @@ public final class Greenhouses {
 		Snapshot old = plots.put(keyOf(cornerX, cornerZ), s);
 		if (old == null || !sameShape(old, s)) dirty = true;
 		if (now - lastSave > 60_000 && dirty) save();
-	}
-
-	/** In its kind's pool: fully grown (or placed) and has helped at least once (SkyShards' isPooled). */
-	private static boolean pooled(StageMatcher.Found f, PlotInfo.Extra e) {
-		return e.helped >= 1 && (f.placed() || PlantTimers.stageNow(f) >= f.crop().maxStage());
 	}
 
 	private static boolean sameShape(Snapshot a, Snapshot b) {
