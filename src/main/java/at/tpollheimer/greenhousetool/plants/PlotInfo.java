@@ -57,6 +57,9 @@ public final class PlotInfo {
 	public static final class Extra {
 		public String crop;
 		public long decayAt = -1;
+		/** "Mutates Remaining" when read (-1 unknown), and when the decay info was read. */
+		public int mutates = -1;
+		public long decayReadAt;
 		public int hunger = -1;
 		public long hungerAt;
 
@@ -373,22 +376,43 @@ public final class PlotInfo {
 		return e;
 	}
 
-	/** "Decay attempt in 1d 2h" (or, failing that, "Age: 2d" and the crop's decay time) from the Diagnostics menu. */
+	/**
+	 * The Diagnostics Tool's "Decay Info": "Mutates Remaining: 8" and "Decay attempt in: 1d 22h 20m 41s". A crop only
+	 * decays once both are used up: it has to help spawn that many more mutations first, and the timer has to run out.
+	 */
 	static void decayReading(String key, StageTable.Crop crop, List<String> lore) {
 		if (crop.decayMs() < 0) return; // never decays
 		long now = System.currentTimeMillis();
-		long attempt = -1, age = -1;
+		long attempt = -1;
+		int mutates = -1;
 		for (String raw : lore) {
 			String line = ChatFormatting.stripFormatting(raw);
 			if (line == null) continue;
 			line = line.trim();
 			if (line.startsWith("Decay attempt in")) attempt = PlantEvents.duration(line.substring("Decay attempt in".length()));
-			else if (line.startsWith("Age")) age = PlantEvents.duration(line.substring(3));
+			else if (line.startsWith("Mutates Remaining")) mutates = firstNumber(line);
 		}
-		long at = attempt >= 0 ? now + attempt : age >= 0 && crop.decayMs() > 0 ? now - age + crop.decayMs() : -1;
-		if (at <= 0) return;
-		extra(key, crop.name()).decayAt = at;
-		dirty = true;
+		if (attempt < 0 && mutates < 0) return;
+		Extra e = extra(key, crop.name());
+		long at = attempt >= 0 ? now + attempt : e.decayAt;
+		// Only worth saving when it really changed (the menu is read every few ticks)
+		if (Math.abs(at - e.decayAt) > 60_000 || (mutates >= 0 && mutates != e.mutates)) {
+			e.decayAt = at;
+			if (mutates >= 0) e.mutates = mutates;
+			e.decayReadAt = now;
+			dirty = true;
+		}
+	}
+
+	private static int firstNumber(String line) {
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)").matcher(line);
+		return m.find() ? Integer.parseInt(m.group(1)) : -1;
+	}
+
+	/** Mutations it still has to help spawn before it can decay, or -1 if unknown. */
+	public static int mutatesLeft(String key) {
+		Extra e = extras.get(key);
+		return e == null ? -1 : e.mutates;
 	}
 
 	/** Fleshtrap's food bar (not a water bar: no blue notches), read every second when not watering. */

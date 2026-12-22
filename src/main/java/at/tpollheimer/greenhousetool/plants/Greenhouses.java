@@ -42,6 +42,9 @@ public final class Greenhouses {
 		public Double water;
 		public double loss;
 		public int soggy;
+		/** Decay attempt time (or -1), and mutations it still has to help spawn first (-1 unknown). */
+		public long decayAt = -1;
+		public int mutates = -1;
 	}
 
 	/** One greenhouse as last seen. */
@@ -106,7 +109,11 @@ public final class Greenhouses {
 				p.soggy = w.soggy();
 			}
 			s.plants.add(p);
-			s.events.addAll(PlantEvents.of(f.crop(), p.from, p.placed, now, nextTick, cycle, PlotInfo.hunger(key, now), PlotInfo.decayAt(key),
+			p.decayAt = f.crop().decayMs() < 0 ? -1 : PlotInfo.decayAt(key);
+			p.mutates = PlotInfo.mutatesLeft(key);
+			// With mutations still to go, the decay attempt can't succeed yet: nothing to warn about
+			long decayAt = p.mutates > 0 ? -1 : p.decayAt;
+			s.events.addAll(PlantEvents.of(f.crop(), p.from, p.placed, now, nextTick, cycle, PlotInfo.hunger(key, now), decayAt,
 					w == null ? -1 : w.dryAt(), plot, key));
 		}
 		// (Jellybean 108, harvest and chorus risk aren't listed: the tracker HUD shows those, and /ght plots.)

@@ -236,6 +236,14 @@ public final class PlantTimers {
 
 	private static void readMenu(AbstractContainerScreen<?> screen) {
 		int stages = lookedAt.crop().maxStage();
+		// Decay info first, from whichever item has it ("Growth Stage"): the stage below may stop early
+		for (Slot slot : screen.getMenu().slots) {
+			ItemLore lore = slot.getItem().isEmpty() ? null : slot.getItem().get(DataComponents.LORE);
+			if (lore == null) continue;
+			List<String> loreText = new ArrayList<>();
+			for (Component line : lore.lines()) loreText.add(line.getString());
+			PlotInfo.decayReading(key(lookedAt), lookedAt.crop(), loreText);
+		}
 		if (learnFrom(screen.getTitle().getString(), stages)) return;
 		for (Slot slot : screen.getMenu().slots) {
 			ItemStack stack = slot.getItem();
@@ -243,10 +251,6 @@ public final class PlantTimers {
 			if (learnFrom(stack.getHoverName().getString(), stages)) return;
 			ItemLore lore = stack.get(DataComponents.LORE);
 			if (lore == null) continue;
-			// "Decay attempt in …" / "Age: …" on the growth page
-			List<String> loreText = new ArrayList<>();
-			for (Component line : lore.lines()) loreText.add(line.getString());
-			PlotInfo.decayReading(key(lookedAt), lookedAt.crop(), loreText);
 			for (Component line : lore.lines()) {
 				// "Water: 45/100" on the water bucket page
 				Double w = PlotInfo.waterFromLore(line.getString());
