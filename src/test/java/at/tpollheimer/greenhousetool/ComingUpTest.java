@@ -112,7 +112,7 @@ class ComingUpTest {
 		assertEquals(2, g.size());
 		assertEquals("3× Lonelily fully grown", g.getFirst().text());
 		assertEquals("Plots 1, 2", g.getFirst().plot());
-		assertEquals("a;b;c", g.getFirst().key());
+		assertEquals("a;c;b", g.getFirst().key()); // in time order
 		// Different crops, same thing, same time: one line too
 		List<PlantEvents.Event> mixed = PlantEvents.grouped(List.of(new PlantEvents.Event(NOW, PlantEvents.Kind.DRY, "Magic Jellybean needs water", "Plot 4", "a"),
 				new PlantEvents.Event(NOW, PlantEvents.Kind.DRY, "Magic Jellybean needs water", "Plot 4", "b"),

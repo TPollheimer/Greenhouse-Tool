@@ -263,8 +263,14 @@ public final class GemstoneMeme {
 		gem = new ItemStack(gemItem);
 	}
 
-	/** A Glossy Gemstone dropped. */
+	/** A Glossy Gemstone dropped (if Glossy drops are turned on). */
 	public static void onGlossy() {
+		if (!ModConfig.get().memeGlossy) return;
+		glossyTest();
+	}
+
+	/** The Glossy montage regardless of the setting ({@code /ght meme glossy}). */
+	public static void glossyTest() {
 		onDrop("+1 GLOSSY GEMSTONE", ItemStack.EMPTY);
 	}
 

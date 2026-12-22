@@ -250,7 +250,8 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("Gemstone cat & drop montage", "A cat mines every gemstone you break; a big drop goes full MLG",
 				toggle(() -> cfg.memeGemstones, v -> cfg.memeGemstones = v)));
 		section("Drops that start the montage");
-		rows.add(new Row("Dye drops too", "Any dye you drop (Glossy Gemstones always do)", toggle(() -> cfg.memeDyes, v -> cfg.memeDyes = v)));
+		rows.add(new Row("Glossy Gemstone drops", "A Glossy Gemstone drop starts the montage", toggle(() -> cfg.memeGlossy, v -> cfg.memeGlossy = v)));
+		rows.add(new Row("Dye drops too", "Any dye you drop starts the montage", toggle(() -> cfg.memeDyes, v -> cfg.memeDyes = v)));
 		rows.add(new Row("Phoenix drops too", "A Phoenix pet drop starts the montage", toggle(() -> cfg.memePhoenix, v -> cfg.memePhoenix = v)));
 		rows.add(new Row("Ender Dragon drops too", "An Ender Dragon pet drop starts the montage", toggle(() -> cfg.memeEnderDragon, v -> cfg.memeEnderDragon = v)));
 		rows.add(new Row("Daedalus Stick drops too", "A Daedalus Stick drop starts the montage", toggle(() -> cfg.memeDaedalus, v -> cfg.memeDaedalus = v)));

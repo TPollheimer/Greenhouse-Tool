@@ -221,7 +221,7 @@ public class GreenhouseTool implements ClientModInitializer {
 							return Command.SINGLE_SUCCESS;
 						}))
 						.then(ClientCommands.literal("glossy").executes(ctx -> {
-							GemstoneMeme.onGlossy();
+							GemstoneMeme.glossyTest();
 							return Command.SINGLE_SUCCESS;
 						}))
 						.then(ClientCommands.literal("dye").executes(ctx -> {

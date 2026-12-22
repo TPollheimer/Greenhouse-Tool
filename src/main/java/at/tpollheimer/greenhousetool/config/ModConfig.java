@@ -49,7 +49,7 @@ public final class ModConfig {
 	/** The pet you last summoned (from your chat), "-" = none out; read by the gear check. */
 	public String lastPet = "";
 	/** These drops start the montage too. */
-	public boolean memePhoenix = true, memeEnderDragon = true, memeDaedalus = true;
+	public boolean memeGlossy = true, memePhoenix = true, memeEnderDragon = true, memeDaedalus = true;
 	/** All other HUDs (hotbar, chat, scoreboard, other mods) are hidden while the montage plays. */
 	public boolean memeHideHud = true;
 	/** Stage and timers over every mutation in the greenhouse. */
