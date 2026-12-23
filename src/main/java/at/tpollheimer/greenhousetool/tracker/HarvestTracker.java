@@ -57,7 +57,6 @@ public final class HarvestTracker {
 	private static boolean countEverything;
 	private static Map<String, Integer> inventorySnapshot;
 	private static final Map<Long, Long> greenhousePlotCache = new HashMap<>();
-	private static long alertedFor = 0;
 	private static int tickCounter;
 
 	private HarvestTracker() {
@@ -253,7 +252,6 @@ public final class HarvestTracker {
 					.append(Component.literal(Fmt.coins(session.value()) + " coins").withStyle(ChatFormatting.GOLD))
 					.append(Component.literal(" from " + session.cells + " plants.").withStyle(ChatFormatting.GRAY)));
 		}
-		alertedFor = 0;
 	}
 
 	public static boolean sessionOpen() {
@@ -405,10 +403,13 @@ public final class HarvestTracker {
 	private static void checkAlert(long now) {
 		if (!ModConfig.get().alertWhenReady || open != null) return;
 		long at = nextHarvestAt();
-		if (at <= 0 || now < at || alertedFor == at) return;
-		alertedFor = at;
+		TrackerData.Session last = TrackerData.get().last();
+		// Once per harvest: keyed by the last harvest itself, not by the time (that moves a little with server lag and
+		// every timer correction), and saved, so a restart or relog doesn't send it again
+		if (at <= 0 || now < at || last == null || CLIENT.player == null || TrackerData.get().harvestReminderFor == last.start) return;
+		TrackerData.get().harvestReminderFor = last.start;
+		TrackerData.save();
 		if (now - at > 3_600_000L) return; // don't nag about long-missed harvests on login
-		if (CLIENT.player == null) return;
 		CLIENT.player.sendSystemMessage(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
 				.append(Component.literal("Time to harvest your greenhouse!").withStyle(ChatFormatting.GREEN)));
 		Platform.pling();

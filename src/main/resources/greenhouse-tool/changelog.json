@@ -1,5 +1,9 @@
 {
   "versions": [
+    {"version": "1.17.1", "date": "2026-12-23", "items": [
+      "\"Time to harvest your greenhouse!\" comes once per harvest again. Server lag kept moving the harvest time by a few milliseconds, and each move sent it again. It's also not sent again after a relog.",
+      "Coming-up alerts can't be sent twice when a timer correction flips them back and forth."
+    ]},
     {"version": "1.17.0", "date": "2026-12-23", "items": [
       "Follow your tracked flow on each plot: the hologram panel shows which step the plot is on (worked out from what's planted), how well the plot fits it, and the step's exits with progress like \"2/4 harvested\".",
       "When a step is done the plot moves on, chat tells you, and the next step's layout replaces the old one if it was on the plot. \u25c0 \u25b6 or /ght flow next|back move a plot by hand.",

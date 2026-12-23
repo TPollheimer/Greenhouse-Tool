@@ -64,7 +64,8 @@ public final class Greenhouses {
 	private static Map<String, Snapshot> plots = new HashMap<>();
 	private static boolean dirty;
 	private static long lastSave;
-	private static final Set<String> notified = new HashSet<>();
+	/** Events already announced -> when they were last due (kept a while, so one flickering due/not due isn't sent twice). */
+	private static final Map<String, Long> notified = new HashMap<>();
 	/** The growth tick we were waiting for (to chime once it's passed). */
 	private static long chimeFor;
 
@@ -208,15 +209,14 @@ public final class Greenhouses {
 			if (!e.kind().notifies) continue;
 			String id = idOf(e);
 			due.add(id);
-			if (notified.contains(id)) continue;
-			notified.add(id);
+			if (notified.put(id, now) != null) continue;
 			if (!alerts || now - e.at() > 10 * 60_000L) continue;
 			mc.player.sendSystemMessage(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
 					.append(Component.literal(e.text()).withStyle(ChatFormatting.YELLOW))
 					.append(Component.literal(e.plot().isEmpty() ? "" : " (" + e.plot() + ")").withStyle(ChatFormatting.GRAY)));
 			Platform.pling();
 		}
-		notified.retainAll(due);
+		notified.entrySet().removeIf(en -> !due.contains(en.getKey()) && now - en.getValue() > 30 * 60_000L);
 	}
 
 	/** Same event across updates (its time can move a little as timers are corrected). */
