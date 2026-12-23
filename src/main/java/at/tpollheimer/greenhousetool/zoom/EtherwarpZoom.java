@@ -27,18 +27,18 @@ public final class EtherwarpZoom {
 	}
 
 	public static void tick() {
-		if (forced != null) {
-			ready = forced;
-			return;
-		}
 		Minecraft mc = Minecraft.getInstance();
-		ModConfig cfg = ModConfig.get();
 		yielding = otherZoomHeld(mc);
 		if (yielding) {
 			ready = false;
 			progress = 0;
 			return;
 		}
+		if (forced != null) {
+			ready = forced;
+			return;
+		}
+		ModConfig cfg = ModConfig.get();
 		// Cheapest checks first: most ticks end at "not sneaking"
 		boolean armed = cfg.etherZoom && mc.player != null && mc.level != null && mc.player.isShiftKeyDown()
 				&& isEtherwarpItem(mc.player.getMainHandItem()) && SkyblockerBridge.isOnSkyblock();
@@ -111,6 +111,11 @@ public final class EtherwarpZoom {
 	/** How far in the zoom is right now (0 = not zoomed, 1 = fully). */
 	public static float progress() {
 		return progress;
+	}
+
+	/** Whether another mod's zoom key is held and this zoom is standing aside. */
+	public static boolean yielding() {
+		return yielding;
 	}
 
 	public static void setForTest(Boolean on) {

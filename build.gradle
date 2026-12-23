@@ -68,6 +68,13 @@ subprojects {
 			transitive = false
 		}
 		localRuntime "net.fabricmc:fabric-language-kotlin:${project.flk_version}"
+		// Zoomify (and the config library it needs), to test the etherwarp zoom next to it
+		localRuntime("maven.modrinth:zoomify:${project.zoomify_version}") {
+			transitive = false
+		}
+		localRuntime("maven.modrinth:yacl:${project.yacl_version}") {
+			transitive = false
+		}
 
 		testImplementation platform('org.junit:junit-bom:5.11.4')
 		testImplementation 'org.junit.jupiter:junit-jupiter'
