@@ -121,7 +121,127 @@ public final class StageMatcher {
 				out.add(new Found(x, z, crop, from, to, placed, top));
 			}
 		}
+		return readInGame(level, cornerX, cornerZ, out);
+	}
+
+	// ---- Stages read in game (Greenhouse Companion's table, Jellybean shape, Aloe hologram) ---------------------------
+
+	/**
+	 * Narrows each growing plant's stage with what's known from the game: the look table (stages read with Crop
+	 * Diagnostics, per cell), a Magic Jellybean's shape, All-in Aloe's "Stage N". Where the table and our match
+	 * overlap, the overlap; where they don't, the table wins (it was read in game).
+	 */
+	private static List<Found> readInGame(Level level, int cornerX, int cornerZ, List<Found> found) {
+		if (found.isEmpty()) return found;
+		List<CellLook.Stand>[] stands = cellStands(level, cornerX, cornerZ);
+		List<Found> out = new ArrayList<>(found.size());
+		for (Found f : found) {
+			if (f.placed() || f.crop().maxStage() <= 1) {
+				out.add(f);
+				continue;
+			}
+			CellLook.Range ours = new CellLook.Range(f.from(), f.to()), known = null;
+			String name = f.crop().name();
+			if (name.equals("Magic Jellybean")) {
+				known = CellLook.jellybean(blocksUp(level, cornerX + f.x(), cornerZ + f.z()), stands[f.x() * 10 + f.z()]);
+			} else if (name.equals("All-in Aloe")) {
+				for (int dx = 0; dx < f.crop().w() && known == null; dx++) {
+					for (int dz = 0; dz < f.crop().h(); dz++) {
+						int x = f.x() + dx, z = f.z() + dz;
+						if (x > 9 || z > 9) continue;
+						int n = CellLook.hologramStage(stands[x * 10 + z]);
+						if (n > 0) {
+							known = new CellLook.Range(n, n);
+							break;
+						}
+					}
+				}
+			}
+			if (known == null) {
+				// Every cell of the plant that the table knows narrows it
+				for (int dx = 0; dx < f.crop().w(); dx++) {
+					for (int dz = 0; dz < f.crop().h(); dz++) {
+						int x = f.x() + dx, z = f.z() + dz;
+						if (x > 9 || z > 9) continue;
+						CellLook.Range r = CellLook.read(name, CellLook.key(stands[x * 10 + z], blocksUp(level, cornerX + x, cornerZ + z)));
+						if (r == null) continue;
+						CellLook.Range both = known == null ? r : known.intersect(r);
+						if (both != null) known = both;
+					}
+				}
+			}
+			if (known == null) {
+				out.add(f);
+				continue;
+			}
+			CellLook.Range both = ours.intersect(known);
+			CellLook.Range use = both != null ? both : known;
+			int lo = Math.max(1, Math.min(use.lo(), f.crop().maxStage())), hi = Math.max(lo, Math.min(use.hi(), f.crop().maxStage()));
+			out.add(new Found(f.x(), f.z(), f.crop(), lo, hi, false, f.top()));
+		}
 		return out;
+	}
+
+	/** Blocks from the soil up to the first air (at most 13), as "minecraft:wheat[age=5]". */
+	private static List<String> blocksUp(Level level, int x, int z) {
+		List<String> out = new ArrayList<>();
+		for (int dy = 1; dy <= 13; dy++) {
+			var state = level.getBlockState(new BlockPos(x, SOIL_Y + dy, z));
+			if (state.isAir()) break;
+			out.add(BlockStateParser.serialize(state));
+		}
+		return out;
+	}
+
+	/**
+	 * The armor stands of each cell (index x * 10 + z), without pests' name tags. A young Jellybean holds a full-size
+	 * melon head out over the next cell; that one belongs to the neighbour whose column is a Jellybean, about 1.14
+	 * blocks from its centre (Greenhouse Companion's GardenGrid.plantCellOf).
+	 */
+	@SuppressWarnings("unchecked")
+	private static List<CellLook.Stand>[] cellStands(Level level, int cornerX, int cornerZ) {
+		List<CellLook.Stand>[] out = new List[100];
+		for (int i = 0; i < 100; i++) out[i] = new ArrayList<>();
+		AABB area = new AABB(cornerX - 1, SOIL_Y - 4, cornerZ - 1, cornerX + 11, SOIL_Y + 16, cornerZ + 11);
+		for (ArmorStand a : level.getEntitiesOfClass(ArmorStand.class, area, a -> true)) {
+			String name = a.getCustomName() == null ? "" : a.getCustomName().getString().replaceAll("§.", "").strip();
+			if (name.contains("❤")) continue; // a pest's name tag
+			ItemStack head = a.getItemBySlot(EquipmentSlot.HEAD);
+			boolean holds = false;
+			for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+				if (!a.getItemBySlot(slot).isEmpty()) holds = true;
+			}
+			if (head.isEmpty() && (holds || name.isEmpty())) continue;
+			int x = Mth.floor(a.getX()) - cornerX, z = Mth.floor(a.getZ()) - cornerZ;
+			if (x < 0 || x > 9 || z < 0 || z > 9 || a.getY() < SOIL_Y - 2 || a.getY() >= SOIL_Y + 15) continue;
+			String tex = head.isEmpty() ? null : skinHash(head);
+			CellLook.Stand s = new CellLook.Stand(CellLook.round16(a.getY() - SOIL_Y), head.isEmpty() ? "" : head.getHoverName().getString(), tex,
+					a.isSmall(), a.isInvisible(), a.isMarker(), name, holds);
+			int cell = x * 10 + z;
+			if (!a.isSmall() && !head.isEmpty() && (CellLook.MELON_TEXTURE.equals(tex) || (tex == null && s.head().equalsIgnoreCase("magicjellybean0")))) {
+				cell = heldBeanCell(level, cornerX, cornerZ, x, z, a.getX() - cornerX, a.getZ() - cornerZ, cell);
+			}
+			out[cell].add(s);
+		}
+		return out;
+	}
+
+	private static int heldBeanCell(Level level, int cornerX, int cornerZ, int x, int z, double sideX, double sideZ, int cell) {
+		int best = cell;
+		double bestMiss = 0.3;
+		for (int[] step : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+			int nx = x + step[0], nz = z + step[1];
+			if (nx < 0 || nx > 9 || nz < 0 || nz > 9) continue;
+			var bottom = level.getBlockState(new BlockPos(cornerX + nx, SOIL_Y + 1, cornerZ + nz)).getBlock();
+			if (bottom != net.minecraft.world.level.block.Blocks.SUGAR_CANE && bottom != net.minecraft.world.level.block.Blocks.MELON_STEM
+					&& bottom != net.minecraft.world.level.block.Blocks.ATTACHED_MELON_STEM) continue;
+			double miss = Math.abs(Math.hypot(sideX - (nx + 0.5), sideZ - (nz + 0.5)) - 1.14);
+			if (miss < bestMiss) {
+				bestMiss = miss;
+				best = nx * 10 + nz;
+			}
+		}
+		return best;
 	}
 
 	private static Match better(Match a, Match b) {

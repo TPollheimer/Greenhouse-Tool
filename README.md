@@ -92,7 +92,7 @@ You can also bind keys for all of these under *Greenhouse Tool* in Controls (unb
 
 ### Plant timers
 
-A small "37/120" over every growing mutation in the greenhouse you're on; placed and fully grown mutations get none. The stage is read from how the plant looks: blocks and armor stands are compared with MagicAddons' stage table (see Credits), so you don't need to check plants one by one. Where a look fits several stages it shows a range ("~30–40/120") until you look at the plant once with the Plant Diagnostics Tool; that reading is then counted on with the growth-stage ticks. The plot is read when you arrive on it, right after you break, place or use something there, a few seconds after each growth-stage tick, and otherwise once a minute. `/ght plants dump` writes what it recognised to `config/greenhouse-tool/plants-dump.txt`. Settings → Plant timers.
+A small "37/120" over every growing mutation in the greenhouse you're on; placed and fully grown mutations get none. The stage is read from how the plant looks: blocks and armor stands are compared with MagicAddons' stage table, then narrowed with stages read in game: Greenhouse Companion's table of what each cell looks like at which stage (read with Crop Diagnostics), Magic Jellybean's shape (one sugar cane block per 12 stages, the melon stem and head give the rest) and All-in Aloe's own "Stage N" (see Credits). So you don't need to check plants one by one. Where a look fits several stages it shows a range ("~30–40/120") until you look at the plant once with the Plant Diagnostics Tool; that reading is then counted on with the growth-stage ticks. The plot is read when you arrive on it, right after you break, place or use something there, a few seconds after each growth-stage tick, and otherwise once a minute. `/ght plants dump` writes what it recognised to `config/greenhouse-tool/plants-dump.txt`. Settings → Plant timers.
 
 ### Water
 
@@ -176,7 +176,8 @@ To add a version: copy the newest `versions/<mc>` folder, update its `gradle.pro
 - Growth timer approach: inspired by SkyHanni's greenhouse growth cycle display.
 - Accurate growth-stage timer (following server ticks while in the Garden, learning the cycle length, Time Warp): approach from MagicAddons' greenhouse tick timing.
 - Water measurements (flat 20 per stage, Retain not applying, Immunity cancelling Drain): [Greenhouse Companion](https://github.com/Skyblosk/greenhouse-companion) (GPL-3.0), measured with Crop Diagnostics.
-- Chorus collision, Soggybud drain and break protection: rules from MagicAddons (effects, Soggybud drain, chorus teleport, pest debuff). Water loss per tick: the Hypixel SkyBlock Wiki's formula.
+- Stages read in game: [Greenhouse Companion](https://github.com/Skyblosk/greenhouse-companion)'s calibration table (GPL-3.0, Skyblosk; condensed to `looks.json`), its look keys, the Magic Jellybean shape reader and the All-in Aloe "Stage N" hologram.
+- Chorus collision, Soggybud drain and break protection: rules from MagicAddons (effects, Soggybud drain, chorus teleport, pest debuff). 
 - Mutation recipes, minimum mutations and the decay rules (credit, 24 h push-back): [SkyShards Greenhouse](https://github.com/Campionnn/SkyShards-Greenhouse) data and simulator, MIT License, (c) 2026 Campion.
 - Growth stages from the look of a plant: the crop stage table of [MagicAddons](https://github.com/MagicHappened/MagicAddons) by MagicHappened, GPL-3.0. `tools/stage-export` exports it to `stages.json` (see `.github/workflows/stage-data.yml`); Greenhouse Tool matches the plants in your greenhouse against it.
 

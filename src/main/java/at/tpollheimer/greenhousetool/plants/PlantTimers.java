@@ -114,6 +114,7 @@ public final class PlantTimers {
 		StageTable.load();
 		load();
 		MutationRecipes.load();
+		CellLook.load();
 		PlotInfo.load();
 		Greenhouses.load();
 		try {
