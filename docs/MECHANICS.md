@@ -39,10 +39,12 @@ from the [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Greenh
 
 - From −100 to +100. New plants start at 0. Watering fills to 100. Plants that don't need water stay at 100:
   Cactus, Cocoa Beans, Nether Wart, both Mushrooms, All-in Aloe and others (`needsWater` in the stage table).
-- **Loss per tick** while not fully grown: 20 × (1 + Water Drain) / (1 + Water Retain)
-  - Water Retain 0.5 → 13.3; Improved Water Retain 1.0 → 10; Water Drain 0.3 → 26; Improved + Drain → 13.
+- **Loss per tick** while not fully grown. The wiki says 20 × (1 + Water Drain) / (1 + Water Retain) (Retain 0.5,
+  Improved 1.0, Drain 0.3). **Observed** (Greenhouse Companion with Crop Diagnostics, 27 Oct 2026): a flat 20 per
+  stage, 26 with Water Drain; Retain made no difference. The wiki also lists a bug where water modifiers don't apply
+  while the Garden is unloaded. **The mod uses 20, or 26 with Drain, and ignores Retain** (warns early, never late).
   - Immunity blocks Water Drain.
-  - **Observed**: a skipped stage used no water.
+  - **Observed**: a skipped stage used no water. About 1 in 3 plants skip one stage near −20 to −40, never twice.
 - **Below 0**: each tick may skip the stage (chance unknown; SkyShards guesses 50 %). The mod's "needs water"
   warning is the tick water goes below 0, if that's before the plant is fully grown.
 - **At −100**: the plant stops growing, gives and relays no effects, doesn't count for spawns or unique crops. It

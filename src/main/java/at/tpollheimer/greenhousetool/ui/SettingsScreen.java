@@ -156,6 +156,10 @@ public class SettingsScreen extends BaseScreen {
 				toggle(() -> cfg.waterLabels, v -> cfg.waterLabels = v)));
 		rows.add(new Row("Water highlight", "Soil coloured by water: black −100 %, red, yellow 0 %, green, dark green 100 %",
 				toggle(() -> cfg.waterHighlight, v -> cfg.waterHighlight = v)));
+		rows.add(new Row("Outline fully grown", "Green outline around mutations that are ready to harvest",
+				toggle(() -> cfg.highlightGrown, v -> cfg.highlightGrown = v)));
+		rows.add(new Row("Chime on growth tick", "A short sound when the greenhouse grows a stage (in the Garden)",
+				toggle(() -> cfg.growthChime, v -> cfg.growthChime = v)));
 		rows.add(new Row("Jellybean 108/120 alert", "Title, sound and chat line when a growing Magic Jellybean reaches 108; countdown in the tracker HUD",
 				toggle(() -> cfg.jellyAlert, v -> cfg.jellyAlert = v)));
 
@@ -178,6 +182,8 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("Fortune threshold", "Farming Fortune needed to break mutations", new Stepper(
 				() -> String.valueOf(cfg.fortuneThreshold), () -> cfg.fortuneThreshold = Math.max(0, cfg.fortuneThreshold - 50),
 				() -> cfg.fortuneThreshold = Math.min(5000, cfg.fortuneThreshold + 50))));
+		rows.add(new Row("Break anyway", "Hold Left Alt (rebind in Controls) and the protection lets your click through",
+				new Action(() -> "Controls…", () -> Platform.openKeyBinds(this), false)));
 
 		section("Gear check");
 		rows.add(new Row("Gear check", "Pet, armor, equipment and the right hoe while in the Garden", toggle(() -> cfg.gearCheck, v -> cfg.gearCheck = v)));

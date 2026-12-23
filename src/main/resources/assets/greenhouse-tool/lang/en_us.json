@@ -6,5 +6,6 @@
   "key.greenhouse_tool.mirror": "Mirror hologram",
   "key.greenhouse_tool.next_layout": "Next layout of the flow",
   "key.greenhouse_tool.previous_layout": "Previous layout of the flow",
-  "key.category.greenhouse_tool.main": "Greenhouse Tool"
+  "key.category.greenhouse_tool.main": "Greenhouse Tool",
+  "key.greenhouse_tool.break_anyway": "Break protected plants anyway (hold)"
 }

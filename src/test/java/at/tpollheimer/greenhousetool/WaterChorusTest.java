@@ -21,12 +21,12 @@ class WaterChorusTest {
 
 	@Test
 	void waterLoss() {
-		// Wiki: 20 × (1 + Water Drain) / (1 + Water Retain)
+		// Measured in game: a flat 20, 26 with Water Drain; Retain ignored (doesn't apply while the Garden is unloaded)
 		assertEquals(20, WaterModel.Effect.NONE.loss(), 1e-9);
-		assertEquals(20 / 1.5, new WaterModel.Effect(50, false).loss(), 1e-9);
-		assertEquals(10, new WaterModel.Effect(100, false).loss(), 1e-9);
+		assertEquals(20, new WaterModel.Effect(50, false).loss(), 1e-9);
+		assertEquals(20, new WaterModel.Effect(100, false).loss(), 1e-9);
 		assertEquals(26, new WaterModel.Effect(0, true).loss(), 1e-9);
-		assertEquals(13, new WaterModel.Effect(100, true).loss(), 1e-9);
+		assertEquals(26, new WaterModel.Effect(100, true).loss(), 1e-9);
 		assertEquals(0, WaterModel.ticksUntilLow(-5, 20, 0));
 		assertEquals(5, WaterModel.ticksUntilLow(80, 20, 0)); // 80 60 40 20 0 → below 0 on the 5th
 		assertEquals(40, WaterModel.after(100, 3, 20, 0), 1e-9);

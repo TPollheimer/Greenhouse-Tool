@@ -8,9 +8,8 @@ import java.util.Set;
 /**
  * Greenhouse water, per growth-stage tick:
  * <ul>
- * <li>a growing plant loses 20 × (1 + Water Drain) / (1 + Water Retain) per tick (the wiki's formula, also SkyShards'
- * simulator): Water Retain +50 %, Improved Water Retain +100 % (replaces it), Water Drain +30 %, from the plants
- * beside it; Immunity blocks Water Drain;</li>
+ * <li>a growing plant loses 20 per tick, 26 beside Water Drain (Immunity blocks it); Water Retain is ignored (see
+ * {@link Effect#loss()});</li>
  * <li>a growing Soggybud beside it drains another 2.5 % per tick while it has water left;</li>
  * <li>at −100 % the plant stops growing; watering fills it to 100 %. Fully grown and placed plants don't drink.</li>
  * </ul>
@@ -50,8 +49,14 @@ public final class WaterModel {
 	public record Effect(int retain, boolean drain) {
 		public static final Effect NONE = new Effect(0, false);
 
+		/**
+		 * 20 a stage, 26 with Water Drain. Water Retain is ignored on purpose: measured in game with Crop Diagnostics
+		 * (Greenhouse Companion, 27 Oct 2026) the loss stayed a flat 20 beside Retain, and the wiki lists a bug where
+		 * water modifiers don't apply while the Garden is unloaded, which is most of the time. Better to warn a little
+		 * early than too late.
+		 */
 		public double loss() {
-			return LOSS_PER_TICK * (1 + (drain ? 0.3 : 0)) / (1 + retain / 100.0);
+			return LOSS_PER_TICK * (drain ? 1.3 : 1.0);
 		}
 	}
 

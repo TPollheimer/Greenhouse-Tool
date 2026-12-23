@@ -65,6 +65,8 @@ public final class Greenhouses {
 	private static boolean dirty;
 	private static long lastSave;
 	private static final Set<String> notified = new HashSet<>();
+	/** The growth tick we were waiting for (to chime once it's passed). */
+	private static long chimeFor;
 
 	private Greenhouses() {
 	}
@@ -187,6 +189,11 @@ public final class Greenhouses {
 	public static void tick(long now) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
+		// Chime on the growth tick (in the Garden)
+		long next = HarvestTracker.nextStageAt(now);
+		if (chimeFor > 0 && next > chimeFor && now - chimeFor < 30_000 && ModConfig.get().growthChime
+				&& at.tpollheimer.greenhousetool.integration.SkyblockerBridge.isInGarden()) Platform.pling();
+		chimeFor = next;
 		Set<String> due = new HashSet<>();
 		boolean alerts = ModConfig.get().comingUpAlerts;
 		for (PlantEvents.Event e : upcoming(now)) {

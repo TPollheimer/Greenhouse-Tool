@@ -77,6 +77,13 @@ public final class Platform {
 		return registerNamedKey(namespace, translationKey, defaultKey).pressed();
 	}
 
+	/** A key that counts while it's held down (not a click). */
+	public static BooleanSupplier registerHeldKey(String namespace, String translationKey, int defaultKey) {
+		if (category == null) category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(namespace, "main"));
+		KeyMapping key = KeyMappingHelper.registerKeyMapping(new KeyMapping(translationKey, defaultKey, category));
+		return key::isDown;
+	}
+
 	public static Key registerNamedKey(String namespace, String translationKey, int defaultKey) {
 		if (category == null) category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(namespace, "main"));
 		KeyMapping key = KeyMappingHelper.registerKeyMapping(new KeyMapping(translationKey, defaultKey, category));

@@ -79,6 +79,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		if (!Themes.select(ModConfig.get().theme)) ModConfig.get().theme = Themes.current().id;
 
 		openKey = Platform.registerKey(NAMESPACE, "key.greenhouse_tool.open", InputConstants.KEY_J);
+		at.tpollheimer.greenhousetool.plants.BreakProtection.bypassKey = Platform.registerHeldKey(NAMESPACE, "key.greenhouse_tool.break_anyway", InputConstants.KEY_LALT);
 		// Optional: the hologram panel (clicked with chat open) does the same; these start unbound
 		hologramKey("toggle_hologram", Platform.UNBOUND, Hologram::toggle);
 		hologramKey("rotate_right", Platform.UNBOUND, () -> Hologram.rotate(false));

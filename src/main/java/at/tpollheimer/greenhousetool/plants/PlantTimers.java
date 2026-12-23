@@ -123,15 +123,16 @@ public final class PlantTimers {
 		}
 	}
 
-	/** A coloured box on the soil under a plant: its water. */
-	private record Box(AABB box, float[] rgb) {
+	/** A coloured box: a plant's water on the soil (filled), or a fully grown plant (outline only). */
+	private record Box(AABB box, float[] rgb, boolean fill) {
 	}
 
 	private static volatile List<Box> boxes = List.of();
+	private static final float[] GROWN_RGB = {0.30f, 0.85f, 0.39f};
 
 	private static void render(PrimitiveCollector collector) {
 		for (Box b : boxes) {
-			collector.submitFilledBox(b.box(), b.rgb(), 0.35f, false);
+			if (b.fill()) collector.submitFilledBox(b.box(), b.rgb(), 0.35f, false);
 			collector.submitOutlinedBox(b.box(), b.rgb(), 0.9f, 2f, false);
 		}
 		for (Label l : labels) collector.submitText(l.text(), l.pos(), 0.6f, false);
@@ -357,7 +358,7 @@ public final class PlantTimers {
 	 */
 	private static List<Label> buildLabels(long now) {
 		List<Label> out = new ArrayList<>();
-		List<Box> waterBoxes = new ArrayList<>();
+		List<Box> waterBoxes = new ArrayList<>(), grownBoxes = new ArrayList<>();
 		PlotInfo.update(plants, now);
 		ModConfig cfg = ModConfig.get();
 		// The cell the layout switch says to do next gets its own "next" label instead of these
@@ -379,7 +380,7 @@ public final class PlantTimers {
 				if (cfg.waterHighlight) {
 					double x0 = cornerX + p.x(), z0 = cornerZ + p.z();
 					waterBoxes.add(new Box(new AABB(x0, StageMatcher.SOIL_Y + 0.98, z0, x0 + p.crop().w(), StageMatcher.SOIL_Y + 1.04, z0 + p.crop().h()),
-							new float[] {((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f}));
+							new float[] {((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f}, true));
 				}
 			}
 			// Chorus break order: "harvest 1" / "break 2" over the chorus to take
@@ -389,7 +390,9 @@ public final class PlantTimers {
 				out.add(new Label(p.top().add(0, 0.25, 0), Component.literal((ripe ? "harvest " : "break ") + order).withStyle(ChatFormatting.RED)));
 			}
 		}
-		boxes = waterBoxes;
+		List<Box> all = new ArrayList<>(waterBoxes);
+		all.addAll(grownBoxes);
+		boxes = all;
 		long jellyEta = -1;
 		long cycle = ModConfig.get().cycleMillis();
 		long nextTick = HarvestTracker.nextStageAt(now);
@@ -404,8 +407,15 @@ public final class PlantTimers {
 				// The tool's reading counted on, as long as the look still agrees with it
 				if (seen >= from && seen <= to) from = to = seen;
 			}
-			// Fully grown counts as placed: no stage label, no 108 alert
-			if (from >= max) continue;
+			// Fully grown counts as placed: no stage label, no 108 alert; a green outline if you want it
+			if (from >= max) {
+				if (cfg.highlightGrown) {
+					double x0 = cornerX + p.x(), z0 = cornerZ + p.z();
+					grownBoxes.add(new Box(new AABB(x0 + 0.02, StageMatcher.SOIL_Y + 1.0, z0 + 0.02, x0 + crop.w() - 0.02,
+							Math.max(StageMatcher.SOIL_Y + 2.0, p.top().y), z0 + crop.h() - 0.02), GROWN_RGB, false));
+				}
+				continue;
+			}
 			// Magic Jellybean: 108/120 is when to switch plots (judged by the lowest stage it can be at, so never early)
 			boolean jelly108 = JellyAlert.reached(crop, from);
 			if (JellyAlert.CROP.equals(crop.name())) {

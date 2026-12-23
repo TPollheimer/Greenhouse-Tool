@@ -27,6 +27,9 @@ import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
  * A chorus that is in the break order can always be broken.
  */
 public final class BreakProtection {
+	/** Held (Left Alt unless rebound in Controls): the protection lets your click through. */
+	public static java.util.function.BooleanSupplier bypassKey;
+
 	private static final long MESSAGE_COOLDOWN_MS = 1_000;
 	private static final Map<String, Long> lastMessage = new HashMap<>();
 
@@ -35,6 +38,7 @@ public final class BreakProtection {
 
 	/** True if breaking the block at {@code pos} should be held back (and says why, at most once a second). */
 	public static boolean refuses(BlockPos pos) {
+		if (bypassKey != null && bypassKey.getAsBoolean()) return false; // held: break anyway
 		if (!SkyblockerBridge.isInGarden()) return false;
 		StageMatcher.Found plant = PlantTimers.plantAt(pos.getX(), pos.getY(), pos.getZ());
 		if (plant == null) return false;
@@ -111,7 +115,8 @@ public final class BreakProtection {
 		var player = Minecraft.getInstance().player;
 		if (player == null) return;
 		player.sendSystemMessage(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
-				.append(Component.literal(text).withStyle(ChatFormatting.RED)));
+				.append(Component.literal(text).withStyle(ChatFormatting.RED))
+				.append(Component.literal(" (hold Left Alt to break anyway)").withStyle(ChatFormatting.GRAY)));
 		GreenhouseTool.LOGGER.debug(text);
 	}
 }

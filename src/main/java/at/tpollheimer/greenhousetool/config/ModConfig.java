@@ -76,6 +76,10 @@ public final class ModConfig {
 	public boolean comingUpExtras = false;
 	/** One chat message on joining SkyBlock: fully grown, needs water, about to decay, per plot. */
 	public boolean loginSummary = true;
+	/** A green outline around fully grown mutations (ready to harvest). */
+	public boolean highlightGrown = true;
+	/** A short chime when the greenhouse growth tick happens (while you're in the Garden). */
+	public boolean growthChime = false;
 	/** Step-by-step switch to a pasted layout (checklist in the hologram panel, "next" over the cell). */
 	public boolean layoutSteps = true;
 	/** Mouse speed while the etherwarp zoom is fully in, in percent (100 = unchanged). */
