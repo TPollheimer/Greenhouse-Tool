@@ -76,7 +76,7 @@ public class ZoomTest implements FabricClientGameTest {
 	private static float fov(ClientGameTestContext context) {
 		return context.computeOnClient(mc -> {
 			try {
-				Camera camera = mc.gameRenderer.getMainCamera();
+				Camera camera = camera(mc);
 				for (Method m : Camera.class.getDeclaredMethods()) {
 					if (m.getName().equals("calculateFov") && m.getParameterCount() == 1) {
 						m.setAccessible(true);
@@ -88,6 +88,22 @@ public class ZoomTest implements FabricClientGameTest {
 				throw new AssertionError("Couldn't read the field of view", e);
 			}
 		});
+	}
+
+	/** The camera the world is drawn from, found by type (its getter's name differs between versions). */
+	private static Camera camera(Minecraft mc) throws ReflectiveOperationException {
+		for (Object owner : new Object[] {mc.gameRenderer, mc}) {
+			for (Class<?> c = owner.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+				for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+					if (Camera.class.isAssignableFrom(f.getType()) && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+						f.setAccessible(true);
+						Object v = f.get(owner);
+						if (v != null) return (Camera) v;
+					}
+				}
+			}
+		}
+		throw new AssertionError("No camera found");
 	}
 
 	private static void check(boolean ok, String what) {
