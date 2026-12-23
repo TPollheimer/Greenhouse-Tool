@@ -18,6 +18,10 @@ public final class EtherwarpZoom {
 	private static long lastNanos;
 	/** For tests: forces "etherwarp ready" on or off; null = read the game. */
 	private static Boolean forced;
+	/** Other mods' zoom keys (Zoomify, Ok Zoomer, Logical Zoom… all default to C), found once the key list exists. */
+	private static net.minecraft.client.KeyMapping[] otherZooms;
+	/** Another zoom is in use: this one stays out entirely (field of view and mouse), so the two don't fight. */
+	private static volatile boolean yielding;
 
 	private EtherwarpZoom() {
 	}
@@ -29,6 +33,12 @@ public final class EtherwarpZoom {
 		}
 		Minecraft mc = Minecraft.getInstance();
 		ModConfig cfg = ModConfig.get();
+		yielding = otherZoomHeld(mc);
+		if (yielding) {
+			ready = false;
+			progress = 0;
+			return;
+		}
 		// Cheapest checks first: most ticks end at "not sneaking"
 		boolean armed = cfg.etherZoom && mc.player != null && mc.level != null && mc.player.isShiftKeyDown()
 				&& isEtherwarpItem(mc.player.getMainHandItem()) && SkyblockerBridge.isOnSkyblock();
@@ -50,6 +60,26 @@ public final class EtherwarpZoom {
 		return d >= (zoomed ? min - 1 : min);
 	}
 
+	/** Whether a key of another mod with "zoom" in its name is held down. */
+	private static boolean otherZoomHeld(Minecraft mc) {
+		if (mc.options == null) return false;
+		if (otherZooms == null) {
+			java.util.List<net.minecraft.client.KeyMapping> found = new java.util.ArrayList<>();
+			for (net.minecraft.client.KeyMapping k : mc.options.keyMappings) {
+				String name = k.getName().toLowerCase(java.util.Locale.ROOT);
+				if (isOtherZoomKey(name)) found.add(k);
+			}
+			otherZooms = found.toArray(new net.minecraft.client.KeyMapping[0]);
+		}
+		for (net.minecraft.client.KeyMapping k : otherZooms) if (k.isDown()) return true;
+		return false;
+	}
+
+	/** A key mapping (by its translation key) that zooms and isn't ours. */
+	public static boolean isOtherZoomKey(String name) {
+		return name.contains("zoom") && !name.contains("greenhouse_tool") && !name.contains("greenhouse-tool");
+	}
+
 	static boolean isEtherwarpItem(ItemStack stack) {
 		if (stack.isEmpty()) return false;
 		return switch (SkyblockerBridge.itemId(stack)) {
@@ -64,6 +94,7 @@ public final class EtherwarpZoom {
 		long now = System.nanoTime();
 		float dt = lastNanos == 0 ? 0 : Math.min(0.1f, (now - lastNanos) / 1e9f);
 		lastNanos = now;
+		if (yielding) return fov;
 		ModConfig cfg = ModConfig.get();
 		progress = ZoomMath.step(progress, ready, dt, (float) cfg.etherZoomTime);
 		if (progress <= 0) return fov;
@@ -75,6 +106,7 @@ public final class EtherwarpZoom {
 	 * setting as the zoom comes in. Minecraft turns by (0.6·s + 0.2)³, so the scale goes through the cube root.
 	 */
 	public static Object sensitivity(double s) {
+		if (yielding) return s;
 		float f = ZoomMath.mouseFactor(progress, ModConfig.get().etherZoomMouse);
 		if (f >= 0.999f) return s;
 		double base = s * 0.6 + 0.2;
