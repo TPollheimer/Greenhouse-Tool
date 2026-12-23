@@ -67,17 +67,12 @@ public final class EtherwarpZoom {
 			java.util.List<net.minecraft.client.KeyMapping> found = new java.util.ArrayList<>();
 			for (net.minecraft.client.KeyMapping k : mc.options.keyMappings) {
 				String name = k.getName().toLowerCase(java.util.Locale.ROOT);
-				if (isOtherZoomKey(name)) found.add(k);
+				if (ZoomMath.isOtherZoomKey(name)) found.add(k);
 			}
 			otherZooms = found.toArray(new net.minecraft.client.KeyMapping[0]);
 		}
 		for (net.minecraft.client.KeyMapping k : otherZooms) if (k.isDown()) return true;
 		return false;
-	}
-
-	/** A key mapping (by its translation key) that zooms and isn't ours. */
-	public static boolean isOtherZoomKey(String name) {
-		return name.contains("zoom") && !name.contains("greenhouse_tool") && !name.contains("greenhouse-tool");
 	}
 
 	static boolean isEtherwarpItem(ItemStack stack) {

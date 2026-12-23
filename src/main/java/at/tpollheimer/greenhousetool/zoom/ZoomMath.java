@@ -25,4 +25,9 @@ public final class ZoomMath {
 		float target = Math.max(10, Math.min(100, percent)) / 100f;
 		return 1 - (1 - target) * e;
 	}
+
+	/** A key mapping (by its translation key) that zooms and isn't ours. */
+	public static boolean isOtherZoomKey(String name) {
+		return name.contains("zoom") && !name.contains("greenhouse_tool") && !name.contains("greenhouse-tool");
+	}
 }
