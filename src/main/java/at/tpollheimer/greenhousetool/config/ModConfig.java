@@ -80,6 +80,11 @@ public final class ModConfig {
 	public boolean highlightGrown = true;
 	/** A short chime when the greenhouse growth tick happens (while you're in the Garden). */
 	public boolean growthChime = false;
+	/** The version you had last time (for What's new), and what's new is counted from. */
+	public String lastSeenVersion = "";
+	public String whatsNewSince = "";
+	/** A config file was there when the game started (so this isn't a first install). */
+	public static transient boolean hadFile;
 	/** Step-by-step switch to a pasted layout (checklist in the hologram panel, "next" over the cell). */
 	public boolean layoutSteps = true;
 	/** Mouse speed while the etherwarp zoom is fully in, in percent (100 = unchanged). */
@@ -146,6 +151,7 @@ public final class ModConfig {
 
 	public static void load() {
 		Path file = file();
+		hadFile = Files.exists(file);
 		if (Files.exists(file)) {
 			try (Reader reader = Files.newBufferedReader(file)) {
 				ModConfig loaded = GSON.fromJson(reader, ModConfig.class);

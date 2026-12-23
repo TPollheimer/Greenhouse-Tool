@@ -60,6 +60,8 @@ Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved 
 | `/ght gear` | Print the gear check in chat |
 | `/ght meme cat` / `glossy` / `dye` / `phoenix` / `dragon` / `daedalus` / `reload` | Try the meme, or reload your meme files |
 | `/ght stage <time>` | Set the time to the next growth stage by hand, e.g. `/ght stage 1h 20m` |
+| `/ght tour` | A short walk through what the mod does, with examples (offered once to new players) |
+| `/ght whatsnew` | What changed since the version you had before (a chat line offers it after an update) |
 | `/ght plots` | All your greenhouses: a coloured map of each (growing, fully grown, needs water, chorus, placed), chorus chance, what's next. Click one to see it from above: every plant as its icon with stage and water, details on hover |
 | `/ght settings` | Settings: turn things off, theme, HUDs, tracker, rankings, accounts, files |
 | `/ght hud` | Drag the tracker HUD and the hologram panel where you want them (arrow keys nudge, Shift ×10, R resets) |
@@ -177,6 +179,8 @@ To add a version: copy the newest `versions/<mc>` folder, update its `gradle.pro
 - Accurate growth-stage timer (following server ticks while in the Garden, learning the cycle length, Time Warp): approach from MagicAddons' greenhouse tick timing.
 - Water measurements (flat 20 per stage, Retain not applying, Immunity cancelling Drain): [Greenhouse Companion](https://github.com/Skyblosk/greenhouse-companion) (GPL-3.0), measured with Crop Diagnostics.
 - Stages read in game: [Greenhouse Companion](https://github.com/Skyblosk/greenhouse-companion)'s calibration table (GPL-3.0, Skyblosk; condensed to `looks.json`), its look keys, the Magic Jellybean shape reader and the All-in Aloe "Stage N" hologram.
+- Harvest families (which items a crop can give): [GreenEssentials](https://github.com/DefinetlyNotRay/GreenEssentials) (LGPL-2.1, DefinetlyNotRay).
+- Plot loading check: idea from [SkyGarden](https://github.com/Rippanda12/skygarden).
 - Chorus collision, Soggybud drain and break protection: rules from MagicAddons (effects, Soggybud drain, chorus teleport, pest debuff). 
 - Mutation recipes, minimum mutations and the decay rules (credit, 24 h push-back): [SkyShards Greenhouse](https://github.com/Campionnn/SkyShards-Greenhouse) data and simulator, MIT License, (c) 2026 Campion.
 - Growth stages from the look of a plant: the crop stage table of [MagicAddons](https://github.com/MagicHappened/MagicAddons) by MagicHappened, GPL-3.0. `tools/stage-export` exports it to `stages.json` (see `.github/workflows/stage-data.yml`); Greenhouse Tool matches the plants in your greenhouse against it.

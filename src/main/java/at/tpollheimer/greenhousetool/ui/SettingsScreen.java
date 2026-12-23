@@ -46,7 +46,7 @@ public class SettingsScreen extends BaseScreen {
 
 	/** Groups that share a topic; every other group is its own topic. */
 	private static final java.util.Map<String, String> PAGE_OF = java.util.Map.ofEntries(
-			java.util.Map.entry("Look", "General"), java.util.Map.entry("Server textures", "General"), java.util.Map.entry("Files", "General"),
+			java.util.Map.entry("Look", "General"), java.util.Map.entry("Server textures", "General"), java.util.Map.entry("Files", "General"), java.util.Map.entry("Help", "General"),
 			java.util.Map.entry("Tracker HUD", "HUDs"), java.util.Map.entry("Hologram panel", "HUDs"), java.util.Map.entry("Coming up", "HUDs"),
 			java.util.Map.entry("Layout switch", "HUDs"),
 			java.util.Map.entry("Chorus collision", "Chorus & protection"), java.util.Map.entry("Break protection", "Chorus & protection"),
@@ -307,6 +307,10 @@ public class SettingsScreen extends BaseScreen {
 		section("Accounts");
 		rows.add(new Row("Accounts button", "On the title screen and the server list", toggle(() -> cfg.accountsButtonOnTitle, v -> cfg.accountsButtonOnTitle = v)));
 		rows.add(new Row("Manage accounts", "Add, import from Prism, switch", new Action(() -> "Accounts…", () -> Platform.setScreen(new AccountsScreen(this)), false)));
+
+		section("Help");
+		rows.add(new Row("Tour", "A short walk through what the mod does, with examples", new Action(() -> "Start", () -> Platform.setScreen(new TourScreen(this)), false)));
+		rows.add(new Row("What's new", "What changed since the version you had before", new Action(() -> "Show", () -> Platform.setScreen(new WhatsNewScreen(this)), false)));
 
 		section("Files");
 		rows.add(new Row("Config folder", "NPC prices, custom themes, settings", new Action(() -> "Open", () -> Platform.openUri(GreenhouseTool.configDir().toUri().toString()), false)));

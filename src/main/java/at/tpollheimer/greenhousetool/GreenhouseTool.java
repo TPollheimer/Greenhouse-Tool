@@ -71,6 +71,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		ModConfig.load();
 		GameData.load();
 		at.tpollheimer.greenhousetool.tracker.HarvestFamilies.load();
+		at.tpollheimer.greenhousetool.onboarding.Changelog.load();
 		TrackerData.load();
 		GearCheck.load();
 		Prices.setMode(Prices.Mode.of(ModConfig.get().priceMode));
@@ -96,6 +97,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		}
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			at.tpollheimer.greenhousetool.onboarding.Onboarding.tick();
 			if (pendingScreen != null) {
 				Platform.setScreen(pendingScreen);
 				pendingScreen = null;
@@ -226,6 +228,8 @@ public class GreenhouseTool implements ClientModInitializer {
 				.then(ClientCommands.literal("tracker").executes(ctx -> open(new GreenhouseScreen(GreenhouseScreen.Tab.TRACKER))))
 				.then(ClientCommands.literal("settings").executes(ctx -> open(new SettingsScreen(null))))
 				.then(ClientCommands.literal("plots").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.PlotsScreen(null))))
+				.then(ClientCommands.literal("whatsnew").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.WhatsNewScreen(null))))
+				.then(ClientCommands.literal("tour").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.TourScreen(null))))
 				.then(ClientCommands.literal("plants").then(ClientCommands.literal("dump").executes(ctx -> {
 					ctx.getSource().sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
 							.append(Component.literal(at.tpollheimer.greenhousetool.plants.PlantTimers.dump()).withStyle(ChatFormatting.GRAY)));

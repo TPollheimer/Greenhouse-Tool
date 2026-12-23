@@ -224,6 +224,22 @@ public class ScreenshotTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(2, 1078);
 		context.waitTicks(3);
 		context.takeScreenshot("plots");
+		context.runOnClient(mc -> at.tpollheimer.greenhousetool.onboarding.Changelog.load());
+		context.setScreen(() -> new at.tpollheimer.greenhousetool.ui.WhatsNewScreen(null));
+		context.getInput().setCursorPos(2, 1078);
+		context.waitTicks(3);
+		context.takeScreenshot("whats-new");
+		for (int i = 0; i < 11; i++) {
+			final int page = i;
+			context.setScreen(() -> {
+				var tour = new at.tpollheimer.greenhousetool.ui.TourScreen(null);
+				for (int k = 0; k < page; k++) tour.next();
+				return tour;
+			});
+			context.getInput().setCursorPos(2, 1078);
+			context.waitTicks(2);
+			context.takeScreenshot("tour-" + (page + 1));
+		}
 		context.setScreen(() -> new at.tpollheimer.greenhousetool.ui.PlotDetailScreen(null,
 				at.tpollheimer.greenhousetool.plants.Greenhouses.all().getFirst()));
 		context.getInput().setCursorPos(2, 1078);

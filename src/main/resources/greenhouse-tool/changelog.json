@@ -1,0 +1,76 @@
+{
+  "versions": [
+    {"version": "1.16.0", "date": "2026-12-23", "items": [
+      "What's new: after an update, a chat message shows everything new since your last version (/ght whatsnew).",
+      "Tour: new players get a short tour of what the mod does, with examples (/ght tour)."
+    ]},
+    {"version": "1.15.0", "date": "2026-12-23", "items": [
+      "Each SkyBlock profile keeps its own greenhouse data (co-op members share theirs, like their Garden).",
+      "Saving can no longer leave a broken file behind, and everything is saved when you leave a server or quit.",
+      "Harvest tracker: only items of the crops you broke count, so crops farmed elsewhere in the same sack message don't.",
+      "A plot only counts as loaded once all of it is: fewer wrong readings when you arrive."
+    ]},
+    {"version": "1.14.0", "date": "2026-12-23", "items": [
+      "Growth stages read in game: Greenhouse Companion's stage table narrows each plant's stage.",
+      "Magic Jellybean's stage from its shape (sugar canes, melon stem and head): usually within 1 to 3 stages.",
+      "All-in Aloe's stage from its own \"Stage N\" hologram."
+    ]},
+    {"version": "1.13.0", "date": "2026-12-23", "items": [
+      "Water: a flat 20 per stage (26 beside Water Drain), as measured in game; Water Retain no longer counted.",
+      "Hold Left Alt to break a protected plant anyway (rebind in Controls).",
+      "Green outline around fully grown mutations.",
+      "Optional chime on the growth tick."
+    ]},
+    {"version": "1.12.0", "date": "2026-12-22", "items": [
+      "Decay: Mutates Remaining is counted down as new mutations spawn next to your plants.",
+      "One shared count and decay timer per mutation type on a plot; a timer that runs out too early is pushed back a day.",
+      "\"Needs water\" as soon as a plant drops below 0% (growth can already skip stages there).",
+      "Glasscorn wraps after stage 8; Jerryflower and Cheesebite waits are shown.",
+      "docs/MECHANICS.md: every Greenhouse rule the mod relies on, with sources."
+    ]},
+    {"version": "1.11.0", "date": "2026-12-22", "items": [
+      "Login summary: one chat message per greenhouse with what's fully grown, needs water or may decay soon.",
+      "Decay info is read from the Crop Diagnostics menu."
+    ]},
+    {"version": "1.10.0", "date": "2026-12-22", "items": [
+      "Coming up: a HUD list of when plants decay, are fully grown or need water, over all greenhouses.",
+      "/ght plots: all your greenhouses; click one to see it from above with every plant's stage and water.",
+      "Step-by-step layout switch: the hologram panel lists what's left and marks the next cell.",
+      "Several of the same thing at the same time are one line; fully grown plants count as placed."
+    ]},
+    {"version": "1.9.0", "date": "2026-12-22", "items": [
+      "Water per plant: level over the plant, coloured soil, and when it needs water.",
+      "Magic Jellybean 108/120 alert: title, sound, chat line and countdown.",
+      "Chorus collision chance and which chorus to break first.",
+      "Break protection: no accidental breaks while you have the pest debuff or in the wrong chorus order."
+    ]},
+    {"version": "1.8.0", "date": "2026-12-21", "items": [
+      "Growth stages from how a plant looks, no clicking needed.",
+      "Exact growth timer that follows server lag and learns the cycle length.",
+      "Harvest tracker: 7 days, 30 days or all time."
+    ]},
+    {"version": "1.7.0", "date": "2026-12-21", "items": [
+      "Etherwarp zoom: zooms in while aiming far with AOTE/AOTV, slower mouse for precise aim.",
+      "Settings with topics in a sidebar.",
+      "Tracker: no more sand or other non-crops; item icons."
+    ]},
+    {"version": "1.6.0", "date": "2026-12-20", "items": [
+      "Memes: a cat mines every gemstone you break; a big drop starts a montage (each drop type switchable)."
+    ]},
+    {"version": "1.5.0", "date": "2026-12-20", "items": [
+      "Server resource packs stay loaded: no SkyBlock texture reload on join or leave.",
+      "Ground preview for pasted layouts."
+    ]},
+    {"version": "1.3.0", "date": "2026-12-20", "items": [
+      "Gear check: pet, armor, equipment and the best hoe for the mutation you look at.",
+      "Tracker values items at Bazaar or NPC prices."
+    ]},
+    {"version": "1.2.0", "date": "2026-12-20", "items": [
+      "Hologram panel HUD, /ght settings, /ght hud to move HUDs, reopens where you left off."
+    ]},
+    {"version": "1.0.0", "date": "2026-12-20", "items": [
+      "SkyShards flow rankings and guides in game, layout preview on your plot through Skyblocker, harvest tracker.",
+      "Three themes (Glass, Ledger, Night Lab) and an account switcher."
+    ]}
+  ]
+}
