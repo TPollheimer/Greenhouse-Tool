@@ -234,6 +234,24 @@ public class GreenhouseTool implements ClientModInitializer {
 				.then(ClientCommands.literal("plots").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.PlotsScreen(null))))
 				.then(ClientCommands.literal("whatsnew").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.WhatsNewScreen(null))))
 				.then(ClientCommands.literal("tour").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.TourScreen(null))))
+				.then(ClientCommands.literal("copylayout").executes(ctx -> {
+					var plot = at.tpollheimer.greenhousetool.plants.PlantTimers.currentPlot();
+					if (plot == null) feedback(ctx.getSource(), "Stand on a greenhouse plot (and give it a moment to be read) first.");
+					else at.tpollheimer.greenhousetool.plants.PlotCopy.copy(plot);
+					return Command.SINGLE_SUCCESS;
+				}))
+				.then(ClientCommands.literal("flow")
+						.then(ClientCommands.literal("next").executes(ctx -> flowMove(ctx.getSource(), 1)))
+						.then(ClientCommands.literal("back").executes(ctx -> flowMove(ctx.getSource(), -1)))
+						.then(ClientCommands.literal("show").executes(ctx -> {
+							String r = at.tpollheimer.greenhousetool.flow.FlowFollow.showCurrent();
+							if (r != null) feedback(ctx.getSource(), r);
+							return Command.SINGLE_SUCCESS;
+						}))
+						.then(ClientCommands.literal("detect").executes(ctx -> {
+							feedback(ctx.getSource(), at.tpollheimer.greenhousetool.flow.FlowFollow.redetect());
+							return Command.SINGLE_SUCCESS;
+						})))
 				.then(ClientCommands.literal("plants").then(ClientCommands.literal("dump").executes(ctx -> {
 					ctx.getSource().sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
 							.append(Component.literal(at.tpollheimer.greenhousetool.plants.PlantTimers.dump()).withStyle(ChatFormatting.GRAY)));
@@ -374,6 +392,16 @@ public class GreenhouseTool implements ClientModInitializer {
 	public static String keyName(String name) {
 		Platform.Key key = KEYS.get(name);
 		return key == null ? "" : key.name().get();
+	}
+
+	private static void feedback(FabricClientCommandSource source, String text) {
+		source.sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN).append(Component.literal(text).withStyle(ChatFormatting.GRAY)));
+	}
+
+	private static int flowMove(FabricClientCommandSource source, int direction) {
+		if (!at.tpollheimer.greenhousetool.flow.FlowFollow.move(direction))
+			feedback(source, "This plot isn't following a flow: track one in /ght, stand on the plot, and give it a moment.");
+		return Command.SINGLE_SUCCESS;
 	}
 
 	private static int open(Screen screen) {

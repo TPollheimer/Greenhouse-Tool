@@ -63,6 +63,9 @@ Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved 
 | `/ght tour` | A short walk through what the mod does, with examples (offered once to new players) |
 | `/ght whatsnew` | What changed since the version you had before (a chat line offers it after an update) |
 | `/ght plots` | All your greenhouses: a coloured map of each (growing, fully grown, needs water, chorus, placed), chorus chance, what's next. Click one to see it from above: every plant as its icon with stage and water, details on hover |
+| `/ght copylayout` | Copy the plot you're on as a SkyShards Designer link (also a button in the `/ght plots` top-down view) |
+| `/ght flow next` / `back` | Move the plot you're on to the next / previous step of the tracked flow (same as ▶ ◀ in the hologram panel) |
+| `/ght flow show` / `detect` | Show this plot's step layout / work out the step again from what's planted |
 | `/ght settings` | Settings: turn things off, theme, HUDs, tracker, rankings, accounts, files |
 | `/ght hud` | Drag the tracker HUD and the hologram panel where you want them (arrow keys nudge, Shift ×10, R resets) |
 | `/ght hud on` / `off` / `<x> <y>` | Turn the HUD on or off, or place it exactly |
@@ -123,6 +126,14 @@ When you join SkyBlock you get one short chat message per greenhouse with someth
 ### Switching to a new layout, step by step
 
 With a layout pasted through Skyblocker, the hologram panel lists what's left: what to take out, which ground blocks to fix (the existing "Place:" line), what to plant. A small white "next" sits over the one cell to do next. It reads the same grids as Skyblocker's red frames and crop previews, so the two always agree, and it draws no boxes of its own on top of them. A 2×2 or 3×3 crop counts once, not once per cell.
+
+### Copying a plot as a layout
+
+`/ght copylayout` on a plot, or "Copy as layout" in its top-down view (`/ght plots` → click it), copies the greenhouse as a SkyShards Designer link: base crops and grown or placed mutations become what you plant, mutations that are still growing become target spots. Paste it with Skyblocker, or click the chat line to open it in the Designer and tweak it.
+
+### Following a flow on your plots
+
+With a flow tracked, the hologram panel shows where the plot you're on is in it: which step (worked out from what's planted: each step's layout is compared with the plot, turned and mirrored too), how well the plot fits that step ("Fits 82 %: plant 2 Carrot · take out 1"), and each of the step's exits with progress ("2/4 harvested", "1/3 cycles"). When an exit is met the plot moves to the next step, a chat line says so, and if the flow's layout is on the plot the next step's layout replaces it. Spawns and harvests are counted between readings of the plot, only once it's fully loaded. What the mod can't see (sacks, collected totals, scripts) is marked "?": check it yourself and press ▶. ◀ ▶ (or `/ght flow back` / `next`) move the plot to another step by hand; showing a step from the window does the same. The step is remembered per greenhouse and per profile. Settings → HUDs → "Follow the flow".
 
 ### Etherwarp zoom
 

@@ -87,6 +87,10 @@ public final class ModConfig {
 	public static transient boolean hadFile;
 	/** Step-by-step switch to a pasted layout (checklist in the hologram panel, "next" over the cell). */
 	public boolean layoutSteps = true;
+	/** Follow the tracked flow on each plot: which step it's on, how well the plot fits it, when the step is done. */
+	public boolean flowFollow = true;
+	/** When a step is done and the flow's layout is on the plot, show the next step's layout right away. */
+	public boolean flowAutoShow = true;
 	/** Mouse speed while the etherwarp zoom is fully in, in percent (100 = unchanged). */
 	public int etherZoomMouse = 50;
 	/** Only zoom when the block you aim at is at least this many blocks away. */

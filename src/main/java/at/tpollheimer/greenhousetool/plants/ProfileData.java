@@ -28,7 +28,7 @@ public final class ProfileData {
 	}
 
 	/** This profile's folder, or null while it isn't known. */
-	static Path dir() {
+	public static Path dir() {
 		String id = current;
 		return id == null ? null : GreenhouseTool.configDir().resolve("profiles").resolve(id);
 	}
@@ -66,6 +66,7 @@ public final class ProfileData {
 		PlantTimers.reload();
 		PlotInfo.load();
 		Greenhouses.load();
+		at.tpollheimer.greenhousetool.flow.FlowFollow.load();
 		GreenhouseTool.LOGGER.info("Greenhouse data: profile {}", id);
 	}
 
@@ -73,6 +74,7 @@ public final class ProfileData {
 		PlantTimers.saveNow();
 		PlotInfo.save();
 		Greenhouses.save();
+		at.tpollheimer.greenhousetool.flow.FlowFollow.save();
 	}
 
 	/** Files from before profiles go to the first profile seen (only if it has none yet). */

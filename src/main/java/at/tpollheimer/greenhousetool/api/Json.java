@@ -9,22 +9,22 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 /** Null-safe JSON helpers: the API leaves fields out on older entries. */
-final class Json {
+public final class Json {
 	private Json() {
 	}
 
-	static JsonObject obj(JsonObject o, String key) {
+	public static JsonObject obj(JsonObject o, String key) {
 		if (o == null || !o.has(key)) return null;
 		JsonElement e = o.get(key);
 		return e.isJsonObject() ? e.getAsJsonObject() : null;
 	}
 
-	static String str(JsonObject o, String key, String def) {
+	public static String str(JsonObject o, String key, String def) {
 		if (o == null || !o.has(key) || !o.get(key).isJsonPrimitive()) return def;
 		return o.get(key).getAsString();
 	}
 
-	static double num(JsonObject o, String key, double def) {
+	public static double num(JsonObject o, String key, double def) {
 		if (o == null || !o.has(key) || !o.get(key).isJsonPrimitive()) return def;
 		try {
 			return o.get(key).getAsDouble();
@@ -33,11 +33,11 @@ final class Json {
 		}
 	}
 
-	static int integer(JsonObject o, String key, int def) {
+	public static int integer(JsonObject o, String key, int def) {
 		return (int) Math.round(num(o, key, def));
 	}
 
-	static boolean bool(JsonObject o, String key) {
+	public static boolean bool(JsonObject o, String key) {
 		if (o == null || !o.has(key) || !o.get(key).isJsonPrimitive()) return false;
 		try {
 			return o.get(key).getAsBoolean();
@@ -46,14 +46,14 @@ final class Json {
 		}
 	}
 
-	static List<String> strings(JsonObject o, String key) {
+	public static List<String> strings(JsonObject o, String key) {
 		List<String> out = new ArrayList<>();
 		if (o == null || !o.has(key) || !o.get(key).isJsonArray()) return out;
 		for (JsonElement e : o.getAsJsonArray(key)) if (e.isJsonPrimitive()) out.add(e.getAsString());
 		return out;
 	}
 
-	static Map<String, Double> numberMap(JsonObject o) {
+	public static Map<String, Double> numberMap(JsonObject o) {
 		Map<String, Double> out = new LinkedHashMap<>();
 		if (o == null) return out;
 		for (Map.Entry<String, JsonElement> e : o.entrySet()) {
@@ -68,7 +68,7 @@ final class Json {
 		return out;
 	}
 
-	static Map<String, Integer> intMap(JsonObject o) {
+	public static Map<String, Integer> intMap(JsonObject o) {
 		Map<String, Integer> out = new LinkedHashMap<>();
 		numberMap(o).forEach((k, v) -> out.put(k, (int) Math.round(v)));
 		return out;

@@ -70,7 +70,7 @@ public class TourScreen extends BaseScreen {
 						TourScreen::drawChorus, null, null),
 				new Page("Switching layouts",
 						"Pasted a new layout with Skyblocker? The hologram panel lists what's left: what to take out, which ground to fix, what to plant.",
-						"A small \"next\" floats over the one cell to do next, and the list ticks itself off as you go.",
+						"A small \"next\" floats over the one cell to do next. With a flow tracked, the panel also shows the plot's step and what it takes to finish it.",
 						TourScreen::drawSwitch, null, null),
 				new Page("More helpers",
 						"Gear check (pet, armor, equipment and the best hoe for what you're looking at), etherwarp zoom when aiming far, and an account switcher.",

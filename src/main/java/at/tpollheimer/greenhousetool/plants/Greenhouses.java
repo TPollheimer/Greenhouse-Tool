@@ -71,6 +71,11 @@ public final class Greenhouses {
 	private Greenhouses() {
 	}
 
+	/** The snapshot of a greenhouse, or null. */
+	public static Snapshot get(int cornerX, int cornerZ) {
+		return plots.get(keyOf(cornerX, cornerZ));
+	}
+
 	public static String keyOf(int cornerX, int cornerZ) {
 		return cornerX + "," + cornerZ;
 	}

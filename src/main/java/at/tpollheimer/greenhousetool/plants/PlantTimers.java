@@ -79,6 +79,11 @@ public final class PlantTimers {
 	}
 
 	/** You broke, placed or used something: read the plot again shortly (the server needs a moment). */
+	/** The greenhouse you're standing on as last read, or null. */
+	public static Greenhouses.Snapshot currentPlot() {
+		return cornerX == Integer.MIN_VALUE ? null : Greenhouses.get(cornerX, cornerZ);
+	}
+
 	public static void onAction() {
 		if (!SkyblockerBridge.isInGarden()) return;
 		long now = System.currentTimeMillis();
@@ -153,6 +158,7 @@ public final class PlantTimers {
 			if (!labels.isEmpty()) labels = List.of();
 			if (!boxes.isEmpty()) boxes = List.of();
 			plants = List.of();
+			if (cornerX != Integer.MIN_VALUE) at.tpollheimer.greenhousetool.flow.FlowFollow.leave();
 			cornerX = Integer.MIN_VALUE; // read the plot again when you come back
 			Greenhouses.saveIfDirty();
 			return;
@@ -195,7 +201,9 @@ public final class PlantTimers {
 			while (nextScan <= now && !pending.isEmpty()) nextScan = pending.pollFirst();
 			plants = StageMatcher.scan(mc.level, cornerX, cornerZ);
 			forgetRemoved();
-			PlotInfo.onScan(plants, cornerX, cornerZ, now - arrivedAt >= SETTLE_MS && plotLoaded(mc.level));
+			boolean settled = now - arrivedAt >= SETTLE_MS && plotLoaded(mc.level);
+			PlotInfo.onScan(plants, cornerX, cornerZ, settled);
+			at.tpollheimer.greenhousetool.flow.FlowFollow.onScan(cornerX, cornerZ, plants, settled, now);
 			if (dirty) save();
 			labels = buildLabels(now);
 		}
@@ -353,7 +361,7 @@ public final class PlantTimers {
 	}
 
 	/** The best guess of a plant's stage now: the tool's reading counted on, if the look agrees, else the lowest. */
-	static int stageNow(StageMatcher.Found p) {
+	public static int stageNow(StageMatcher.Found p) {
 		if (p.placed()) return p.crop().maxStage();
 		Known k = known.get(key(p));
 		if (k != null && k.id.equals(p.crop().name())) {

@@ -1,5 +1,10 @@
 {
   "versions": [
+    {"version": "1.17.0", "date": "2026-12-23", "items": [
+      "Follow your tracked flow on each plot: the hologram panel shows which step the plot is on (worked out from what's planted), how well the plot fits it, and the step's exits with progress like \"2/4 harvested\".",
+      "When a step is done the plot moves on, chat tells you, and the next step's layout replaces the old one if it was on the plot. \u25c0 \u25b6 or /ght flow next|back move a plot by hand.",
+      "Copy a plot as a layout: /ght copylayout, or \"Copy as layout\" in the plot's top-down view. You get a SkyShards Designer link."
+    ]},
     {"version": "1.16.1", "date": "2026-12-23", "items": [
       "Noctilume isn't timed ahead any more: it only grows while you're online and set the time of day.",
       "Using an item in the Garden (like a Rosewater Flask) makes the mod look at the plot again.",

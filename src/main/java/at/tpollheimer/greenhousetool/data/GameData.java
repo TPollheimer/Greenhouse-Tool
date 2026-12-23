@@ -176,6 +176,11 @@ public final class GameData {
 		return total;
 	}
 
+	/** Item id -> layout-code palette index, or -1. */
+	public static int paletteIndex(String id) {
+		return id == null ? -1 : PALETTE.indexOf(id);
+	}
+
 	/** Layout-code palette index -> item id, or null. */
 	public static String paletteItem(int index) {
 		return index >= 0 && index < PALETTE.size() ? PALETTE.get(index) : null;

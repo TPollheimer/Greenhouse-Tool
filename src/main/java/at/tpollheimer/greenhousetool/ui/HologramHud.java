@@ -113,6 +113,19 @@ public final class HologramHud {
 			g.text(g.clip((String) line[0], w - 2 * PAD), x + PAD, ly, (Integer) line[1] == 1 ? t.good : (Integer) line[1] == 2 ? t.text : t.textSecondary, t.textShadow);
 			ly += 10;
 		}
+		// Following the flow on this plot: the step, how well the plot fits it, and its way out
+		for (Object[] line : flowLines()) {
+			int kind = (Integer) line[1];
+			int colour = switch (kind) {
+				case 1 -> t.good;
+				case 2 -> t.text;
+				case 3 -> t.warn;
+				case 4 -> t.textFaint;
+				default -> t.textSecondary;
+			};
+			g.text(g.clip((String) line[0], w - 2 * PAD), x + PAD, ly, colour, t.textShadow);
+			ly += 10;
+		}
 		if (!clickable) g.text(g.clip("Open chat (T) to click", w - 2 * PAD), x + PAD, ly, t.textFaint, false);
 		return size;
 	}
@@ -143,6 +156,50 @@ public final class HologramHud {
 		return out;
 	}
 
+	/** {text, 0 = plain / 1 = good / 2 = heading / 3 = to do / 4 = faint} lines about the followed flow, or none. */
+	static List<Object[]> flowLines() {
+		var st = at.tpollheimer.greenhousetool.flow.FlowFollow.status();
+		if (st == null) return List.of();
+		List<Object[]> out = new ArrayList<>();
+		if (st.problem() != null) {
+			out.add(new Object[] {"Flow: " + st.problem(), 4});
+			return out;
+		}
+		out.add(new Object[] {"Flow: " + (st.plotCount() > 1 ? "plot " + st.plotId() + " · " : "") + "step " + (st.step() + 1) + "/" + st.stepCount() + " · " + st.stepTitle(), 2});
+		var m = st.match();
+		if (m != null) {
+			String targets = m.targets() > 0 ? " · " + m.filled() + "/" + m.targets() + " spots filled" : "";
+			if (m.matches()) {
+				out.add(new Object[] {"✔ Plot fits this step" + targets, 1});
+			} else {
+				StringBuilder b = new StringBuilder("Fits " + Math.round(m.score() * 100) + " %:");
+				if (!m.missing().isEmpty()) {
+					b.append(" plant");
+					for (var e : m.missing().entrySet()) b.append(' ').append(e.getValue()).append(' ').append(at.tpollheimer.greenhousetool.data.GameData.name(e.getKey())).append(',');
+					b.setLength(b.length() - 1);
+				}
+				if (!m.inTheWay().isEmpty()) b.append(m.missing().isEmpty() ? "" : " ·").append(" take out ").append(m.inTheWay().size());
+				out.add(new Object[] {b.toString(), 3});
+			}
+		}
+		boolean unknown = false;
+		int shown = 0;
+		for (var e : st.exits()) {
+			if (shown++ == 3) break;
+			String mark = switch (e.state()) {
+				case TRUE -> "✔ ";
+				case FALSE -> "· ";
+				case UNKNOWN -> "? ";
+			};
+			if (e.state() == at.tpollheimer.greenhousetool.flow.FlowConditions.Tri.UNKNOWN) unknown = true;
+			out.add(new Object[] {mark + e.text() + (e.progress().isEmpty() ? "" : " (" + e.progress() + ")"),
+					e.state() == at.tpollheimer.greenhousetool.flow.FlowConditions.Tri.TRUE ? 1 : e.state() == at.tpollheimer.greenhousetool.flow.FlowConditions.Tri.UNKNOWN ? 3 : 0});
+		}
+		if (unknown) out.add(new Object[] {"? = the mod can't see it: check, then ▶", 4});
+		if (st.note() != null && !st.note().isBlank()) out.add(new Object[] {"Note: " + st.note(), 4});
+		return out;
+	}
+
 	private static int[] layout(Gfx g, Theme t) {
 		ModConfig cfg = ModConfig.get();
 		int buttons = 0;
@@ -165,7 +222,9 @@ public final class HologramHud {
 		}
 		List<Object[]> steps = switchLines();
 		for (Object[] line : steps) w = Math.max(w, Math.min(260, g.width((String) line[0])));
-		return new int[] {w + 2 * PAD, 27 + 15 + 4 + (hint ? 10 : 0) + (missing.isEmpty() ? 0 : 10) + steps.size() * 10};
+		List<Object[]> flow = flowLines();
+		for (Object[] line : flow) w = Math.max(w, Math.min(280, g.width((String) line[0])));
+		return new int[] {w + 2 * PAD, 27 + 15 + 4 + (hint ? 10 : 0) + (missing.isEmpty() ? 0 : 10) + steps.size() * 10 + flow.size() * 10};
 	}
 
 	private static int buttonWidth(Gfx g, Theme t, String label, int min) {

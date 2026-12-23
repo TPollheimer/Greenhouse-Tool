@@ -122,6 +122,19 @@ public class ScreenshotTest implements FabricClientGameTest {
 					new GearCheck.Line("Coalroot", "missing Turbo-Warts", GearCheck.State.BAD)));
 			context.waitTicks(3);
 			context.takeScreenshot("hud-hologram");
+			// Following the flow on the plot: step, fit, exits
+			context.runOnClient(mc -> at.tpollheimer.greenhousetool.flow.FlowFollow.setForTest(new at.tpollheimer.greenhousetool.flow.FlowFollow.Status(
+					flow.title, 1, 1, 0, 2, "Grow", "Water every login",
+					new at.tpollheimer.greenhousetool.flow.PlotMatch.Result(0, 28, 24, java.util.Map.of("carrot", 2, "potato", 2),
+							List.of(new at.tpollheimer.greenhousetool.flow.PlotMatch.Plant("melon", 3, 3, 1, 4, 4, false, false)), 0, 72, 9, 0.82, List.of()),
+					List.of(new at.tpollheimer.greenhousetool.flow.FlowConditions.Exit(at.tpollheimer.greenhousetool.flow.FlowConditions.Tri.FALSE,
+									"When 4 x Scourroot harvested \u2192 Step 2", 1, "2/4 harvested"),
+							new at.tpollheimer.greenhousetool.flow.FlowConditions.Exit(at.tpollheimer.greenhousetool.flow.FlowConditions.Tri.UNKNOWN,
+									"When you have 64+ Wheat \u2192 Step 2", 1, "10/64 Wheat in inventory")),
+					null)));
+			context.waitTicks(3);
+			context.takeScreenshot("hud-follow");
+			context.runOnClient(mc -> at.tpollheimer.greenhousetool.flow.FlowFollow.setForTest(null));
 			// Meme: the cat mining a gemstone, then the Glossy montage (muted in the test)
 			context.runOnClient(mc -> {
 				ModConfig.get().memeSound = false;

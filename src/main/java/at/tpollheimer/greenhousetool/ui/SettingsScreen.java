@@ -48,7 +48,7 @@ public class SettingsScreen extends BaseScreen {
 	private static final java.util.Map<String, String> PAGE_OF = java.util.Map.ofEntries(
 			java.util.Map.entry("Look", "General"), java.util.Map.entry("Server textures", "General"), java.util.Map.entry("Files", "General"), java.util.Map.entry("Help", "General"),
 			java.util.Map.entry("Tracker HUD", "HUDs"), java.util.Map.entry("Hologram panel", "HUDs"), java.util.Map.entry("Coming up", "HUDs"),
-			java.util.Map.entry("Layout switch", "HUDs"),
+			java.util.Map.entry("Follow the flow", "HUDs"), java.util.Map.entry("Layout switch", "HUDs"),
 			java.util.Map.entry("Chorus collision", "Chorus & protection"), java.util.Map.entry("Break protection", "Chorus & protection"),
 			java.util.Map.entry("Drops that start the montage", "Memes"), java.util.Map.entry("How it plays", "Memes"),
 			java.util.Map.entry("Your meme files", "Memes"));
@@ -133,6 +133,12 @@ public class SettingsScreen extends BaseScreen {
 		section("Layout switch");
 		rows.add(new Row("Step by step", "Checklist in the hologram panel (take out, soil, plant) and \"next\" over the cell to do next",
 				toggle(() -> cfg.layoutSteps, v -> cfg.layoutSteps = v)));
+
+		section("Follow the flow");
+		rows.add(new Row("Follow the tracked flow", "Which step each plot is on, how well the plot fits it, and when the step is done (hologram panel)",
+				toggle(() -> cfg.flowFollow, v -> cfg.flowFollow = v)));
+		rows.add(new Row("Show the next layout", "When a step is done and the flow's layout is on the plot, put the next step's layout there",
+				toggle(() -> cfg.flowAutoShow, v -> cfg.flowAutoShow = v)));
 
 		section("Coming up");
 		rows.add(new Row("Show the coming-up list", "When plants decay, are fully grown or need water, over all greenhouses (harvest and Jellybean 108 stay in the tracker)",

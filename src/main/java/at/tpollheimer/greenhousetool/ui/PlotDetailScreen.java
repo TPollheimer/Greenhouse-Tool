@@ -27,6 +27,7 @@ import at.tpollheimer.greenhousetool.util.Fmt;
 public class PlotDetailScreen extends BaseScreen {
 	private final Screen parent;
 	private final Greenhouses.Snapshot plot;
+	private long copiedAt;
 	private final Hits hits = new Hits();
 
 	public PlotDetailScreen(Screen parent, Greenhouses.Snapshot plot) {
@@ -88,6 +89,8 @@ public class PlotDetailScreen extends BaseScreen {
 		if (water > 0) ry = line(g, t, rx, ry, rw, water + " need water", t.bad);
 		String chorus = PlotLook.chorus(s);
 		ry = line(g, t, rx, ry, rw, chorus == null ? "No chorus growing" : chorus, chorus == null ? t.textFaint : PlotLook.chorusColour(t, s));
+		String flowStep = at.tpollheimer.greenhousetool.flow.FlowFollow.stepFor(s.cornerX, s.cornerZ);
+		if (flowStep != null) ry = line(g, t, rx, ry, rw, flowStep, t.good);
 		ry += 6;
 		g.text(t.label("Coming up"), rx, ry, t.hudAccent, false);
 		ry += 12;
@@ -120,6 +123,12 @@ public class PlotDetailScreen extends BaseScreen {
 		g.text("Hover a plant for details", x0 + 12, y1 - 18, t.textFaint, false);
 		int doneW = Math.max(50, g.width(t.chipLabel("Back")) + 12);
 		p.button(x1 - 10 - doneW, y1 - 22, doneW, "Back", t.accentPrimary, true, true, this::onClose, null);
+		String copyLabel = now - copiedAt < 2_500 ? "✔ Copied" : "Copy as layout";
+		int copyW = Math.max(80, g.width(t.chipLabel("Copy as layout")) + 12);
+		p.button(x1 - 10 - doneW - 4 - copyW, y1 - 22, copyW, copyLabel, t.text, false, !s.plants.isEmpty(), () -> {
+			at.tpollheimer.greenhousetool.plants.PlotCopy.copy(s);
+			copiedAt = System.currentTimeMillis();
+		}, "Copies this plot as a SkyShards Designer link: growing mutations become targets, the rest is what you plant");
 		var tip = hits.tooltipAt(mx, my);
 		if (tip != null) g.tooltip(tip, mx, my);
 	}

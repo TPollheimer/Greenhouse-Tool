@@ -28,6 +28,12 @@ public final class FlowDetail {
 		/** The plot script's leading comment block: authors explain the in-game actions there. */
 		public List<String> scriptNotes = new ArrayList<>();
 		public boolean scripted;
+
+		/** Index of the step with this id, or -1. */
+		public int indexOf(String stepId) {
+			for (int i = 0; i < steps.size(); i++) if (steps.get(i).id.equals(stepId)) return i;
+			return -1;
+		}
 	}
 
 	public static final class Step {
@@ -38,6 +44,8 @@ public final class FlowDetail {
 		public String code;
 		public Layout layout;
 		public List<String> exits = new ArrayList<>();
+		/** The exits as SkyShards wrote them ({when, match, to, checkOnEntry}), in order, to check them on the plot. */
+		public List<JsonObject> exitSpecs = new ArrayList<>();
 
 		public String title(int index) {
 			return label == null || label.isBlank() ? "Step " + (index + 1) : label;
@@ -93,7 +101,10 @@ public final class FlowDetail {
 				JsonObject rs = rawSteps.get(i).getAsJsonObject();
 				Step step = plot.steps.get(i);
 				if (rs.has("exits") && rs.get("exits").isJsonArray()) {
-					for (JsonElement ee : rs.getAsJsonArray("exits")) step.exits.add(exitText(plot, i, ee.getAsJsonObject()));
+					for (JsonElement ee : rs.getAsJsonArray("exits")) {
+						step.exits.add(exitText(plot, i, ee.getAsJsonObject()));
+						step.exitSpecs.add(ee.getAsJsonObject());
+					}
 				}
 				if (step.exits.isEmpty()) {
 					step.exits.add(plot.steps.size() == 1 ? "Keep this layout running." : "Final step: the plot stays here.");

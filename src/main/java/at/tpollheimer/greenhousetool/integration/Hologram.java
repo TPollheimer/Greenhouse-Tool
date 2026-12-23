@@ -35,6 +35,27 @@ public final class Hologram {
 		turns = 0;
 		mirrored = false;
 		paste();
+		at.tpollheimer.greenhousetool.flow.FlowFollow.picked(flow, plotIndex, stepIndex);
+	}
+
+	/**
+	 * Puts a step's layout on the plot while following a flow: keeps the turn and mirror you gave the last layout of
+	 * the same flow (the plot is set up that way).
+	 */
+	public static void showStep(FlowDetail flow, int plotIndex, int stepIndex) {
+		if (detail == null || !detail.id.equals(flow.id)) {
+			turns = 0;
+			mirrored = false;
+		}
+		detail = flow;
+		plot = plotIndex;
+		step = stepIndex;
+		paste();
+	}
+
+	/** The flow whose layouts the panel steps through, or null. */
+	public static String flowId() {
+		return detail == null ? null : detail.id;
 	}
 
 	public static void rotate(boolean left) {
@@ -71,6 +92,8 @@ public final class Hologram {
 
 	/** Switches to the next (+1) or previous (-1) layout of the flow: through each plot's steps, then the next plot. */
 	public static void cycle(int direction) {
+		// Following the tracked flow on this plot: its previous / next step (and the plot follows that step)
+		if (at.tpollheimer.greenhousetool.flow.FlowFollow.move(direction)) return;
 		if (detail == null) {
 			loadTracked(direction);
 			return;
@@ -83,6 +106,7 @@ public final class Hologram {
 		plot = next[0];
 		step = next[1];
 		paste();
+		at.tpollheimer.greenhousetool.flow.FlowFollow.picked(detail, plot, step);
 	}
 
 	/** True when a layout is on the plot. */
