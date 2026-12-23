@@ -11,6 +11,7 @@ import at.tpollheimer.greenhousetool.api.FlowDetail;
 import at.tpollheimer.greenhousetool.api.SkyShardsApi;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
+import at.tpollheimer.greenhousetool.flow.FlowFollow;
 
 /**
  * The layout Skyblocker is showing on the plot, so it can be rotated, mirrored, hidden and switched to the flow's
@@ -35,7 +36,7 @@ public final class Hologram {
 		turns = 0;
 		mirrored = false;
 		paste();
-		at.tpollheimer.greenhousetool.flow.FlowFollow.picked(flow, plotIndex, stepIndex);
+		FlowFollow.picked(flow, plotIndex, stepIndex);
 	}
 
 	/**
@@ -93,7 +94,7 @@ public final class Hologram {
 	/** Switches to the next (+1) or previous (-1) layout of the flow: through each plot's steps, then the next plot. */
 	public static void cycle(int direction) {
 		// Following the tracked flow on this plot: its previous / next step (and the plot follows that step)
-		if (at.tpollheimer.greenhousetool.flow.FlowFollow.move(direction)) return;
+		if (FlowFollow.move(direction)) return;
 		if (detail == null) {
 			loadTracked(direction);
 			return;
@@ -106,7 +107,7 @@ public final class Hologram {
 		plot = next[0];
 		step = next[1];
 		paste();
-		at.tpollheimer.greenhousetool.flow.FlowFollow.picked(detail, plot, step);
+		FlowFollow.picked(detail, plot, step);
 	}
 
 	/** True when a layout is on the plot. */

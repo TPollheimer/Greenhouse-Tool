@@ -416,10 +416,6 @@ public class GreenhouseTool implements ClientModInitializer {
 		return Command.SINGLE_SUCCESS;
 	}
 
-	private static void feedback(FabricClientCommandSource source, String text) {
-		source.sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN).append(Component.literal(text).withStyle(ChatFormatting.GRAY)));
-	}
-
 	public static Path configDir() {
 		return FabricLoader.getInstance().getConfigDir().resolve(MOD_ID);
 	}

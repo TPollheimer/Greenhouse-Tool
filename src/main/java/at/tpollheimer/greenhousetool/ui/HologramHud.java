@@ -222,9 +222,9 @@ public final class HologramHud {
 		}
 		List<Object[]> steps = switchLines();
 		for (Object[] line : steps) w = Math.max(w, Math.min(260, g.width((String) line[0])));
-		List<Object[]> flow = flowLines();
-		for (Object[] line : flow) w = Math.max(w, Math.min(280, g.width((String) line[0])));
-		return new int[] {w + 2 * PAD, 27 + 15 + 4 + (hint ? 10 : 0) + (missing.isEmpty() ? 0 : 10) + steps.size() * 10 + flow.size() * 10};
+		List<Object[]> following = flowLines();
+		for (Object[] line : following) w = Math.max(w, Math.min(280, g.width((String) line[0])));
+		return new int[] {w + 2 * PAD, 27 + 15 + 4 + (hint ? 10 : 0) + (missing.isEmpty() ? 0 : 10) + steps.size() * 10 + following.size() * 10};
 	}
 
 	private static int buttonWidth(Gfx g, Theme t, String label, int min) {
