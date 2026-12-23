@@ -101,6 +101,35 @@ from the [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Greenh
 - **Blastberry**: a primed one explodes when removed, destroying the 8 cells around it (not other Blastberries).
 - **Devourer**: roots spread into its ring and destroy what's there (40 % per tick).
 
+## Patch history (what changed, and what it means for the mod)
+
+From the Hypixel patch notes and the wiki's changelog pages, December 2025 to December 2026.
+
+| Date | Version | Greenhouse change | In the mod |
+| --- | --- | --- | --- |
+| 2025-12-05 | Alpha | Greenhouse first on the Alpha network. | |
+| 2025-12-12 | Alpha | Growth cycle 3 h → 4 h; Garden levels a quarter as effective, unique crops half as effective on cycle time. | Cycle formula base 4 h |
+| 2025-12-12 | Alpha | Diagnostics Tool shows mutation info; All-in Aloe's hologram lined up with its stage; total growth stages in the Carpenter's guide. | Aloe read from its hologram |
+| 2025-12-15 | 0.24 | Greenhouse released. | |
+| 2025-12-18 | patch | Fixed unusually fast growth cycles after loading the Garden; fewer Mushroom, Cocoa, Carrot drops; Gloomgourd drops −65 %. | |
+| 2026-01-13 | patch | Offline growth now counts bonuses; Moonflower effect fixed. | |
+| 2026-01-27 | 0.24.1 | Diagnostics Tool shows decay time, how long a crop stays watered and whether it has enough water to grow fully. Rosewater Flask: up to 4 growth stages on the Greenhouse you stand in. | Decay read from Diagnostics; rescan after using an item |
+| 2026-02-02 | patch | Noctilume decay 5 → 6 days; Shellfruit drops ÷5; Stoplight Petal minigame 30 → 20 s; lower-tier recipes need fewer crops. | Noctilume 6 days |
+| 2026-02-04 | patch | Offline grace period: 3 cycles normal, then 5 cycles where mutations neither grow nor drink, then normal again. Zombud and Godseed spawn first. Breaking an ungrown mutation asks to confirm. | Grace period **not** modelled (see below) |
+| 2026-02-17 | patch | Soggybud water siphon thresholds halved; Delicate no longer blocks breaking in the Greenhouse; offline grace changed: young mutations keep growing unless about to dry out. | |
+| 2026-03-18 | patch | Tier 1 mutation drops about −50 % (Dustgrain, Witherbloom, Gloomgourd, Veilshroom, Shadevine, Scourroot, Choconut, Ashwreath). | |
+| 2026-06-04 | patch | Desk Plant Yield fixed; yield buffs apply to more mutation drops. | |
+| 2026-08-20 | patch | Mutation drop multipliers reworked (~60 mutations; e.g. Snoozling 4 → 21, Glasscorn 8 → 16, Ashwreath 0.3 → 0.15); **base crops decay after 72 h**; Timestalk Clone and Zombuddy shards nerfed; Glasscorn drops more Cactus, fewer Potatoes. | Base crops 3-day decay |
+| 2026-10-06 | 0.27.2 | **Decay rework**: minimum mutation value + timer; timer +24 h while the minimum isn't met; same-type mutations combine their value; Dead Plants 72 h and 10. **Water no longer kills**: dry plants halt (no spawns, effects or unique bonus). Unique crops for max bonus 12 → 10; max growth +30 % → +25 %, yield +36 % → +25 %. PlantBoy keeps its stage on a failed attempt; a failed Stoplight minigame no longer destroys it; Thunderling halts when charged instead of exploding. Flora shard; Diagnostics "Sanity Check" shows which mutations can grow on a spot. | Decay countdown, shared per type; halted at −100; unique max 10 |
+| 2026-10-13 | patch | Effect Spread made consistent; effects shown after reloading the island; yield bonuses no longer on mutation items and Ethereal Vines. | |
+| 2026-11-17 | 0.27.3 | Big crop NPC price nerf (e.g. Wheat 6 → 2.5, Pumpkin 10 → 3, Melon 2 → 0.5); Helianthus 275k → 500k; "the Greenhouse still generates too many Coins". | Tracker reads prices from Hypixel, not a fixed table |
+| 2026-12-08 | 0.28 | Copper renamed to Brass. | |
+
+**Open questions.** Whether the offline grace period (Feb) still exists since water stopped killing plants (Oct) is not
+stated anywhere; SkyShards' simulator lets plants grow every cycle offline, and so does the mod. A Diagnostics reading
+puts any plant right. Noctilume only grows while you're online and have set the time of day, so the mod doesn't time
+it ahead.
+
 ## Not modelled by the mod
 
 Spawn chances per cell, yields and drops, Bioanalysis, Mutation Serendipity (1 % re-mutation at level 10), skipped

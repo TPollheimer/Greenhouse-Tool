@@ -1,5 +1,10 @@
 {
   "versions": [
+    {"version": "1.16.1", "date": "2026-12-23", "items": [
+      "Noctilume isn't timed ahead any more: it only grows while you're online and set the time of day.",
+      "Using an item in the Garden (like a Rosewater Flask) makes the mod look at the plot again.",
+      "docs/MECHANICS.md: every Greenhouse patch since release and what it means for the mod."
+    ]},
     {"version": "1.16.0", "date": "2026-12-23", "items": [
       "What's new: after an update, a chat message shows everything new since your last version (/ght whatsnew).",
       "Tour: new players get a short tour of what the mod does, with examples (/ght tour)."

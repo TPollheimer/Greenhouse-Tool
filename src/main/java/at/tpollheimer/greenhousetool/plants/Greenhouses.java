@@ -159,6 +159,7 @@ public final class Greenhouses {
 	/** Stage of a saved plant now: the growth ticks since then added on (up to its last stage; placed stay). */
 	public static int stageNow(Snapshot s, PlantSnap p, long now) {
 		if (p.placed) return p.max;
+		if (PlantEvents.growsOnlyWhenTended(p.crop)) return p.from; // Noctilume doesn't grow while you're away
 		long ticks = PlantStages.ticksBetween(s.savedAt, now, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
 		return (int) Math.min(p.max, p.from + ticks);
 	}
@@ -166,6 +167,7 @@ public final class Greenhouses {
 	/** Water of a saved plant now, or null. */
 	public static Double waterNow(Snapshot s, PlantSnap p, long now) {
 		if (p.water == null) return null;
+		if (PlantEvents.growsOnlyWhenTended(p.crop)) return p.water;
 		long ticks = PlantStages.ticksBetween(s.savedAt, now, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
 		int drinking = (int) Math.max(0, Math.min(ticks, p.max - p.from));
 		return WaterModel.after(p.water, drinking, p.loss, p.soggy);

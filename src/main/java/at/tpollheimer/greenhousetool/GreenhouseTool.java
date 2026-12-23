@@ -157,7 +157,11 @@ public class GreenhouseTool implements ClientModInitializer {
 		});
 		// Watering can used into the air: the water bars show up all the same
 		net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, level, hand) -> {
-			if (level.isClientSide() && isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlotInfo.onUse(player.getItemInHand(hand));
+			if (level.isClientSide() && isSkyblockerLoaded()) {
+				at.tpollheimer.greenhousetool.plants.PlotInfo.onUse(player.getItemInHand(hand));
+				// Items used into the air can change the plot too (Rosewater Flask: up to 4 stages at once): look again
+				if (at.tpollheimer.greenhousetool.integration.SkyblockerBridge.isInGarden()) at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
+			}
 			return InteractionResult.PASS;
 		});
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {

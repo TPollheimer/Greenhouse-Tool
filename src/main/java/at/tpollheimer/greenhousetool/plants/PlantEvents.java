@@ -41,6 +41,11 @@ public final class PlantEvents {
 	private PlantEvents() {
 	}
 
+	/** Grows only while you're online and have set the time of day (SkyShards' notes): no timing it ahead. */
+	public static boolean growsOnlyWhenTended(String crop) {
+		return "Noctilume".equals(crop);
+	}
+
 	/** Time of the tick that is {@code n} ticks away (n ≥ 1), with the next one at {@code nextTick}. */
 	public static long tickAt(long nextTick, long cycle, int n) {
 		return nextTick + (long) Math.max(0, n - 1) * cycle;
@@ -60,6 +65,7 @@ public final class PlantEvents {
 		if (decayAt > 0 && crop.decayMs() >= 0) out.add(new Event(decayAt, Kind.DECAY, name + " may decay", plot, key));
 		if (nextTick <= 0) return out; // no growth timer yet: nothing to count ticks with
 		if (placed || stage >= max) return out; // fully grown counts as placed: only decay matters now
+		if (growsOnlyWhenTended(name)) return out; // Noctilume: when it grows is up to you
 		// Water only matters while it still grows (it halts at -100%, and only if that comes before it's grown)
 		long grownAt = tickAt(nextTick, cycle, max - stage);
 		if (dryAt > 0 && dryAt < grownAt) out.add(new Event(dryAt, Kind.DRY, name + " needs water", plot, key));
