@@ -48,7 +48,8 @@ public class PlotsScreen extends BaseScreen {
 
 		List<Greenhouses.Snapshot> plots = Greenhouses.all();
 		if (plots.isEmpty()) {
-			g.text("No greenhouse seen yet. Walk onto one of your plots and it shows up here.", x0 + 12, top + 8, t.textFaint, false);
+			g.text(at.tpollheimer.greenhousetool.plants.ProfileData.ready() ? "No greenhouse seen yet. Walk onto one of your plots and it shows up here."
+					: "Waiting for your SkyBlock profile (Skyblocker reads it a few seconds after you join SkyBlock)…", x0 + 12, top + 8, t.textFaint, false);
 		}
 		double max = Math.max(0, plots.size() * (CARD_H + 4) - (bottom - top - 4));
 		scroll = Math.max(0, Math.min(scroll, max));

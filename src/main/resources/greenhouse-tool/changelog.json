@@ -1,5 +1,9 @@
 {
   "versions": [
+    {"version": "1.17.2", "date": "2026-12-23", "items": [
+      "Fixed: plant timers, water, decay and the all-greenhouses view stayed empty since 1.15.0 for many players. The mod waited for the \"Profile ID\" chat line, which Skyblocker sometimes hides. It now takes the profile from Skyblocker directly, and your data from before 1.15.0 comes back.",
+      "The all-greenhouses view says when it's still waiting for your profile."
+    ]},
     {"version": "1.17.1", "date": "2026-12-23", "items": [
       "\"Time to harvest your greenhouse!\" comes once per harvest again. Server lag kept moving the harvest time by a few milliseconds, and each move sent it again. It's also not sent again after a relog.",
       "Coming-up alerts can't be sent twice when a timer correction flips them back and forth."
