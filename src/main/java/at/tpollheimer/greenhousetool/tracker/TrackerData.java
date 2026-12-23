@@ -64,8 +64,7 @@ public final class TrackerData {
 
 	public static void save() {
 		try {
-			Files.createDirectories(file().getParent());
-			Files.writeString(file(), GSON.toJson(instance));
+			at.tpollheimer.greenhousetool.util.SafeFiles.write(file(), GSON.toJson(instance));
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Could not save tracker data", e);
 		}

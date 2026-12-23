@@ -46,7 +46,7 @@ public final class LoginSummary {
 		}
 		long now = System.currentTimeMillis();
 		if (onSkyblockSince == 0) onSkyblockSince = now;
-		if (now - onSkyblockSince < 6_000) return; // let the join messages through first
+		if (now - onSkyblockSince < 6_000 || !ProfileData.ready()) return; // join messages first; and this profile's data
 		sent = true;
 		Component msg = message(now);
 		if (msg != null) mc.player.sendSystemMessage(msg);

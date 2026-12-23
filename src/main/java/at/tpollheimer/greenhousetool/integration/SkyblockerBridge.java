@@ -95,6 +95,16 @@ public final class SkyblockerBridge {
 
 	// ---- Location -----------------------------------------------------------------------------------------------
 
+	/** The SkyBlock profile's ID (Hypixel prints it on joining SkyBlock), or "" until known. */
+	public static String profileId() {
+		try {
+			String id = de.hysky.skyblocker.utils.Utils.getProfileId();
+			return id == null ? "" : id;
+		} catch (Throwable t) {
+			return "";
+		}
+	}
+
 	public static boolean isInGarden() {
 		if (!GreenhouseTool.isSkyblockerLoaded()) return true;
 		try {

@@ -52,6 +52,9 @@ public final class HarvestTracker {
 	private static long lastClosedAt;
 	private static long lastAction;
 	private static final Set<Long> cellsThisSession = new HashSet<>();
+	/** Item words of the crops broken this session (see {@link HarvestFamilies}); everything counts if one is unknown. */
+	private static final Set<String> wordsThisSession = new HashSet<>();
+	private static boolean countEverything;
 	private static Map<String, Integer> inventorySnapshot;
 	private static final Map<Long, Long> greenhousePlotCache = new HashMap<>();
 	private static long alertedFor = 0;
@@ -123,11 +126,18 @@ public final class HarvestTracker {
 			open.start = now;
 			open.flowId = ModConfig.get().activeFlowId;
 			cellsThisSession.clear();
+			wordsThisSession.clear();
+			countEverything = false;
 			inventorySnapshot = inventoryCounts();
 			TrackerData data = TrackerData.get();
 			if (data.trackingSince == 0) data.trackingSince = now;
 		}
 		lastAction = now;
+		// What can this crop give? (Unknown crop, or Skyblocker missing: count everything, as before.)
+		String crop = at.tpollheimer.greenhousetool.GreenhouseTool.isSkyblockerLoaded() ? at.tpollheimer.greenhousetool.plants.PlantTimers.cropAt(x, z) : null;
+		java.util.List<String> words = crop == null ? null : HarvestFamilies.of(crop);
+		if (words == null) countEverything = true;
+		else wordsThisSession.addAll(words);
 		cellsThisSession.add(((long) x << 32) ^ (z & 0xffffffffL));
 		open.cells = cellsThisSession.size();
 	}
@@ -145,7 +155,7 @@ public final class HarvestTracker {
 		TrackerData.Session target = late ? lastClosed : open;
 		// Only crops: sand from re-doing the ground, mining loot etc. also goes into sacks
 		added.forEach((id, n) -> {
-			if (GameData.isFarmingItem(id)) target.items.merge(id, n, Double::sum);
+			if (GameData.isFarmingItem(id) && counts(id)) target.items.merge(id, n, Double::sum);
 		});
 		if (late) TrackerData.save();
 	}
@@ -201,10 +211,15 @@ public final class HarvestTracker {
 			keys.addAll(inventorySnapshot.keySet());
 			for (String key : keys) {
 				int delta = current.getOrDefault(key, 0) - inventorySnapshot.getOrDefault(key, 0);
-				if (delta != 0 && GameData.isFarmingItem(key)) open.items.merge(key, (double) delta, Double::sum);
+				if (delta != 0 && GameData.isFarmingItem(key) && counts(key)) open.items.merge(key, (double) delta, Double::sum);
 			}
 		}
 		inventorySnapshot = current;
+	}
+
+	/** Items of the crops broken this harvest (or anything, if one of them wasn't recognised). */
+	private static boolean counts(String id) {
+		return countEverything || HarvestFamilies.allowed(id, wordsThisSession);
 	}
 
 	private static Map<String, Integer> inventoryCounts() {

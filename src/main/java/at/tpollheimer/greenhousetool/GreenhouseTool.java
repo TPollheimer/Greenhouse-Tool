@@ -70,6 +70,7 @@ public class GreenhouseTool implements ClientModInitializer {
 	public void onInitializeClient() {
 		ModConfig.load();
 		GameData.load();
+		at.tpollheimer.greenhousetool.tracker.HarvestFamilies.load();
 		TrackerData.load();
 		GearCheck.load();
 		Prices.setMode(Prices.Mode.of(ModConfig.get().priceMode));
@@ -115,6 +116,7 @@ public class GreenhouseTool implements ClientModInitializer {
 				GroundPreview.tick();
 				at.tpollheimer.greenhousetool.plants.PlantTimers.tick();
 				at.tpollheimer.greenhousetool.integration.LayoutSwitch.tick();
+				at.tpollheimer.greenhousetool.plants.ProfileData.tick();
 				at.tpollheimer.greenhousetool.plants.LoginSummary.tick();
 				if (client.player != null && client.player.tickCount % 20 == 0) at.tpollheimer.greenhousetool.plants.Greenhouses.tick(System.currentTimeMillis());
 			}
@@ -174,11 +176,15 @@ public class GreenhouseTool implements ClientModInitializer {
 			}
 		});
 		// MODIFY_GAME runs for every message, even ones another mod hides afterwards
+		// Save on leaving a server and on quitting; forget the profile until the next one says which it is
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> saveEverything(true));
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client -> saveEverything(true));
 		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> {
 			try {
 				if (!overlay) HarvestTracker.onChat(message);
 				HarvestTracker.onAnyText(message.getString(), overlay ? "action bar" : "chat");
 				if (isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlantTimers.onText(message.getString());
+				if (isSkyblockerLoaded() && !overlay) at.tpollheimer.greenhousetool.plants.ProfileData.onChat(ChatFormatting.stripFormatting(message.getString()));
 				GemstoneMeme.onText(message.getString() + "\n" + HarvestTracker.hoverText(message));
 				if (!overlay) GemstoneMeme.onDyeText(message.getString());
 				if (!overlay) GemstoneMeme.onRareText(message.getString());
@@ -389,5 +395,16 @@ public class GreenhouseTool implements ClientModInitializer {
 
 	public static String version() {
 		return FabricLoader.getInstance().getModContainer(MOD_ID).map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("dev");
+	}
+
+	/** Everything that's kept on disk, now (leaving a server, quitting). */
+	private static void saveEverything(boolean leaving) {
+		try {
+			if (isSkyblockerLoaded() && leaving) at.tpollheimer.greenhousetool.plants.ProfileData.onDisconnect();
+			at.tpollheimer.greenhousetool.tracker.TrackerData.save();
+			ModConfig.save();
+		} catch (Throwable t) {
+			LOGGER.warn("Couldn't save on leaving: {}", t.toString());
+		}
 	}
 }

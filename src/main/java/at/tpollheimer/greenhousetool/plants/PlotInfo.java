@@ -597,12 +597,18 @@ public final class PlotInfo {
 	}
 
 	private static Path file() {
-		return GreenhouseTool.configDir().resolve("water.json");
+		Path dir = ProfileData.dir();
+		return dir == null ? null : dir.resolve("water.json");
 	}
 
 	static void load() {
+		readings = new HashMap<>();
+		extras = new HashMap<>();
+		kinds = new HashMap<>();
+		unseen.clear();
+		emptyBefore = null;
 		Path f = file();
-		if (!Files.exists(f)) return;
+		if (f == null || !Files.exists(f)) return;
 		try (Reader r = Files.newBufferedReader(f)) {
 			Saved saved = GSON.fromJson(r, Saved.class);
 			if (saved != null && saved.readings != null) readings = new HashMap<>(saved.readings);
@@ -620,14 +626,14 @@ public final class PlotInfo {
 
 	static void save() {
 		dirty = false;
+		if (file() == null) return;
 		try {
-			Files.createDirectories(file().getParent());
 			Saved saved = new Saved();
 			saved.readings = readings;
 			saved.extras = extras;
 			saved.kinds = kinds;
 			saved.version = 2;
-			Files.writeString(file(), GSON.toJson(saved));
+			at.tpollheimer.greenhousetool.util.SafeFiles.write(file(), GSON.toJson(saved));
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't save water.json: {}", e.toString());
 		}

@@ -188,7 +188,7 @@ public final class Greenhouses {
 	 */
 	public static void tick(long now) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) return;
+		if (mc.player == null || !ProfileData.ready()) return;
 		// Chime on the growth tick (in the Garden)
 		long next = HarvestTracker.nextStageAt(now);
 		if (chimeFor > 0 && next > chimeFor && now - chimeFor < 30_000 && ModConfig.get().growthChime
@@ -220,12 +220,15 @@ public final class Greenhouses {
 	// ---- Saving ------------------------------------------------------------------------------------------------------
 
 	private static Path file() {
-		return GreenhouseTool.configDir().resolve("greenhouses.json");
+		Path dir = ProfileData.dir();
+		return dir == null ? null : dir.resolve("greenhouses.json");
 	}
 
 	public static void load() {
+		plots = new HashMap<>();
+		notified.clear();
 		Path f = file();
-		if (!Files.exists(f)) return;
+		if (f == null || !Files.exists(f)) return;
 		try (Reader r = Files.newBufferedReader(f)) {
 			Map<String, Snapshot> m = GSON.fromJson(r, new TypeToken<HashMap<String, Snapshot>>() {
 			}.getType());
@@ -238,9 +241,9 @@ public final class Greenhouses {
 	public static void save() {
 		dirty = false;
 		lastSave = System.currentTimeMillis();
+		if (file() == null) return;
 		try {
-			Files.createDirectories(file().getParent());
-			Files.writeString(file(), GSON.toJson(plots));
+			at.tpollheimer.greenhousetool.util.SafeFiles.write(file(), GSON.toJson(plots));
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't save greenhouses.json: {}", e.toString());
 		}

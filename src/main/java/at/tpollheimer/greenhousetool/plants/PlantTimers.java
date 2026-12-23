@@ -30,6 +30,7 @@ import de.hysky.skyblocker.utils.render.LevelRenderExtractionCallback;
 import de.hysky.skyblocker.utils.render.primitive.PrimitiveCollector;
 
 import at.tpollheimer.greenhousetool.GreenhouseTool;
+import at.tpollheimer.greenhousetool.util.SafeFiles;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
@@ -95,6 +96,12 @@ public final class PlantTimers {
 		}
 	}
 
+	/** All four corners of the greenhouse are in loaded chunks (SkyGarden checks the same). */
+	private static boolean plotLoaded(net.minecraft.world.level.Level level) {
+		return level.hasChunk(cornerX >> 4, cornerZ >> 4) && level.hasChunk((cornerX + 9) >> 4, cornerZ >> 4)
+				&& level.hasChunk(cornerX >> 4, (cornerZ + 9) >> 4) && level.hasChunk((cornerX + 9) >> 4, (cornerZ + 9) >> 4);
+	}
+
 	/** A plot counts as fully loaded this long after you arrive (armor stands come late). */
 	private static final long SETTLE_MS = 20_000;
 	private static long arrivedAt;
@@ -141,7 +148,8 @@ public final class PlantTimers {
 
 	public static void tick() {
 		Minecraft mc = Minecraft.getInstance();
-		if (!ModConfig.get().plantTimers || mc.player == null || mc.level == null || !SkyblockerBridge.isInGarden()) {
+		// Nothing until the SkyBlock profile is known, so two profiles' greenhouses never mix
+		if (!ModConfig.get().plantTimers || mc.player == null || mc.level == null || !SkyblockerBridge.isInGarden() || !ProfileData.ready()) {
 			if (!labels.isEmpty()) labels = List.of();
 			if (!boxes.isEmpty()) boxes = List.of();
 			plants = List.of();
@@ -187,7 +195,7 @@ public final class PlantTimers {
 			while (nextScan <= now && !pending.isEmpty()) nextScan = pending.pollFirst();
 			plants = StageMatcher.scan(mc.level, cornerX, cornerZ);
 			forgetRemoved();
-			PlotInfo.onScan(plants, cornerX, cornerZ, now - arrivedAt >= SETTLE_MS);
+			PlotInfo.onScan(plants, cornerX, cornerZ, now - arrivedAt >= SETTLE_MS && plotLoaded(mc.level));
 			if (dirty) save();
 			labels = buildLabels(now);
 		}
@@ -329,6 +337,12 @@ public final class PlantTimers {
 	// ---- Labels ----------------------------------------------------------------------------------------------------
 
 	/** The plant whose footprint covers this block (soil level up to 16 above), on the plot you're on; or null. */
+	/** The crop growing in a cell of the plot you're on (as last read), or null. */
+	public static String cropAt(int x, int z) {
+		StageMatcher.Found p = plantAt(x, StageMatcher.SOIL_Y + 1, z);
+		return p == null ? null : p.crop().name();
+	}
+
 	static StageMatcher.Found plantAt(int x, int y, int z) {
 		if (y <= StageMatcher.SOIL_Y || y > StageMatcher.SOIL_Y + 16 || cornerX == Integer.MIN_VALUE) return null; // the soil itself is yours to change
 		int cx = x - cornerX, cz = z - cornerZ;
@@ -463,12 +477,25 @@ public final class PlantTimers {
 
 
 	private static Path file() {
-		return GreenhouseTool.configDir().resolve("plants.json");
+		Path dir = ProfileData.dir();
+		return dir == null ? null : dir.resolve("plants.json");
+	}
+
+	/** The profile changed: its plants instead (and look at the plot again). */
+	static void reload() {
+		known = new HashMap<>();
+		lookedAt = null;
+		cornerX = Integer.MIN_VALUE;
+		load();
+	}
+
+	static void saveNow() {
+		if (file() != null) save();
 	}
 
 	private static void load() {
 		Path f = file();
-		if (Files.exists(f)) try (Reader r = Files.newBufferedReader(f)) {
+		if (f != null && Files.exists(f)) try (Reader r = Files.newBufferedReader(f)) {
 			Map<String, Known> m = GSON.fromJson(r, new TypeToken<LinkedHashMap<String, Known>>() {
 			}.getType());
 			if (m != null) known = new HashMap<>(m);
@@ -479,9 +506,9 @@ public final class PlantTimers {
 
 	private static void save() {
 		dirty = false;
+		if (file() == null) return;
 		try {
-			Files.createDirectories(file().getParent());
-			Files.writeString(file(), GSON.toJson(known));
+			SafeFiles.write(file(), GSON.toJson(known));
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't save plants.json: {}", e.toString());
 		}
