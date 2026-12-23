@@ -1,5 +1,8 @@
 {
   "versions": [
+    {"version": "1.17.3", "date": "2026-12-23", "items": [
+      "Fixed: Zoomify (and other zoom mods) slowed the mouse but didn't zoom. The etherwarp zoom replaced the field of view outright, which dropped their zoom every frame. Now the two stack."
+    ]},
     {"version": "1.17.2", "date": "2026-12-23", "items": [
       "Fixed: plant timers, water, decay and the all-greenhouses view stayed empty since 1.15.0 for many players. The mod waited for the \"Profile ID\" chat line, which Skyblocker sometimes hides. It now takes the profile from Skyblocker directly, and your data from before 1.15.0 comes back.",
       "The all-greenhouses view says when it's still waiting for your profile.",
