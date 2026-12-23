@@ -123,8 +123,11 @@ public final class HologramHud {
 				case 4 -> t.textFaint;
 				default -> t.textSecondary;
 			};
-			g.text(g.clip((String) line[0], w - 2 * PAD), x + PAD, ly, colour, t.textShadow);
-			ly += 10;
+			// Long exits wrap onto a second line instead of being cut off
+			for (var part : g.wrap((String) line[0], w - 2 * PAD)) {
+				g.text(part, x + PAD, ly, colour, t.textShadow);
+				ly += 10;
+			}
 		}
 		if (!clickable) g.text(g.clip("Open chat (T) to click", w - 2 * PAD), x + PAD, ly, t.textFaint, false);
 		return size;
@@ -192,7 +195,8 @@ public final class HologramHud {
 				case UNKNOWN -> "? ";
 			};
 			if (e.state() == at.tpollheimer.greenhousetool.flow.FlowConditions.Tri.UNKNOWN) unknown = true;
-			out.add(new Object[] {mark + e.text() + (e.progress().isEmpty() ? "" : " (" + e.progress() + ")"),
+			String text = e.text().startsWith("When ") ? e.text().substring(5) : e.text();
+			out.add(new Object[] {mark + text + (e.progress().isEmpty() ? "" : " (" + e.progress() + ")"),
 					e.state() == at.tpollheimer.greenhousetool.flow.FlowConditions.Tri.TRUE ? 1 : e.state() == at.tpollheimer.greenhousetool.flow.FlowConditions.Tri.UNKNOWN ? 3 : 0});
 		}
 		if (unknown) out.add(new Object[] {"? = the mod can't see it: check, then ▶", 4});
@@ -223,8 +227,10 @@ public final class HologramHud {
 		List<Object[]> steps = switchLines();
 		for (Object[] line : steps) w = Math.max(w, Math.min(260, g.width((String) line[0])));
 		List<Object[]> following = flowLines();
-		for (Object[] line : following) w = Math.max(w, Math.min(280, g.width((String) line[0])));
-		return new int[] {w + 2 * PAD, 27 + 15 + 4 + (hint ? 10 : 0) + (missing.isEmpty() ? 0 : 10) + steps.size() * 10 + following.size() * 10};
+		for (Object[] line : following) w = Math.max(w, Math.min(260, g.width((String) line[0])));
+		int flowRows = 0;
+		for (Object[] line : following) flowRows += Math.max(1, g.wrap((String) line[0], w).size());
+		return new int[] {w + 2 * PAD, 27 + 15 + 4 + (hint ? 10 : 0) + (missing.isEmpty() ? 0 : 10) + steps.size() * 10 + flowRows * 10};
 	}
 
 	private static int buttonWidth(Gfx g, Theme t, String label, int min) {
