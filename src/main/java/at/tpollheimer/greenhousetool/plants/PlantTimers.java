@@ -75,7 +75,14 @@ public final class PlantTimers {
 		} else {
 			pending.add(when);
 		}
-		while (pending.size() > 8) pending.pollLast();
+		// Clicking fast asks for many readings: close ones count as one, so later ones aren't pushed out
+		Long before = null;
+		for (var it = pending.iterator(); it.hasNext();) {
+			long t = it.next();
+			if (before != null && t - before < 1_000) it.remove();
+			else before = t;
+		}
+		while (pending.size() > 32) pending.pollLast();
 	}
 
 	/** You broke, placed or used something: read the plot again shortly (the server needs a moment). */
@@ -112,9 +119,8 @@ public final class PlantTimers {
 				&& level.hasChunk(cornerX >> 4, (cornerZ + 9) >> 4) && level.hasChunk((cornerX + 9) >> 4, (cornerZ + 9) >> 4);
 	}
 
-	/** A plot counts as fully loaded this long after you arrive (armor stands come late). */
-	private static final long SETTLE_MS = 20_000;
-	private static long arrivedAt;
+	/** Whether the plot you're on has fully loaded (armor stands come late). */
+	private static final Settle SETTLE = new Settle();
 
 	/** Until then, looking elsewhere doesn't change which plant the open menu belongs to. */
 	private static long clickedUntil;
@@ -191,12 +197,10 @@ public final class PlantTimers {
 		if (cx != cornerX || cz != cornerZ) {
 			cornerX = cx;
 			cornerZ = cz;
-			arrivedAt = now;
-			analysed = false;
+			SETTLE.arrive(now);
 			plants = List.of(); // not the last plot's
 			scanAt(now);
 			scanAt(now + 5_000);
-			scanAt(now + SETTLE_MS + 1_000); // the first scan of a fully loaded plot
 		}
 		long stageTick = HarvestTracker.nextStageAt(now);
 		if (stageTick > 0 && stageTick != plannedForTick) {
@@ -204,17 +208,17 @@ public final class PlantTimers {
 			scanAt(stageTick + 3_000);
 			scanAt(stageTick + 15_000);
 		}
-		if (now >= nextScan || now - lastScan > 60_000) {
+		// (once a second until it has fully loaded)
+		if (now >= nextScan || now - lastScan > (SETTLE.done() ? 60_000 : 1_000)) {
 			lastScan = now;
 			nextScan = pending.isEmpty() ? Long.MAX_VALUE : pending.pollFirst();
 			while (nextScan <= now && !pending.isEmpty()) nextScan = pending.pollFirst();
 			plants = StageMatcher.scan(mc.level, cornerX, cornerZ);
 			forgetRemoved();
-			boolean settled = now - arrivedAt >= SETTLE_MS && plotLoaded(mc.level);
+			boolean settled = SETTLE.read(look(plants), !plants.isEmpty(), PlantUses.missing(plants, cornerX, cornerZ), plotLoaded(mc.level), now);
 			PlotInfo.onScan(plants, cornerX, cornerZ, settled);
 			at.tpollheimer.greenhousetool.flow.FlowFollow.onScan(cornerX, cornerZ, plants, settled, now);
 			PlantUses.onScan(plants, cornerX, cornerZ, StageMatcher.soils(mc.level, cornerX, cornerZ), settled, now);
-			if (settled) analysed = true;
 			if (dirty) save();
 			labels = buildLabels(now);
 		}
@@ -235,16 +239,21 @@ public final class PlantTimers {
 	}
 
 	private static final PlotNotice NOTICE = new PlotNotice();
-	/** The plot you're on has been read once fully loaded since you arrived. */
-	private static boolean analysed;
+
+	/** What's on the plot, as one number: changes when a plant shows up or looks different. */
+	private static int look(List<StageMatcher.Found> found) {
+		int h = found.size();
+		for (StageMatcher.Found p : found) h = h * 31 + java.util.Objects.hash(p.x(), p.z(), p.crop().name(), p.from(), p.to(), p.placed());
+		return h;
+	}
 
 	/** "Analysing plot 4…" (red) when you arrive on a greenhouse, "Done analysing plot 4" (green) when it's read. */
 	private static void notice(long now) {
-		PlotNotice.Say say = NOTICE.on(Greenhouses.keyOf(cornerX, cornerZ), !plants.isEmpty(), analysed, now);
+		PlotNotice.Say say = NOTICE.on(Greenhouses.keyOf(cornerX, cornerZ), !plants.isEmpty(), SETTLE.done(), now);
 		if (say == PlotNotice.Say.NOTHING || !ModConfig.get().plotNotice) return;
 		String plot = "plot " + Greenhouses.numberOf(cornerX, cornerZ);
 		Component text = say == PlotNotice.Say.START
-				? Component.literal("Analysing " + plot + "… stay about " + SETTLE_MS / 1000 + " seconds").withStyle(ChatFormatting.RED)
+				? Component.literal("Analysing " + plot + "…").withStyle(ChatFormatting.RED)
 				: Component.literal("Done analysing " + plot).withStyle(ChatFormatting.GREEN);
 		Platform.message(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN).append(text));
 	}

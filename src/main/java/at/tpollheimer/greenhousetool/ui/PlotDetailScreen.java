@@ -221,7 +221,7 @@ public class PlotDetailScreen extends BaseScreen {
 		String recipe = recipe(pl.crop);
 		if (recipe != null) out.add(Component.literal(recipe).withStyle(ChatFormatting.DARK_AQUA));
 		if (water != null && growing) out.add(Component.literal(String.format(Locale.ROOT, "Water %.0f%%", water) + (Greenhouses.enoughWater(s, pl, now) ? ", enough to grow fully" : ""))
-				.withStyle(water <= 0 ? ChatFormatting.BLUE : ChatFormatting.GRAY));
+				.withStyle(Greenhouses.needsWaterSoon(s, pl, now) ? ChatFormatting.BLUE : ChatFormatting.GRAY));
 		if (pl.mutatesKnown && !pl.canDecay) {
 			out.add(Component.literal("Decay: " + pl.mutates + " more mutation" + (pl.mutates == 1 ? "" : "s") + " first"
 					+ " (all " + pl.crop + " here)").withStyle(ChatFormatting.GREEN));

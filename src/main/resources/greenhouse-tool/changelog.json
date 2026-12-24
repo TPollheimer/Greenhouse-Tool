@@ -1,5 +1,11 @@
 {
   "versions": [
+    {"version": "1.21.1", "date": "2026-12-25", "items": [
+      "\"Needs water\" is now the time a plant reaches -100% and stops growing, not when it drops below 0%. Plants that are fully grown before that show no water text, colour or warning.",
+      "Blue in /ght plots: the plant has stopped growing, or will within 6 hours.",
+      "Analysing a plot takes a few seconds instead of 20 or more: it's done as soon as every plant is there. Watering or clicking a lot doesn't delay it any more.",
+      "Growing crops are yellow in /ght plots like growing mutations, not dark grey."
+    ]},
     {"version": "1.21.0", "date": "2026-12-24", "items": [
       "New: the mod tells what's ready to harvest from what stays to grow others. It goes by your tracked flow's layout, by whether it saw the mutation grow there or you placed it, and else by the recipes. Normal crops always count as harvest.",
       "/ght plots shows it: green is ready, grey is an ingredient (with when it may decay, or how many mutations it still has to help), red decays within a day, blue needs water. Hover a plant for its recipe and what it helps grow.",

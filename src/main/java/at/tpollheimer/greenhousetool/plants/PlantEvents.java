@@ -68,7 +68,7 @@ public final class PlantEvents {
 		if (growsOnlyWhenTended(name)) return out; // Noctilume: when it grows is up to you
 		// Water only matters while it still grows (it halts at -100%, and only if that comes before it's grown)
 		long grownAt = tickAt(nextTick, cycle, max - stage);
-		if (dryAt > 0 && dryAt < grownAt) out.add(new Event(dryAt, Kind.DRY, name + " needs water", plot, key));
+		if (dryAt > 0 && dryAt <= grownAt) out.add(new Event(dryAt, Kind.DRY, name + " needs water", plot, key));
 
 		// Glasscorn starts over after its last stage: harvest from 7 on, before that
 		if (crop.resets()) {

@@ -164,6 +164,27 @@ class UsageTest {
 	}
 
 	@Test
+	void savedPlotsMoveToTheNewWaterRule() {
+		var s = new Greenhouses.Snapshot();
+		for (int i = 0; i < 2; i++) {
+			var p = new Greenhouses.PlantSnap();
+			p.crop = "Sunflower";
+			p.key = "k" + i;
+			p.max = 15;
+			p.from = i == 0 ? 8 : 1; // 7 to go: enough; 14 to go: stops on the way
+			p.water = 100.0;
+			p.loss = 20;
+			s.plants.add(p);
+			s.events.add(new PlantEvents.Event(6_000, PlantEvents.Kind.DRY, "Sunflower needs water", "Plot 4", p.key));
+		}
+		Greenhouses.toWaterRule1(s, 1_000);
+		Greenhouses.toWaterRule1(s, 1_000); // only once
+		assertEquals(1, s.events.size());
+		assertEquals("k1", s.events.getFirst().key());
+		assertEquals(10_000, s.events.getFirst().at()); // the 6th tick was below 0, the 10th reaches −100
+	}
+
+	@Test
 	void enoughWaterMeansNothingToDo() {
 		assertTrue(new PlotInfo.Water(60, -1, 1000, 20, 0).enough());
 		assertFalse(new PlotInfo.Water(20, 500, -1, 20, 0).enough());

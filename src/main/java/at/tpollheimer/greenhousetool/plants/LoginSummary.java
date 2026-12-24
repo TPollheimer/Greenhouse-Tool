@@ -81,7 +81,7 @@ public final class LoginSummary {
 					continue;
 				}
 				Double w = Greenhouses.waterNow(s, p, now);
-				if ((w != null && w <= 0) || dry.contains(p.key)) water++;
+				if ((w != null && w <= WaterModel.HALT) || dry.contains(p.key)) water++;
 			}
 			out.add(new PlotLine(s.number, grown, water, decay, decayIn));
 		}

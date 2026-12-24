@@ -55,6 +55,8 @@ public final class Greenhouses {
 	/** One greenhouse as last seen. */
 	public static final class Snapshot {
 		public int cornerX, cornerZ, number;
+		/** 1: "needs water" events are for −100 % (since 1.21.1); 0: they were for 0 %. */
+		public int waterRule;
 		public long savedAt;
 		public List<PlantSnap> plants = new ArrayList<>();
 		public List<PlantEvents.Event> events = new ArrayList<>();
@@ -98,6 +100,7 @@ public final class Greenhouses {
 		s.cornerZ = cornerZ;
 		s.number = numberOf(cornerX, cornerZ);
 		s.savedAt = now;
+		s.waterRule = 1;
 		String plot = "Plot " + s.number;
 		long nextTick = HarvestTracker.nextStageAt(now);
 		long cycle = ModConfig.get().cycleMillis();
@@ -195,9 +198,37 @@ public final class Greenhouses {
 	/** Enough water to grow fully. */
 	public static boolean enoughWater(Snapshot s, PlantSnap p, long now) {
 		if (p.water == null) return false;
-		int left = p.max - stageNow(s, p, now);
-		int low = WaterModel.ticksUntilLow(waterNow(s, p, now), p.loss, p.soggy);
-		return left <= 0 || low < 0 || low >= left;
+		return WaterModel.ticksUntilStopped(waterNow(s, p, now), p.loss, p.soggy, p.max - stageNow(s, p, now)) < 0;
+	}
+
+	/** It has stopped for lack of water, or will within 6 hours (and before it's fully grown). */
+	public static boolean needsWaterSoon(Snapshot s, PlantSnap p, long now) {
+		if (p.water == null) return false;
+		int stops = WaterModel.ticksUntilStopped(waterNow(s, p, now), p.loss, p.soggy, p.max - stageNow(s, p, now));
+		if (stops <= 0) return stops == 0;
+		long next = HarvestTracker.nextStageAt(now);
+		return next > 0 && PlantEvents.tickAt(next, ModConfig.get().cycleMillis(), stops) - now <= LoginSummary.WATER_SOON;
+	}
+
+	/** Plots saved before 1.21.1: move their "needs water" from the tick below 0 % to the one that stops the plant. */
+	static void toWaterRule1(Snapshot s, long cycle) {
+		if (s.waterRule >= 1) return;
+		s.waterRule = 1;
+		Map<String, PlantSnap> byKey = new HashMap<>();
+		for (PlantSnap p : s.plants) byKey.put(p.key, p);
+		List<PlantEvents.Event> out = new ArrayList<>();
+		for (PlantEvents.Event e : s.events) {
+			PlantSnap p = byKey.get(e.key());
+			if (e.kind() != PlantEvents.Kind.DRY || p == null || p.water == null) {
+				out.add(e);
+				continue;
+			}
+			int stops = WaterModel.ticksUntilStopped(p.water, p.loss, p.soggy, p.max - p.from);
+			if (stops < 0) continue; // enough to grow fully
+			int low = WaterModel.ticksUntilLow(p.water, p.loss, p.soggy);
+			out.add(new PlantEvents.Event(e.at() + (long) (stops - low) * cycle, e.kind(), e.text(), e.plot(), e.key()));
+		}
+		s.events = out;
 	}
 
 	/** Water of a saved plant now, or null. */
@@ -280,6 +311,7 @@ public final class Greenhouses {
 			Map<String, Snapshot> m = GSON.fromJson(r, new TypeToken<HashMap<String, Snapshot>>() {
 			}.getType());
 			if (m != null) plots = new HashMap<>(m);
+			for (Snapshot s : plots.values()) toWaterRule1(s, ModConfig.get().cycleMillis());
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't read greenhouses.json: {}", e.toString());
 		}

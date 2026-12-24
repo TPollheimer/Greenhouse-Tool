@@ -46,7 +46,7 @@ from the [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Greenh
   - Immunity blocks Water Drain.
   - **Observed**: a skipped stage used no water. About 1 in 3 plants skip one stage near −20 to −40, never twice.
 - **Below 0**: each tick may skip the stage (chance unknown; SkyShards guesses 50 %). The mod's "needs water"
-  warning is the tick water goes below 0, if that's before the plant is fully grown.
+  time is the tick that reaches −100, if that's before the plant is fully grown (until 1.21.0: the tick below 0).
 - **At −100**: the plant stops growing, gives and relays no effects, doesn't count for spawns or unique crops. It
   still decays. **Observed**: a stage that would reach −100 halts it instead, so from 0 a plant grew 4 more stages.
 - Soggybud can't be watered; it takes water from neighbours (MagicAddons: 2.5 per neighbour per tick; SkyShards

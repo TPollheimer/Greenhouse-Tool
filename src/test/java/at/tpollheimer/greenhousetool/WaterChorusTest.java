@@ -35,6 +35,13 @@ class WaterChorusTest {
 		assertEquals(-32.5, WaterModel.after(10, 2, 20, 1), 1e-9);
 		assertEquals(10, WaterModel.ticksUntilHalt(100, 20, 0));
 		assertEquals(-1, WaterModel.ticksUntilHalt(50, 0, 0));
+		// Sunflower at stage 8/15 with full water: −40 % when it's grown, so it needs nothing
+		assertEquals(-1, WaterModel.ticksUntilStopped(100, 20, 0, 7));
+		assertEquals(-1, WaterModel.ticksUntilStopped(100, 20, 0, 9));
+		assertEquals(10, WaterModel.ticksUntilStopped(100, 20, 0, 10)); // the last stage would reach −100
+		assertEquals(5, WaterModel.ticksUntilStopped(0, 20, 0, 9)); // from 0 it grows 4 more
+		assertEquals(0, WaterModel.ticksUntilStopped(-100, 20, 0, 3));
+		assertEquals(-1, WaterModel.ticksUntilStopped(-100, 20, 0, 0));
 	}
 
 	@Test

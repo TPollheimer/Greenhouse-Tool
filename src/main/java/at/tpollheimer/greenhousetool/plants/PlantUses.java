@@ -94,6 +94,22 @@ public final class PlantUses {
 		uses = out;
 	}
 
+	/** Plants known from the last full reading of a plot whose cell is empty now (not counting ones you just took); -1: never read. */
+	static int missing(List<StageMatcher.Found> plants, int cornerX, int cornerZ) {
+		Map<String, Origins.Entry> known = plots.get(Greenhouses.keyOf(cornerX, cornerZ));
+		if (known == null || known.isEmpty()) return -1;
+		boolean[][] there = new boolean[10][10];
+		for (StageMatcher.Found p : plants)
+			for (int x = p.x(); x < Math.min(10, p.x() + p.crop().w()); x++) for (int z = p.z(); z < Math.min(10, p.z() + p.crop().h()); z++) there[x][z] = true;
+		int n = 0;
+		for (var e : known.entrySet()) {
+			String[] xz = e.getKey().split(",");
+			int x = Integer.parseInt(xz[0]), z = Integer.parseInt(xz[1]);
+			if (x < 10 && z < 10 && !there[x][z] && !PlotInfo.touchedRecently(cornerX + x, cornerZ + z, e.getValue().w, e.getValue().h)) n++;
+		}
+		return n;
+	}
+
 	/** What a plant on the plot you're on is there for. */
 	static Usage.Use of(String key) {
 		return uses.getOrDefault(key, NONE);

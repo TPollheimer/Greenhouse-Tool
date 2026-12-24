@@ -50,7 +50,7 @@ public class TourScreen extends BaseScreen {
 						TourScreen::drawPlant, null, null),
 				new Page("Water",
 						"Plants that need more water to grow fully get their water level and a coloured soil: green is plenty, yellow is 0 %, red is drying out, black has stopped growing. No colour: it has enough.",
-						"Use a watering can and the levels are read from the bars. \"Needs water in 3h\" shows when it drops below 0 %, where growth starts skipping stages.",
+						"Use a watering can and the levels are read from the bars. \"Needs water in 3h\" shows when it reaches -100 %, where the plant stops growing.",
 						TourScreen::drawWater, null, null),
 				new Page("Harvest tracker",
 						"The next growth stage and harvest, what you earned today and per day, against what SkyShards expects from your flow.",

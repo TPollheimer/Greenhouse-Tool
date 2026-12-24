@@ -167,6 +167,16 @@ public final class WaterModel {
 	}
 
 	/**
+	 * Ticks until it stops growing for lack of water (that tick reaches −100 % and doesn't grow it), 0 if it has
+	 * stopped; -1 if it's fully grown before that ({@code left}: stages to go), so it needs no more water.
+	 */
+	public static int ticksUntilStopped(double water, double ownLoss, int soggybuds, int left) {
+		if (left <= 0) return -1;
+		int halt = ticksUntilHalt(water, ownLoss, soggybuds);
+		return halt < 0 || halt > left ? -1 : halt;
+	}
+
+	/**
 	 * Colour for a water level: −100 black, then red getting lighter up to yellow at 0, green above, and dark green
 	 * at 100.
 	 */

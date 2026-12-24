@@ -214,7 +214,7 @@ public final class PlotInfo {
 		return touchedRecently(cornerX + p.x(), cornerZ + p.z(), p.crop().w(), p.crop().h());
 	}
 
-	private static boolean touchedRecently(int x0, int z0, int w, int h) {
+	static boolean touchedRecently(int x0, int z0, int w, int h) {
 		long now = System.currentTimeMillis();
 		for (int x = x0 - 1; x <= x0 + w; x++) {
 			for (int z = z0 - 1; z <= z0 + h; z++) {
@@ -351,15 +351,13 @@ public final class PlotInfo {
 			int ticks = (int) Math.min(10_000, PlantStages.ticksBetween(r.at, now, anchor, cycle));
 			int drinking = Math.max(0, Math.min(ticks, max - r.stage));
 			double level = WaterModel.after(r.level, drinking, loss, soggy[i]);
-			// "Needs water" from when it goes below 0 (growth can skip stages from there; at −100 it stops), if that
-			// comes before it's fully grown
+			// "Needs water": the tick that reaches −100 and stops it, if that comes before it's fully grown
 			long dryAt = -1, grownAt = -1;
 			if (stage < max && nextTick > 0) {
-				int toLow = WaterModel.ticksUntilLow(level, loss, soggy[i]);
-				int toGrown = max - stage;
-				if (toLow == 0) dryAt = now;
-				else if (toLow > 0 && toLow < toGrown) dryAt = nextTick + (long) (toLow - 1) * cycle;
-				else grownAt = nextTick + (long) (toGrown - 1) * cycle;
+				int stops = WaterModel.ticksUntilStopped(level, loss, soggy[i], max - stage);
+				if (stops == 0) dryAt = now;
+				else if (stops > 0) dryAt = nextTick + (long) (stops - 1) * cycle;
+				else grownAt = nextTick + (long) (max - stage - 1) * cycle;
 			}
 			out.put(key, new Water(level, dryAt, grownAt, loss, soggy[i]));
 		}

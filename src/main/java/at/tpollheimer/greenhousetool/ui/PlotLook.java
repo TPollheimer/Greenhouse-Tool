@@ -9,6 +9,7 @@ import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.plants.Greenhouses;
 import at.tpollheimer.greenhousetool.plants.PlantEvents;
 import at.tpollheimer.greenhousetool.plants.PlotInfo;
+import at.tpollheimer.greenhousetool.plants.Usage;
 import at.tpollheimer.greenhousetool.theme.Theme;
 
 /** How the overview and the top-down view colour a plant, the legend, and the plot's chorus line. Shared so they agree. */
@@ -38,10 +39,9 @@ final class PlotLook {
 			return p.placed || p.ingredient ? State.INGREDIENT : State.OTHER;
 		}
 		if (Greenhouses.ready(s, p, now)) return State.READY; // Glasscorn at 7
-		Double water = Greenhouses.waterNow(s, p, now);
-		if (water != null && water <= 0) return State.NEEDS_WATER;
+		if (Greenhouses.needsWaterSoon(s, p, now)) return State.NEEDS_WATER;
 		if (PlotInfo.CHORUS.equals(p.crop)) return State.CHORUS;
-		return p.mutation ? State.GROWING : State.OTHER;
+		return Usage.notHarvested(p.crop) ? State.OTHER : State.GROWING;
 	}
 
 	/** Fully grown green, needs water blue, decay red (the extras: red when they cost you something). */

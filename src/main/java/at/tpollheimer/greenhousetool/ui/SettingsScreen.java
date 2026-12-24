@@ -158,7 +158,7 @@ public class SettingsScreen extends BaseScreen {
 		section("Plant timers");
 		rows.add(new Row("Stage & timers over plants", "37/120 · next stage · fully grown in, over every mutation (learns stages from the Diagnostics Tool)",
 				toggle(() -> cfg.plantTimers, v -> cfg.plantTimers = v)));
-		rows.add(new Row("Water over plants", "Water level of each plant that will run dry before it's grown, and when",
+		rows.add(new Row("Water over plants", "Water level of each plant that will stop growing (-100 %) before it's fully grown, and when",
 				toggle(() -> cfg.waterLabels, v -> cfg.waterLabels = v)));
 		rows.add(new Row("Water highlight", "Colours the soil of plants that need more water to grow fully (black −100 %, red, yellow 0 %, green)",
 				toggle(() -> cfg.waterHighlight, v -> cfg.waterHighlight = v)));
