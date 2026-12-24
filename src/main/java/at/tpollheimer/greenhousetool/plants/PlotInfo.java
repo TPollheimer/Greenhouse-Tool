@@ -74,6 +74,8 @@ public final class PlotInfo {
 	private static final Gson GSON = new Gson();
 	private static final Set<String> WATERING_CANS = Set.of("HYDRO_CAN_1000", "HYDRO_CAN_TURBO_2000", "HYDRO_CAN_ULTRA_3000", "AQUAMASTER_X", "AQUAMASTER_HYDROMAX");
 	private static final long WATERING_WINDOW_MS = 5_000;
+	/** Their hunger and charge bars look just like water bars (Greenhouse Companion skips them too). */
+	private static final Set<String> OTHER_BARS = Set.of("Fleshtrap", "Thunderling");
 	public static final String CHORUS = "Chorus Fruit";
 
 	private static Map<String, Reading> readings = new HashMap<>();
@@ -95,6 +97,15 @@ public final class PlotInfo {
 	}
 
 	// ---- Readings ----------------------------------------------------------------------------------------------------
+
+	/**
+	 * Whether a plant has water that matters: it needs water, wasn't placed (placed mutations have no water bar), isn't
+	 * a Soggybud (it takes its water from the neighbours) and is still growing (a grown plant doesn't drink, and often
+	 * looks just like a placed one). Only these get a water label, a highlight or a reading.
+	 */
+	public static boolean usesWater(StageMatcher.Found p) {
+		return p.crop().needsWater() && !p.placed() && !p.crop().drainsNeighbours() && PlantTimers.stageNow(p) < p.crop().maxStage();
+	}
 
 	static void reading(String key, String crop, double level, int stage) {
 		readings.put(key, new Reading(crop, Math.max(WaterModel.HALT, Math.min(WaterModel.FULL, level)), System.currentTimeMillis(), stage));
@@ -125,7 +136,10 @@ public final class PlotInfo {
 
 	/** While the watering window is open: the bars over watered plants (blue notches, red below zero). */
 	static void readWaterBars(Minecraft mc, List<StageMatcher.Found> plants, int cornerX, int cornerZ) {
-		if (System.currentTimeMillis() > wateringUntil || mc.level == null) return;
+		if (mc.level == null) return;
+		// Hypixel shows the bars while a can is held, and for a moment after one is used
+		boolean holding = mc.player != null && WATERING_CANS.contains(SkyblockerBridge.itemId(mc.player.getMainHandItem()));
+		if (!holding && System.currentTimeMillis() > wateringUntil) return;
 		AABB area = new AABB(cornerX - 1, StageMatcher.SOIL_Y, cornerZ - 1, cornerX + 11, StageMatcher.SOIL_Y + 16, cornerZ + 11);
 		for (ArmorStand stand : mc.level.getEntitiesOfClass(ArmorStand.class, area, a -> a.getCustomName() != null)) {
 			Integer percent = barPercent(stand.getCustomName());
@@ -133,7 +147,7 @@ public final class PlotInfo {
 			int x = (int) Math.floor(stand.getX()) - cornerX, z = (int) Math.floor(stand.getZ()) - cornerZ;
 			for (StageMatcher.Found p : plants) {
 				if (x < p.x() || x >= p.x() + p.crop().w() || z < p.z() || z >= p.z() + p.crop().h()) continue;
-				if (!p.crop().needsWater() || p.placed()) break;
+				if (!usesWater(p) || OTHER_BARS.contains(p.crop().name())) break;
 				reading(PlantTimers.key(p), p.crop().name(), percent, PlantTimers.stageNow(p));
 				break;
 			}
@@ -222,7 +236,7 @@ public final class PlotInfo {
 		boolean samePlot = scanCornerX == cornerX && scanCornerZ == cornerZ;
 		if (samePlot && emptyBefore != null) {
 			for (StageMatcher.Found p : plants) {
-				if (!emptyBefore.contains(p.x() + "," + p.z()) || !p.crop().needsWater() || p.placed()) continue;
+				if (!emptyBefore.contains(p.x() + "," + p.z()) || !usesWater(p)) continue;
 				if (!touchedRecently(p, cornerX, cornerZ)) continue; // just loaded late, not planted
 				reading(PlantTimers.key(p), p.crop().name(), 0, PlantTimers.stageNow(p));
 			}
@@ -326,7 +340,7 @@ public final class PlotInfo {
 			StageMatcher.Found p = plants.get(i);
 			String key = PlantTimers.key(p);
 			Reading r = readings.get(key);
-			if (r == null || !r.crop.equals(p.crop().name()) || !p.crop().needsWater() || p.placed() || p.crop().drainsNeighbours()) continue;
+			if (r == null || !r.crop.equals(p.crop().name()) || !usesWater(p)) continue;
 			int stage = PlantTimers.stageNow(p);
 			int max = p.crop().maxStage();
 			double loss = effects[i].loss();

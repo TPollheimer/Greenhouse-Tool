@@ -12,7 +12,8 @@
     "CameraMixin",
     "HudMixin",
     "MouseMixin",
-    "BreakMixin"
+    "BreakMixin",
+    "CursorMixin"
   ],
   "injectors": {
     "defaultRequire": 1

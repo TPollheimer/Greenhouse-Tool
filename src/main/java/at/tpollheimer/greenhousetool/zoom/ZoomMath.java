@@ -30,4 +30,14 @@ public final class ZoomMath {
 	public static boolean isOtherZoomKey(String name) {
 		return name.contains("zoom") && !name.contains("greenhouse_tool") && !name.contains("greenhouse-tool");
 	}
+
+	/**
+	 * Whether to zoom: only at a block you could etherwarp to, so one at most {@code max} blocks away (no block in
+	 * reach: no zoom), and only far ones, at least {@code min} away. Once zoomed it stays in until 1 block closer than
+	 * {@code min}, so it doesn't flicker at that edge; past {@code max} it's out at once (you can't warp there).
+	 */
+	public static boolean shouldZoom(Double distance, int min, int max, boolean zoomed) {
+		if (distance == null || distance > max) return false;
+		return distance >= (zoomed ? min - 1 : min);
+	}
 }

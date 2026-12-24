@@ -7,7 +7,8 @@
   "entrypoints": {
     "fabric-client-gametest": [
       "at.tpollheimer.greenhousetool.gametest.ScreenshotTest",
-      "at.tpollheimer.greenhousetool.gametest.ZoomTest"
+      "at.tpollheimer.greenhousetool.gametest.ZoomTest",
+      "at.tpollheimer.greenhousetool.gametest.CursorTest"
     ]
   },
   "depends": {

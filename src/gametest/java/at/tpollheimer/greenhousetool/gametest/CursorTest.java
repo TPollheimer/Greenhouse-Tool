@@ -1,0 +1,123 @@
+package at.tpollheimer.greenhousetool.gametest;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+
+import org.lwjgl.glfw.GLFW;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+
+import at.tpollheimer.greenhousetool.config.ModConfig;
+
+/**
+ * The cursor when a menu opens while the mouse is still moving. Opens the inventory from playing (mouse captured),
+ * then hands the game one more movement event from before, the kind that is still on its way in when you open a menu
+ * mid-flick. First without the fix (does the cursor get dragged off? that's the bug), then with it (it has to stay in
+ * the middle). Then checks the mouse works normally right after, and that moving between menus keeps the cursor.
+ */
+public class CursorTest implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			world.getConnection().waitForChunksRender();
+			context.waitTicks(20);
+			boolean before = context.computeOnClient(mc -> ModConfig.get().centerCursor);
+
+			// 1. Without the fix
+			context.runOnClient(mc -> ModConfig.get().centerCursor = false);
+			double[] off = context.computeOnClient(CursorTest::openWhileMoving);
+			log("without the fix: cursor " + fmt(off) + " from the middle");
+			boolean reproduced = Math.hypot(off[0], off[1]) > 50;
+			log(reproduced ? "REPRODUCED: late movement drags the cursor off when a menu opens" : "not reproduced");
+			context.takeScreenshot("cursor-without-fix");
+			context.runOnClient(mc -> mc.setScreen(null));
+			context.waitTicks(10);
+
+			// 2. With the fix
+			context.runOnClient(mc -> ModConfig.get().centerCursor = true);
+			double[] on = context.computeOnClient(CursorTest::openWhileMoving);
+			log("with the fix: cursor " + fmt(on) + " from the middle");
+			check(Math.hypot(on[0], on[1]) < 1, "with the fix the cursor still moved off: " + fmt(on));
+			double[] real = context.computeOnClient(CursorTest::realCursorFromCenter);
+			log("real (GLFW) cursor " + fmt(real) + " from the middle");
+			check(Math.hypot(real[0], real[1]) < 2, "the real cursor isn't in the middle: " + fmt(real));
+			context.takeScreenshot("cursor-with-fix");
+
+			// 3. Right after, the mouse works normally
+			context.waitTicks(8); // well past the moment late movement is dropped
+			double[] center = context.computeOnClient(mc -> new double[] {mc.getWindow().getScreenWidth() / 2.0, mc.getWindow().getScreenHeight() / 2.0});
+			context.getInput().setCursorPos(center[0] + 120, center[1] + 40);
+			double[] moved = context.computeOnClient(CursorTest::fromCenter);
+			check(Math.abs(moved[0] - 120) < 1 && Math.abs(moved[1] - 40) < 1, "the mouse doesn't move normally after the menu opened: " + fmt(moved));
+
+			// 4. Moving from one menu to another keeps the cursor where it is
+			context.runOnClient(mc -> mc.setScreen(new InventoryScreen(mc.player)));
+			context.getInput().setCursorPos(center[0] + 60, center[1] + 30);
+			double[] kept = context.computeOnClient(CursorTest::fromCenter);
+			check(Math.abs(kept[0] - 60) < 1 && Math.abs(kept[1] - 30) < 1, "moving between menus doesn't keep the cursor: " + fmt(kept));
+
+			context.runOnClient(mc -> {
+				mc.setScreen(null);
+				ModConfig.get().centerCursor = before;
+			});
+			context.waitTicks(5);
+		}
+	}
+
+	/**
+	 * Opens the inventory from playing (the mouse captured) and then delivers a movement event from before: one that
+	 * would put the cursor near the top-left corner. Returns where the game's cursor ends up, from the middle.
+	 */
+	private static double[] openWhileMoving(Minecraft mc) {
+		try {
+			MouseHandler mouse = mc.mouseHandler;
+			Field grabbed = MouseHandler.class.getDeclaredField("mouseGrabbed");
+			grabbed.setAccessible(true);
+			grabbed.setBoolean(mouse, true); // as when playing (the test window may not have focus to really capture it)
+			mc.setScreen(new InventoryScreen(mc.player));
+			double cx = mc.getWindow().getScreenWidth() / 2.0, cy = mc.getWindow().getScreenHeight() / 2.0;
+			Method onMove = null;
+			for (Method m : MouseHandler.class.getDeclaredMethods()) if (m.getName().equals("onMove") && m.getParameterCount() == 5) onMove = m;
+			if (onMove == null) throw new AssertionError("MouseHandler.onMove not found");
+			onMove.setAccessible(true);
+			onMove.invoke(mouse, mc.getWindow().handle(), 20.0, 15.0, 20.0 - cx, 15.0 - cy);
+			return fromCenter(mc);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("Cursor test setup failed", e);
+		}
+	}
+
+	private static double[] fromCenter(Minecraft mc) {
+		try {
+			Field x = MouseHandler.class.getDeclaredField("xpos"), y = MouseHandler.class.getDeclaredField("ypos");
+			x.setAccessible(true);
+			y.setAccessible(true);
+			return new double[] {x.getDouble(mc.mouseHandler) - mc.getWindow().getScreenWidth() / 2.0, y.getDouble(mc.mouseHandler) - mc.getWindow().getScreenHeight() / 2.0};
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static double[] realCursorFromCenter(Minecraft mc) {
+		double[] x = new double[1], y = new double[1];
+		GLFW.glfwGetCursorPos(mc.getWindow().handle(), x, y);
+		return new double[] {x[0] - mc.getWindow().getScreenWidth() / 2.0, y[0] - mc.getWindow().getScreenHeight() / 2.0};
+	}
+
+	private static String fmt(double[] v) {
+		return String.format(java.util.Locale.ROOT, "(%.0f, %.0f)", v[0], v[1]);
+	}
+
+	private static void check(boolean ok, String what) {
+		if (!ok) throw new AssertionError("Cursor test: " + what);
+	}
+
+	private static void log(String s) {
+		System.out.println("[CursorTest] " + s);
+	}
+}

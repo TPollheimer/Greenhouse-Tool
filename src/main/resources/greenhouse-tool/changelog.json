@@ -1,7 +1,10 @@
 {
   "versions": [
-    {"version": "1.17.3", "date": "2026-12-23", "items": [
-      "Fixed: Zoomify (and other zoom mods) slowed the mouse but didn't zoom. The etherwarp zoom replaced the field of view outright, which dropped their zoom every frame. Now the two stack."
+    {"version": "1.18.0", "date": "2026-12-24", "items": [
+      "Fixed: Zoomify (and other zoom mods) slowed the mouse but didn't zoom. The etherwarp zoom replaced the field of view outright, which dropped their zoom every frame. Now the two stack.",
+      "The etherwarp zoom only zooms when you aim at a block you can warp to: none when you look at the sky or past 61 blocks (setting: Up to).",
+      "Water labels and highlights only on plants that still drink: no more on fully grown or placed mutations (they have no water bar). Fleshtrap's hunger bar and Thunderling's charge bar aren't read as water any more. Water bars are also read while you hold a can.",
+      "New: menus open with the cursor in the middle, even when you were still moving the mouse (Settings, General, Menus)."
     ]},
     {"version": "1.17.2", "date": "2026-12-23", "items": [
       "Fixed: plant timers, water, decay and the all-greenhouses view stayed empty since 1.15.0 for many players. The mod waited for the \"Profile ID\" chat line, which Skyblocker sometimes hides. It now takes the profile from Skyblocker directly, and your data from before 1.15.0 comes back.",

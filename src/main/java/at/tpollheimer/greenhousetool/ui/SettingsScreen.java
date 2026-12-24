@@ -46,7 +46,7 @@ public class SettingsScreen extends BaseScreen {
 
 	/** Groups that share a topic; every other group is its own topic. */
 	private static final java.util.Map<String, String> PAGE_OF = java.util.Map.ofEntries(
-			java.util.Map.entry("Look", "General"), java.util.Map.entry("Server textures", "General"), java.util.Map.entry("Files", "General"), java.util.Map.entry("Help", "General"),
+			java.util.Map.entry("Look", "General"), java.util.Map.entry("Server textures", "General"), java.util.Map.entry("Files", "General"), java.util.Map.entry("Help", "General"), java.util.Map.entry("Menus", "General"),
 			java.util.Map.entry("Tracker HUD", "HUDs"), java.util.Map.entry("Hologram panel", "HUDs"), java.util.Map.entry("Coming up", "HUDs"),
 			java.util.Map.entry("Follow the flow", "HUDs"), java.util.Map.entry("Layout switch", "HUDs"),
 			java.util.Map.entry("Chorus collision", "Chorus & protection"), java.util.Map.entry("Break protection", "Chorus & protection"),
@@ -115,6 +115,10 @@ public class SettingsScreen extends BaseScreen {
 			Themes.select(next.id);
 			cfg.theme = next.id;
 		})));
+
+		section("Menus");
+		rows.add(new Row("Cursor in the middle", "Menus open with the cursor in the middle, even if you were still moving the mouse",
+				toggle(() -> cfg.centerCursor, v -> cfg.centerCursor = v)));
 
 		section("Tracker HUD");
 		rows.add(new Row("Show the tracker HUD", "Next stage, next harvest, profit today", toggle(() -> cfg.hudEnabled, v -> cfg.hudEnabled = v)));
@@ -295,10 +299,14 @@ public class SettingsScreen extends BaseScreen {
 		section("Etherwarp zoom");
 		rows.add(new Row("Zoom in for etherwarp", "Sneak with an AOTE/AOTV with Etherwarp Merger or the Etherwarp Conduit",
 				toggle(() -> cfg.etherZoom, v -> cfg.etherZoom = v)));
-		rows.add(new Row("Only from", "Zoom only when the block you aim at is at least this far away", new Stepper(
+		rows.add(new Row("Only from", "Zoom only when the block you aim at is at least this far away (always: any block you can warp to)", new Stepper(
 				() -> cfg.etherZoomMinDistance <= 0 ? "always" : cfg.etherZoomMinDistance + " blocks",
 				() -> cfg.etherZoomMinDistance = Math.max(0, cfg.etherZoomMinDistance - 2),
 				() -> cfg.etherZoomMinDistance = Math.min(50, cfg.etherZoomMinDistance + 2))));
+		rows.add(new Row("Up to", "No zoom past this or when you don't aim at a block: etherwarp reaches 57 blocks, 61 with Tuned Transmission", new Stepper(
+				() -> cfg.etherZoomMaxDistance + " blocks",
+				() -> cfg.etherZoomMaxDistance = Math.max(cfg.etherZoomMinDistance + 1, cfg.etherZoomMaxDistance - 1),
+				() -> cfg.etherZoomMaxDistance = Math.min(61, cfg.etherZoomMaxDistance + 1))));
 		rows.add(new Row("How far", "How much closer it gets (percent less field of view)", new Stepper(
 				() -> cfg.etherZoomPercent + "%", () -> cfg.etherZoomPercent = Math.max(5, cfg.etherZoomPercent - 5),
 				() -> cfg.etherZoomPercent = Math.min(80, cfg.etherZoomPercent + 5))));

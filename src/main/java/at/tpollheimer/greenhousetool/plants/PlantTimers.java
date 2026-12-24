@@ -279,7 +279,7 @@ public final class PlantTimers {
 			for (Component line : lore.lines()) {
 				// "Water: 45/100" on the water bucket page
 				Double w = PlotInfo.waterFromLore(line.getString());
-				if (w != null && lookedAt.crop().needsWater() && !lookedAt.placed()) {
+				if (w != null && PlotInfo.usesWater(lookedAt)) {
 					PlotInfo.reading(key(lookedAt), lookedAt.crop().name(), w, stageNow(lookedAt));
 					PlotInfo.saveIfDirty();
 				}
