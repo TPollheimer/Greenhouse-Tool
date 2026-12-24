@@ -40,6 +40,8 @@ public final class PlotInfo {
 		public double level;
 		public long at;
 		public int stage;
+		/** Not read: worked out for a plant that was never watered as far as we know (any real reading replaces it). */
+		public boolean guess;
 
 		Reading(String crop, double level, long at, int stage) {
 			this.crop = crop;
@@ -50,7 +52,7 @@ public final class PlotInfo {
 	}
 
 	/** What a plant's water looks like now. {@code dryAt}/{@code grownAt}: epoch ms, -1 if not. */
-	public record Water(double level, long dryAt, long grownAt, double loss, int soggy) {
+	public record Water(double level, long dryAt, long grownAt, double loss, int soggy, boolean guess) {
 		/** It has enough to grow fully without another drop. */
 		public boolean enough() {
 			return grownAt > 0 && dryAt <= 0;
@@ -334,7 +336,7 @@ public final class PlotInfo {
 			}
 			levels.put(key, level);
 			boolean growing = !p.placed() && PlantTimers.stageNow(p) < p.crop().maxStage();
-			cells.add(new WaterModel.Cell(p.x(), p.z(), p.crop(), level != null && level <= WaterModel.HALT,
+			cells.add(new WaterModel.Cell(p.x(), p.z(), p.crop(), level != null && !r.guess && level <= WaterModel.HALT,
 					p.crop().drainsNeighbours() && growing));
 		}
 		WaterModel.Effect[] effects = WaterModel.waterEffects(cells);
@@ -344,7 +346,9 @@ public final class PlotInfo {
 			StageMatcher.Found p = plants.get(i);
 			String key = PlantTimers.key(p);
 			Reading r = readings.get(key);
-			if (r == null || !r.crop.equals(p.crop().name()) || !usesWater(p)) continue;
+			if (r != null && !r.crop.equals(p.crop().name()) || !usesWater(p)) continue;
+			if (r == null || r.guess) r = guessed(key, p, r, effects[i].loss(), now);
+			if (r == null) continue;
 			int stage = PlantTimers.stageNow(p);
 			int max = p.crop().maxStage();
 			double loss = effects[i].loss();
@@ -359,7 +363,7 @@ public final class PlotInfo {
 				else if (stops > 0) dryAt = nextTick + (long) (stops - 1) * cycle;
 				else grownAt = nextTick + (long) (max - stage - 1) * cycle;
 			}
-			out.put(key, new Water(level, dryAt, grownAt, loss, soggy[i]));
+			out.put(key, new Water(level, dryAt, grownAt, loss, soggy[i], r.guess));
 		}
 		water = out;
 
@@ -408,6 +412,31 @@ public final class PlotInfo {
 		for (ChorusRisk.Step s : order) keys.add(keyAt.getOrDefault(s.x() + "," + s.z(), ""));
 		breakOrder = order;
 		breakOrderKeys = keys;
+	}
+
+	/**
+	 * A plant whose water was never read: new ones start at 0 %, so until it's watered its stage tells the worst case.
+	 * Worked out once, then counted down like a reading. Dropped when it grew further than a dry plant can (so it was
+	 * watered without us seeing it).
+	 */
+	private static Reading guessed(String key, StageMatcher.Found p, Reading r, double loss, long now) {
+		if (PlantEvents.growsOnlyWhenTended(p.crop().name())) return null;
+		int from = PlantTimers.stageNow(p);
+		Double level = WaterModel.neverWatered(from, PlantTimers.stageAtMost(p), loss);
+		if (level == null) {
+			if (r != null) {
+				readings.remove(key);
+				dirty = true;
+			}
+			return null;
+		}
+		if (r != null) return r;
+		if (!PlantTimers.settled()) return null; // still loading: it may look younger than it is
+		r = new Reading(p.crop().name(), level, now, from);
+		r.guess = true;
+		readings.put(key, r);
+		dirty = true;
+		return r;
 	}
 
 	// ---- Decay and hunger ---------------------------------------------------------------------------------------------
@@ -513,7 +542,7 @@ public final class PlotInfo {
 	/** Water at -100 right now (from the last worked-out levels), so it can't help. */
 	private static boolean isHalted(String key) {
 		Water w = water(key);
-		return w != null && w.level() <= WaterModel.HALT;
+		return w != null && !w.guess() && w.level() <= WaterModel.HALT; // a worst case isn't proof
 	}
 
 	/** Fleshtrap's food bar (not a water bar: no blue notches), read every second when not watering. */

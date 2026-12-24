@@ -167,6 +167,18 @@ public final class WaterModel {
 	}
 
 	/**
+	 * Water of a plant that was never watered, at worst: it starts at 0 % at stage 1, and every stage it grew cost it
+	 * one loss. {@code from}..{@code to}: the stages it can be at (the highest counts). Null if it's further than a dry
+	 * plant can get: then it was watered some time.
+	 */
+	public static Double neverWatered(int from, int to, double ownLoss) {
+		int most = ticksUntilHalt(0, ownLoss, 0) - 1; // stages it can grow from 0 % before it stops
+		if (most < 0) return 0.0; // loses nothing
+		if (from - 1 > most) return null;
+		return -ownLoss * Math.max(0, Math.min(to - 1, most));
+	}
+
+	/**
 	 * Ticks until it stops growing for lack of water (that tick reaches −100 % and doesn't grow it), 0 if it has
 	 * stopped; -1 if it's fully grown before that ({@code left}: stages to go), so it needs no more water.
 	 */

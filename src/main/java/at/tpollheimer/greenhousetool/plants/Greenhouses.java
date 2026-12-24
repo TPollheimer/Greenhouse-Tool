@@ -40,6 +40,8 @@ public final class Greenhouses {
 		public String key = "";
 		/** Water then (or null), and what it loses per tick. */
 		public Double water;
+		/** Never watered as far as we know: worked out from its stage, at worst. */
+		public boolean waterGuess;
 		public double loss;
 		public int soggy;
 		/** Next decay attempt (pushed back 24 h at a time while the minimum isn't met), or -1. */
@@ -124,6 +126,7 @@ public final class Greenhouses {
 			PlotInfo.Water w = PlotInfo.water(key);
 			if (w != null) {
 				p.water = w.level();
+				p.waterGuess = w.guess();
 				p.loss = w.loss();
 				p.soggy = w.soggy();
 			}

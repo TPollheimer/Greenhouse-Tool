@@ -407,6 +407,19 @@ public final class PlantTimers {
 		return p.from();
 	}
 
+	/** The highest stage it can be at, going by its look and the Diagnostics Tool. */
+	static int stageAtMost(StageMatcher.Found p) {
+		int now = stageNow(p);
+		Known k = known.get(key(p));
+		boolean exact = k != null && k.id.equals(p.crop().name()) && stageAt(k, p.crop().maxStage(), System.currentTimeMillis()) == now;
+		return exact ? now : Math.max(now, p.to());
+	}
+
+	/** Whether the plot you're on has fully loaded. */
+	static boolean settled() {
+		return SETTLE.done();
+	}
+
 	private static int stageAt(Known k, int stages, long now) {
 		return PlantStages.stageNow(k.stage, k.at, now, stages, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
 	}
@@ -431,7 +444,7 @@ public final class PlantTimers {
 			if (w != null && !w.enough()) {
 				int rgb = WaterModel.colour(w.level());
 				if (cfg.waterLabels) {
-					String text = "Water " + Math.round(w.level()) + "%";
+					String text = "Water " + (w.guess() ? "~" : "") + Math.round(w.level()) + "%";
 					if (w.dryAt() > 0) text += " · needs water in " + at.tpollheimer.greenhousetool.util.Fmt.duration(Math.max(0, w.dryAt() - now));
 					// Black text on black doesn't read: at −100 % the words are dark red, the box stays black
 					int textRgb = w.level() <= WaterModel.HALT ? 0xAA2222 : rgb;

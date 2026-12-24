@@ -186,8 +186,8 @@ class UsageTest {
 
 	@Test
 	void enoughWaterMeansNothingToDo() {
-		assertTrue(new PlotInfo.Water(60, -1, 1000, 20, 0).enough());
-		assertFalse(new PlotInfo.Water(20, 500, -1, 20, 0).enough());
-		assertFalse(new PlotInfo.Water(100, -1, -1, 20, 0).enough(), "no growth timer yet: can't tell");
+		assertTrue(new PlotInfo.Water(60, -1, 1000, 20, 0, false).enough());
+		assertFalse(new PlotInfo.Water(20, 500, -1, 20, 0, false).enough());
+		assertFalse(new PlotInfo.Water(100, -1, -1, 20, 0, false).enough(), "no growth timer yet: can't tell");
 	}
 }

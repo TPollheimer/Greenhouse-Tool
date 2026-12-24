@@ -1,6 +1,7 @@
 package at.tpollheimer.greenhousetool;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -35,6 +36,16 @@ class WaterChorusTest {
 		assertEquals(-32.5, WaterModel.after(10, 2, 20, 1), 1e-9);
 		assertEquals(10, WaterModel.ticksUntilHalt(100, 20, 0));
 		assertEquals(-1, WaterModel.ticksUntilHalt(50, 0, 0));
+		// Never watered: 0 % when it spawns at stage 1, one loss per stage it grew
+		assertEquals(0.0, WaterModel.neverWatered(1, 1, 20));
+		assertEquals(-40.0, WaterModel.neverWatered(3, 3, 20));
+		assertEquals(-80.0, WaterModel.neverWatered(2, 5, 20)); // stage 2 to 5: the worst counts
+		assertEquals(-80.0, WaterModel.neverWatered(4, 9, 20)); // 6 and up can't be reached dry
+		assertNull(WaterModel.neverWatered(6, 6, 20)); // so this one was watered
+		assertEquals(-78.0, WaterModel.neverWatered(4, 4, 26)); // beside Water Drain
+		assertNull(WaterModel.neverWatered(5, 5, 26));
+		// The dry one at stage 5 stops at the next tick
+		assertEquals(1, WaterModel.ticksUntilStopped(-80, 20, 0, 5));
 		// Sunflower at stage 8/15 with full water: −40 % when it's grown, so it needs nothing
 		assertEquals(-1, WaterModel.ticksUntilStopped(100, 20, 0, 7));
 		assertEquals(-1, WaterModel.ticksUntilStopped(100, 20, 0, 9));
