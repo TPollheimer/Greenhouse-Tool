@@ -175,7 +175,7 @@ public final class WaterModel {
 		int most = ticksUntilHalt(0, ownLoss, 0) - 1; // stages it can grow from 0 % before it stops
 		if (most < 0) return 0.0; // loses nothing
 		if (from - 1 > most) return null;
-		return -ownLoss * Math.max(0, Math.min(to - 1, most));
+		return 0 - ownLoss * Math.max(0, Math.min(to - 1, most));
 	}
 
 	/**
