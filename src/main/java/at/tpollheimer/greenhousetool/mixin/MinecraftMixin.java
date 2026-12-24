@@ -17,4 +17,10 @@ public abstract class MinecraftMixin {
 	private void ght$captureGameConfig(GameConfig config, CallbackInfo ci) {
 		SessionSwitcher.launchConfig = config;
 	}
+
+	/** A new frame: the cursor fix counts frames, not time (see CursorCenter). */
+	@Inject(method = "runTick", at = @At("HEAD"), require = 0)
+	private void ght$frame(CallbackInfo ci) {
+		at.tpollheimer.greenhousetool.util.CursorCenter.frame();
+	}
 }

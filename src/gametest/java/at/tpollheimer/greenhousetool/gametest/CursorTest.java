@@ -50,7 +50,7 @@ public class CursorTest implements FabricClientGameTest {
 			context.takeScreenshot("cursor-with-fix");
 
 			// 3. Right after, the mouse works normally
-			context.waitTicks(8); // well past the moment late movement is dropped
+			context.waitTicks(2); // 100 ms: past the next frame and the 50 ms cap
 			double[] center = context.computeOnClient(mc -> new double[] {mc.getWindow().getScreenWidth() / 2.0, mc.getWindow().getScreenHeight() / 2.0});
 			context.getInput().setCursorPos(center[0] + 120, center[1] + 40);
 			double[] moved = context.computeOnClient(CursorTest::fromCenter);
