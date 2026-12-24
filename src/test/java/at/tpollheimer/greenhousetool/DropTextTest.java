@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import at.tpollheimer.greenhousetool.meme.DropText;
 
-class DropAndZoomTest {
+class DropTextTest {
 	@Test
 	void ownDyeDropsCount() {
 		assertEquals("Wild Strawberry Dye", DropText.dyeDrop("RARE DROP! Wild Strawberry Dye (+342% ✯ Magic Find)", "Tobi"));
@@ -102,18 +102,5 @@ class DropAndZoomTest {
 		assertTrue(DropText.isDye("", "Mango Dye"));
 		assertFalse(DropText.isDye("INK_SACK", "Ink Sack"));
 		assertFalse(DropText.isDye("INK_SACK", "Lime Dye")); // plain vanilla dye: no montage
-	}
-
-	@Test
-	void zoomEasesInAndOut() {
-		float p = 0;
-		for (int i = 0; i < 5; i++) p = ZoomMath.step(p, true, 0.02f, 0.2f);
-		assertEquals(0.5f, p, 1e-4);
-		assertEquals(0.85f, ZoomMath.factor(0.5f, 30), 1e-4); // halfway in time = halfway in zoom
-		assertEquals(0.7f, ZoomMath.factor(1, 30), 1e-4);
-		assertEquals(1f, ZoomMath.factor(0, 30), 1e-4);
-		assertTrue(ZoomMath.factor(0.1f, 30) > 0.98f); // slow start
-		assertEquals(1f, ZoomMath.step(0, true, 0.001f, 0), 0); // instant
-		assertEquals(0f, ZoomMath.step(1, false, 1f, 0.2f), 0);
 	}
 }
