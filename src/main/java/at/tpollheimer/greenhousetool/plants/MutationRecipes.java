@@ -40,6 +40,11 @@ public final class MutationRecipes {
 		return recipes.getOrDefault(mutation, List.of());
 	}
 
+	/** Every recipe, by the mutation it makes. */
+	static Map<String, List<Need>> all() {
+		return recipes;
+	}
+
 	/** For tests. */
 	static void set(Map<String, List<Need>> r) {
 		recipes = r;

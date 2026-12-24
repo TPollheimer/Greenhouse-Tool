@@ -162,6 +162,12 @@ public final class PlantEvents {
 		return out;
 	}
 
+	/** The text split in who and what: {"2× Chorus Fruit, 1× Lonelily", " may decay"}, so only the first is cut short. */
+	public static String[] split(String text) {
+		String a = actionOf(text);
+		return new String[] {text.substring(0, text.length() - a.length()), a};
+	}
+
 	/** " needs water" etc. at the end of an event's text (or "" if none known: then only identical texts group). */
 	private static String actionOf(String text) {
 		for (String a : ACTIONS) if (text.endsWith(a) && text.length() > a.length()) return a;

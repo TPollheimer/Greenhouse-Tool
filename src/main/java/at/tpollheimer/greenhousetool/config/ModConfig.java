@@ -81,6 +81,8 @@ public final class ModConfig {
 	public boolean loginSummary = true;
 	/** A green outline around fully grown mutations (ready to harvest). */
 	public boolean highlightGrown = true;
+	/** "Show on plot" turns the layout to fit what's already planted. */
+	public boolean layoutAutoTurn = true;
 	/** A short chime when the greenhouse growth tick happens (while you're in the Garden). */
 	public boolean growthChime = false;
 	/** The version you had last time (for What's new), and what's new is counted from. */

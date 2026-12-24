@@ -45,6 +45,22 @@ class ThemeTest {
 	}
 
 	@Test
+	void eventColoursAreReadableAndTellApart() {
+		for (Theme t : Themes.all()) {
+			// On the HUD over a mid-dark world, and on the window
+			for (int bg : new int[] {over(t.hudFill, 0xFF303030), over(t.panel.fill, over(t.backdropTop, 0xFF202020))}) {
+				assertContrast(t, "fully grown", t.eventGrown, bg, 4.5);
+				assertContrast(t, "needs water", t.eventWater, bg, 4.5);
+				assertContrast(t, "may decay", t.eventDecay, bg, 4.5);
+			}
+			int g = t.eventGrown, w = t.eventWater, d = t.eventDecay;
+			assertTrue((g >> 8 & 255) > (g >> 16 & 255) && (g >> 8 & 255) > (g & 255), t.id + ": grown is green");
+			assertTrue((w & 255) > (w >> 16 & 255) && (w & 255) > (w >> 8 & 255), t.id + ": water is blue");
+			assertTrue((d >> 16 & 255) > (d >> 8 & 255) && (d >> 16 & 255) > (d & 255), t.id + ": decay is red");
+		}
+	}
+
+	@Test
 	void customThemesOnlyNeedTheirChanges() {
 		Theme base = Themes.get("glass");
 		Theme custom = Theme.parse(com.google.gson.JsonParser.parseString("{\"id\":\"mine\",\"coins\":\"#123456\"}").getAsJsonObject(), base);

@@ -46,10 +46,10 @@ public class TourScreen extends BaseScreen {
 						TourScreen::drawFlows, "Open flows", () -> new GreenhouseScreen()),
 				new Page("Stages over your plants",
 						"Every growing mutation gets a small stage label, read from how it looks: no clicking needed. A Magic Jellybean is read from its shape, All-in Aloe from its own hologram.",
-						"Check a plant once with the Diagnostics Tool and its stage is exact from then on. Fully grown plants get a green outline instead. A Jellybean at 108/120 sets off an alert.",
+						"Check a plant once with the Diagnostics Tool and its stage is exact from then on. Plants ready to harvest get a green outline instead. A Jellybean at 108/120 sets off an alert.",
 						TourScreen::drawPlant, null, null),
 				new Page("Water",
-						"Each plant's water over it, and its soil coloured: dark green is full, yellow is 0 %, red means it's drying out, black means it has stopped growing.",
+						"Plants that need more water to grow fully get their water level and a coloured soil: green is plenty, yellow is 0 %, red is drying out, black has stopped growing. No colour: it has enough.",
 						"Use a watering can and the levels are read from the bars. \"Needs water in 3h\" shows when it drops below 0 %, where growth starts skipping stages.",
 						TourScreen::drawWater, null, null),
 				new Page("Harvest tracker",
@@ -57,12 +57,12 @@ public class TourScreen extends BaseScreen {
 						"Just harvest: items from the crops you broke are counted (sacks too) and valued at Bazaar or NPC prices. /ght tracker for the chart and every item.",
 						TourScreen::drawTracker, "Open tracker", () -> new GreenhouseScreen(GreenhouseScreen.Tab.TRACKER)),
 				new Page("Coming up",
-						"A small list of what's next over all your greenhouses: plants fully grown, needing water or about to decay.",
+						"A small list of what's next over all your greenhouses: fully grown (green), needs water (blue), may decay (red).",
 						"It sits beside the scoreboard. When something comes due you get one chat line. When you join SkyBlock, one message sums up every greenhouse.",
 						TourScreen::drawComingUp, null, null),
 				new Page("All greenhouses",
 						"Every greenhouse you've visited on one page, counted forward while you're away. Click one to see it from above, every plant with its stage and water.",
-						"/ght plots. Colours: red needs water, yellow growing, purple chorus, green fully grown, grey placed.",
+						"/ght plots. Green is ready to harvest, grey is an ingredient that stays to grow others, red decays soon, blue needs water, yellow is growing, purple is chorus.",
 						TourScreen::drawPlots, "Open /ght plots", () -> new PlotsScreen(null)),
 				new Page("Chorus and break protection",
 						"How likely a teleporting Chorus Fruit lands on one of your plants next tick, and which ones to break first so it can't.",
@@ -288,12 +288,12 @@ public class TourScreen extends BaseScreen {
 	}
 
 	private static void drawComingUp(Gfx g, Theme t, int x, int y, int w, int h) {
-		hud(g, t, x + 10, y + 12, w - 20, "Coming up", new String[][] {{"now", "12× Lonelily fully grown", "FF4CD964"}, {"3h 12m", "2× Jellybean needs water"},
-				{"1d 4h", "Chloronite may decay"}});
+		hud(g, t, x + 10, y + 12, w - 20, "Coming up", new String[][] {{"now", "12× Lonelily fully grown", "FF4CD964"}, {"3h 12m", "2× Jellybean needs water", "FF5AB4FF"},
+				{"1d 4h", "Chloronite may decay", "FFFF5C5C"}});
 		int my = y + 70;
 		g.text("[Greenhouse Tool] Your greenhouses:", x + 10, my, 0xFF3BA55C, false);
-		g.text(" Plot 4: 12 fully grown · 3 need water", x + 10, my + 10, 0xFF55FFFF, false);
-		g.text(" Plot 9: 31 fully grown", x + 10, my + 20, 0xFF55FFFF, false);
+		g.text(" Plot 4: 12 ready to harvest · 3 need water", x + 10, my + 10, 0xFF55FFFF, false);
+		g.text(" Plot 9: 31 ready to harvest", x + 10, my + 20, 0xFF55FFFF, false);
 	}
 
 	private static void drawPlots(Gfx g, Theme t, int x, int y, int w, int h) {
@@ -303,7 +303,7 @@ public class TourScreen extends BaseScreen {
 			g.fill(x + 8, cy - 3, x + w - 8, cy + 64, i == 0 ? 0xFF161A20 : 0xFF12151A);
 			grid(g, x + 12, cy, cell, i == 0 ? PATTERN : PATTERN.substring(17) + PATTERN.substring(0, 17));
 			g.text(i == 0 ? "Plot 4" : "Plot 12", x + 80, cy + 2, t.heading, false);
-			g.text(i == 0 ? "38 growing · 31 fully grown" : "12 growing · 55 fully grown", x + 80, cy + 14, t.textSecondary, false);
+			g.text(i == 0 ? "38 growing · 31 ready" : "12 growing · 55 ready", x + 80, cy + 14, t.textSecondary, false);
 			g.text(i == 0 ? "Chorus 0.0% · 19 growing" : "2d 12h  Sunflower may decay", x + 80, cy + 26, i == 0 ? GROWN : t.text, false);
 		}
 	}

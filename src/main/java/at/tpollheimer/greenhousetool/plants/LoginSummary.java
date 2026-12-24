@@ -77,7 +77,7 @@ public final class LoginSummary {
 				if (p.placed) continue;
 				int stage = Greenhouses.stageNow(s, p, now);
 				if (stage >= p.max) {
-					if (p.mutation) grown++;
+					if (p.mutation && !p.ingredient && !Usage.notHarvested(p.crop)) grown++;
 					continue;
 				}
 				Double w = Greenhouses.waterNow(s, p, now);
@@ -98,18 +98,18 @@ public final class LoginSummary {
 			MutableComponent line = Component.literal("\n Plot " + l.plot() + ": ").withStyle(ChatFormatting.AQUA);
 			boolean first = true;
 			if (l.grown() > 0) {
-				line.append(Component.literal(l.grown() + " fully grown").withStyle(ChatFormatting.GREEN));
+				line.append(Component.literal(l.grown() + " ready to harvest").withStyle(ChatFormatting.GREEN));
 				first = false;
 			}
 			if (l.water() > 0) {
 				if (!first) line.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY));
-				line.append(Component.literal(l.water() + " need water").withStyle(ChatFormatting.RED));
+				line.append(Component.literal(l.water() + " need water").withStyle(ChatFormatting.BLUE));
 				first = false;
 			}
 			if (l.decay() > 0) {
 				if (!first) line.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY));
 				String when = l.decayIn() <= 0 ? "now" : "in " + Fmt.duration(l.decayIn());
-				line.append(Component.literal(l.decay() + " may decay (" + when + ")").withStyle(ChatFormatting.YELLOW));
+				line.append(Component.literal(l.decay() + " may decay (" + when + ")").withStyle(ChatFormatting.RED));
 			}
 			msg.append(line);
 		}

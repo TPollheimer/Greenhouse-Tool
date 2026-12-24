@@ -95,6 +95,7 @@ public final class ProfileData {
 		migrateOldFiles();
 		PlantTimers.reload();
 		PlotInfo.load();
+		PlantUses.load();
 		Greenhouses.load();
 		at.tpollheimer.greenhousetool.flow.FlowFollow.load();
 		GreenhouseTool.LOGGER.info("Greenhouse data: profile {}", id);
@@ -103,6 +104,7 @@ public final class ProfileData {
 	static void saveAll() {
 		PlantTimers.saveNow();
 		PlotInfo.save();
+		PlantUses.save();
 		Greenhouses.save();
 		at.tpollheimer.greenhousetool.flow.FlowFollow.save();
 	}

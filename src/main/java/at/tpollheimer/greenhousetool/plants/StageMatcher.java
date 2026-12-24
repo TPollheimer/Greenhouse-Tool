@@ -71,6 +71,22 @@ public final class StageMatcher {
 	private StageMatcher() {
 	}
 
+	/** The soil under a cell as the stage table names it (crops on dirt count as on farmland: it only knows farmland). */
+	private static String soilAt(Level level, BlockPos pos) {
+		String soil = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString();
+		return switch (soil) {
+			case "minecraft:dirt", "minecraft:coarse_dirt", "minecraft:rooted_dirt", "minecraft:grass_block" -> "minecraft:farmland";
+			default -> soil;
+		};
+	}
+
+	/** The soil of all 100 cells, [x][z]. */
+	static String[][] soils(Level level, int cornerX, int cornerZ) {
+		String[][] out = new String[10][10];
+		for (int x = 0; x < 10; x++) for (int z = 0; z < 10; z++) out[x][z] = soilAt(level, new BlockPos(cornerX + x, SOIL_Y, cornerZ + z));
+		return out;
+	}
+
 	/** All plants in the 10x10 greenhouse whose north-west soil block is (cornerX, 73, cornerZ). */
 	public static List<Found> scan(Level level, int cornerX, int cornerZ) {
 		List<Found> out = new ArrayList<>();
@@ -90,9 +106,7 @@ public final class StageMatcher {
 			for (int z = 0; z < 10; z++) {
 				if (visited[x][z]) continue;
 				BlockPos origin = new BlockPos(cornerX + x, SOIL_Y, cornerZ + z);
-				String soil = BuiltInRegistries.BLOCK.getKey(level.getBlockState(origin).getBlock()).toString();
-				// Crops on dirt count as on farmland (the table only knows farmland)
-				if (soil.equals("minecraft:dirt") || soil.equals("minecraft:coarse_dirt") || soil.equals("minecraft:rooted_dirt") || soil.equals("minecraft:grass_block")) soil = "minecraft:farmland";
+				String soil = soilAt(level, origin);
 				Match best = null;
 				for (StageTable.Crop crop : StageTable.forSoil(soil)) {
 					for (StageTable.Stage stage : crop.growing()) best = better(best, match(level, origin, crop, stage, byColumn, used, states));

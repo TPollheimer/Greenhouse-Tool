@@ -51,6 +51,10 @@ public final class PlotInfo {
 
 	/** What a plant's water looks like now. {@code dryAt}/{@code grownAt}: epoch ms, -1 if not. */
 	public record Water(double level, long dryAt, long grownAt, double loss, int soggy) {
+		/** It has enough to grow fully without another drop. */
+		public boolean enough() {
+			return grownAt > 0 && dryAt <= 0;
+		}
 	}
 
 	/** Other readings of a plant: when it may decay (Diagnostics), and Fleshtrap's food (its bar) and when read. */

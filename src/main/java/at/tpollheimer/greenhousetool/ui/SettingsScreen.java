@@ -131,6 +131,8 @@ public class SettingsScreen extends BaseScreen {
 		section("Layout switch");
 		rows.add(new Row("Step by step", "Checklist in the hologram panel (take out, soil, plant) and \"next\" over the cell to do next",
 				toggle(() -> cfg.layoutSteps, v -> cfg.layoutSteps = v)));
+		rows.add(new Row("Turn to fit", "Show on plot turns and mirrors the layout so it fits what's already planted",
+				toggle(() -> cfg.layoutAutoTurn, v -> cfg.layoutAutoTurn = v)));
 
 		section("Follow the flow");
 		rows.add(new Row("Follow the tracked flow", "Which step each plot is on, how well the plot fits it, and when the step is done (hologram panel)",
@@ -156,11 +158,11 @@ public class SettingsScreen extends BaseScreen {
 		section("Plant timers");
 		rows.add(new Row("Stage & timers over plants", "37/120 · next stage · fully grown in, over every mutation (learns stages from the Diagnostics Tool)",
 				toggle(() -> cfg.plantTimers, v -> cfg.plantTimers = v)));
-		rows.add(new Row("Water over plants", "Water level of each growing plant, and when it runs dry before it's grown",
+		rows.add(new Row("Water over plants", "Water level of each plant that will run dry before it's grown, and when",
 				toggle(() -> cfg.waterLabels, v -> cfg.waterLabels = v)));
-		rows.add(new Row("Water highlight", "Soil coloured by water: black −100 %, red, yellow 0 %, green, dark green 100 %",
+		rows.add(new Row("Water highlight", "Colours the soil of plants that need more water to grow fully (black −100 %, red, yellow 0 %, green)",
 				toggle(() -> cfg.waterHighlight, v -> cfg.waterHighlight = v)));
-		rows.add(new Row("Outline fully grown", "Green outline around mutations that are ready to harvest",
+		rows.add(new Row("Outline what's ready", "Green outline around everything ready to harvest, not around plants that stay to grow others",
 				toggle(() -> cfg.highlightGrown, v -> cfg.highlightGrown = v)));
 		rows.add(new Row("Chime on growth tick", "A short sound when the greenhouse grows a stage (in the Garden)",
 				toggle(() -> cfg.growthChime, v -> cfg.growthChime = v)));

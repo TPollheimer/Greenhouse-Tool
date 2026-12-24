@@ -124,6 +124,13 @@ class ComingUpTest {
 	}
 
 	@Test
+	void longLinesKeepWhatHappens() {
+		assertArrayEquals(new String[] {"2× Chorus Fruit, 1× Lonelily", " may decay"}, PlantEvents.split("2× Chorus Fruit, 1× Lonelily may decay"));
+		assertArrayEquals(new String[] {"Chloronite", " needs water"}, PlantEvents.split("Chloronite needs water"));
+		assertArrayEquals(new String[] {"something else", ""}, PlantEvents.split("something else"));
+	}
+
+	@Test
 	void jellybeanNeverDecays() {
 		StageTable.Crop jelly = new StageTable.Crop("Magic Jellybean", "Magic Jellybean", 120, true, 1, 1, true, false, 120, Set.of("minecraft:farmland"),
 				Map.of(), List.of(), List.of(), true, false, false, false, List.of(), -1, false, List.of(), Map.of(), 0, 0);

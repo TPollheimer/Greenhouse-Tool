@@ -47,6 +47,9 @@ public final class Greenhouses {
 		/** Mutations its kind on this plot still has to help spawn before they can decay (shared); known? */
 		public int mutates;
 		public boolean mutatesKnown, canDecay;
+		/** Once grown it stays to help grow others (else it's there to harvest); which ones it helps here. */
+		public boolean ingredient;
+		public List<String> grows = new ArrayList<>();
 	}
 
 	/** One greenhouse as last seen. */
@@ -112,6 +115,9 @@ public final class Greenhouses {
 			p.mutation = f.crop().mutation();
 			String key = PlantTimers.key(f);
 			p.key = key;
+			Usage.Use use = PlantUses.of(key);
+			p.ingredient = use.ingredient();
+			p.grows = new ArrayList<>(use.grows());
 			PlotInfo.Water w = PlotInfo.water(key);
 			if (w != null) {
 				p.water = w.level();
@@ -146,7 +152,7 @@ public final class Greenhouses {
 		if (a.plants.size() != b.plants.size()) return false;
 		for (int i = 0; i < a.plants.size(); i++) {
 			PlantSnap p = a.plants.get(i), q = b.plants.get(i);
-			if (!p.crop.equals(q.crop) || p.from != q.from || p.placed != q.placed || !java.util.Objects.equals(p.water, q.water)) return false;
+			if (!p.crop.equals(q.crop) || p.from != q.from || p.ingredient != q.ingredient || p.placed != q.placed || !java.util.Objects.equals(p.water, q.water)) return false;
 		}
 		return true;
 	}
@@ -168,6 +174,30 @@ public final class Greenhouses {
 		if (PlantEvents.growsOnlyWhenTended(p.crop)) return p.from; // Noctilume doesn't grow while you're away
 		long ticks = PlantStages.ticksBetween(s.savedAt, now, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
 		return (int) Math.min(p.max, p.from + ticks);
+	}
+
+	/** A stage you can harvest at: the last one (Glasscorn from 7, before it starts over); never Dead Plants, Fire … */
+	public static boolean harvestable(String crop, int stage, int max) {
+		if (Usage.notHarvested(crop)) return false;
+		return stage >= ("Glasscorn".equals(crop) ? Math.min(max, PlantEvents.GLASSCORN_HARVEST_STAGE) : max);
+	}
+
+	/** Grown, and there to be harvested (not one that stays to grow others). */
+	public static boolean ready(Snapshot s, PlantSnap p, long now) {
+		return !p.placed && !p.ingredient && harvestable(p.crop, stageNow(s, p, now), p.max);
+	}
+
+	/** Fully grown and may decay within a day (its kind has no mutations left to help). */
+	public static boolean decaysSoon(PlantSnap p, long now) {
+		return p.canDecay && p.decayAt > 0 && p.decayAt - now <= 24 * 3_600_000L;
+	}
+
+	/** Enough water to grow fully. */
+	public static boolean enoughWater(Snapshot s, PlantSnap p, long now) {
+		if (p.water == null) return false;
+		int left = p.max - stageNow(s, p, now);
+		int low = WaterModel.ticksUntilLow(waterNow(s, p, now), p.loss, p.soggy);
+		return left <= 0 || low < 0 || low >= left;
 	}
 
 	/** Water of a saved plant now, or null. */
@@ -212,11 +242,21 @@ public final class Greenhouses {
 			if (notified.put(id, now) != null) continue;
 			if (!alerts || now - e.at() > 10 * 60_000L) continue;
 			mc.player.sendSystemMessage(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
-					.append(Component.literal(e.text()).withStyle(ChatFormatting.YELLOW))
+					.append(Component.literal(e.text()).withStyle(chatColour(e.kind())))
 					.append(Component.literal(e.plot().isEmpty() ? "" : " (" + e.plot() + ")").withStyle(ChatFormatting.GRAY)));
 			Platform.pling();
 		}
 		notified.entrySet().removeIf(en -> !due.contains(en.getKey()) && now - en.getValue() > 30 * 60_000L);
+	}
+
+	/** Fully grown green, water blue, decay red, everything else yellow. */
+	static ChatFormatting chatColour(PlantEvents.Kind k) {
+		return switch (k) {
+			case GROWN -> ChatFormatting.GREEN;
+			case DRY -> ChatFormatting.BLUE;
+			case DECAY -> ChatFormatting.RED;
+			default -> ChatFormatting.YELLOW;
+		};
 	}
 
 	/** Same event across updates (its time can move a little as timers are corrected). */

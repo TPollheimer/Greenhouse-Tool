@@ -126,11 +126,11 @@ public final class ComingUpHud {
 		int whenW = 0;
 		for (Row r : rows) whenW = Math.max(whenW, g.width(r.when));
 		for (Row r : rows) {
-			int colour = r.now ? (bad(r.kind) ? t.bad : t.good) : t.textSecondary;
-			g.text(r.when, x + PAD, ry, colour, t.textShadow);
+			int colour = PlotLook.eventColour(t, r.kind);
+			g.text(r.when, x + PAD, ry, r.now ? colour : t.textSecondary, t.textShadow);
 			int plotW = r.plot.isEmpty() ? 0 : g.width(r.plot);
 			int tx = x + PAD + whenW + 6;
-			g.text(g.clip(r.text, x + w - PAD - tx - (plotW > 0 ? plotW + 6 : 0)), tx, ry, r.now ? t.text : t.textSecondary, t.textShadow);
+			PlotLook.event(g, r.text, tx, ry, x + w - PAD - tx - (plotW > 0 ? plotW + 6 : 0), colour, t.textShadow);
 			if (plotW > 0) g.text(r.plot, x + w - PAD - plotW, ry, t.textFaint, t.textShadow);
 			ry += LINE;
 		}
@@ -140,11 +140,5 @@ public final class ComingUpHud {
 	/** Events that are over once they're past (the others hold until you act: asleep, charged, hungry, dry). */
 	private static boolean stale(PlantEvents.Kind k) {
 		return k == PlantEvents.Kind.HARVEST || k == PlantEvents.Kind.JELLY || k == PlantEvents.Kind.GROWN || k == PlantEvents.Kind.GLASSCORN || k == PlantEvents.Kind.CHORUS;
-	}
-
-	/** Things that cost you something if you don't act (red when due) vs. things that are ready (green). */
-	private static boolean bad(PlantEvents.Kind k) {
-		return k == PlantEvents.Kind.DRY || k == PlantEvents.Kind.DECAY || k == PlantEvents.Kind.ALOE || k == PlantEvents.Kind.GLASSCORN
-				|| k == PlantEvents.Kind.HUNGER || k == PlantEvents.Kind.CHORUS || k == PlantEvents.Kind.SLEEP;
 	}
 }

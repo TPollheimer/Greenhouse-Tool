@@ -69,7 +69,7 @@ public class PlotDetailScreen extends BaseScreen {
 
 		// Right side: summary, chorus, what's coming up, legend
 		int rx = gx + 10 * cell + 14, rw = x1 - 10 - rx, ry = gy;
-		int growing = 0, grown = 0, water = 0, placed = 0;
+		int growing = 0, ready = 0, water = 0, ingredients = 0, decaying = 0;
 		for (Greenhouses.PlantSnap pl : s.plants) {
 			switch (PlotLook.state(s, pl, now)) {
 				case GROWING, CHORUS -> growing++;
@@ -77,16 +77,19 @@ public class PlotDetailScreen extends BaseScreen {
 					growing++;
 					water++;
 				}
-				case GROWN -> grown++;
-				case PLACED -> placed++;
+				case READY -> ready++;
+				case INGREDIENT -> ingredients++;
+				case DECAYING -> decaying++;
 				default -> {
 				}
 			}
 		}
 		g.text(t.label("This plot"), rx, ry, t.hudAccent, false);
 		ry += 12;
-		ry = line(g, t, rx, ry, rw, growing + " growing · " + grown + " fully grown · " + placed + " placed", t.textSecondary);
-		if (water > 0) ry = line(g, t, rx, ry, rw, water + " need water", t.bad);
+		ry = line(g, t, rx, ry, rw, growing + " growing · " + ingredients + (ingredients == 1 ? " ingredient" : " ingredients"), t.textSecondary);
+		if (ready > 0) ry = line(g, t, rx, ry, rw, ready + " ready to harvest", t.eventGrown);
+		if (water > 0) ry = line(g, t, rx, ry, rw, water + " need water", t.eventWater);
+		if (decaying > 0) ry = line(g, t, rx, ry, rw, decaying + " may decay within a day", t.eventDecay);
 		String chorus = PlotLook.chorus(s);
 		ry = line(g, t, rx, ry, rw, chorus == null ? "No chorus growing" : chorus, chorus == null ? t.textFaint : PlotLook.chorusColour(t, s));
 		String flowStep = at.tpollheimer.greenhousetool.flow.FlowFollow.stepFor(s.cornerX, s.cornerZ);
@@ -101,9 +104,10 @@ public class PlotDetailScreen extends BaseScreen {
 		for (PlantEvents.Event e : events) {
 			if (ry > legendY - 12) break;
 			String when = e.at() <= now ? "now" : Fmt.duration(e.at() - now);
-			g.text(when, rx, ry, e.at() <= now ? t.warn : t.textSecondary, false);
+			int colour = PlotLook.eventColour(t, e.kind());
+			g.text(when, rx, ry, e.at() <= now ? colour : t.textSecondary, false);
 			for (var l : g.wrap(e.text(), rw - whenW)) {
-				g.text(l, rx + whenW, ry, t.text, false);
+				g.text(l, rx + whenW, ry, colour, false);
 				ry += 10;
 			}
 		}
@@ -162,18 +166,19 @@ public class PlotDetailScreen extends BaseScreen {
 		int stage = Greenhouses.stageNow(s, pl, now);
 		Double water = Greenhouses.waterNow(s, pl, now);
 		boolean growing = !pl.placed && stage < pl.max;
+		String caption = caption(pl, st, stage, growing, now);
 		// Icon, as big as the footprint allows (leaves room for the stage text)
 		ItemStack icon = SkyblockerBridge.cropIcon(pl.crop);
-		int size = Math.max(8, Math.min(Math.min(w, h) - (growing ? 10 : 6), 48));
+		int size = Math.max(8, Math.min(Math.min(w, h) - (caption.isEmpty() ? 6 : 10), 48));
 		if (!icon.isEmpty()) {
-			g.item(icon, x + (w - size) / 2, y + (h - size) / 2 - (growing ? 3 : 0), size);
+			g.item(icon, x + (w - size) / 2, y + (h - size) / 2 - (caption.isEmpty() ? 0 : 3), size);
 		} else {
 			String abbr = pl.crop.length() > 3 ? pl.crop.substring(0, 3) : pl.crop;
-			g.text(abbr, x + (w - g.width(abbr)) / 2, y + (h - 8) / 2 - (growing ? 3 : 0), t.text, true);
+			g.text(abbr, x + (w - g.width(abbr)) / 2, y + (h - 8) / 2 - (caption.isEmpty() ? 0 : 3), t.text, true);
 		}
-		// Stage, small, at the bottom (growing only)
-		if (growing) {
-			String text = stage + "/" + pl.max;
+		// Small, at the bottom: the stage while growing, then what counts for a grown one (ready, or when it may decay)
+		if (!caption.isEmpty()) {
+			String text = caption;
 			float scale = 0.5f;
 			g.push();
 			g.translate(x + w / 2f - g.width(text) * scale / 2f, y + h - 9);
@@ -189,11 +194,34 @@ public class PlotDetailScreen extends BaseScreen {
 		hits.add(x, y, w, h, null, tooltip(s, pl, stage, water, growing, now));
 	}
 
+	/** "37/120" while growing; "ready"; for the ones that stay: when it may decay, or how many it still has to help grow. */
+	private static String caption(Greenhouses.PlantSnap pl, PlotLook.State st, int stage, boolean growing, long now) {
+		if (st == PlotLook.State.READY) return "ready";
+		if (growing) return stage + "/" + pl.max;
+		if (pl.mutatesKnown && !pl.canDecay) return pl.mutates + " to go";
+		if (pl.decayAt > 0) return pl.decayAt <= now ? "decays" : Fmt.duration(pl.decayAt - now);
+		return "";
+	}
+
+	/** Chloronite 6 cells of Coalroot + 2 of Thornshade: "Grows from 6 Coalroot + 2 Thornshade", or null. */
+	private static String recipe(String crop) {
+		StringBuilder b = new StringBuilder();
+		for (var n : at.tpollheimer.greenhousetool.plants.MutationRecipes.of(crop)) b.append(b.isEmpty() ? "Grows from " : " + ").append(n.count()).append(' ').append(n.crop());
+		return b.isEmpty() ? null : b.toString();
+	}
+
 	private static List<Component> tooltip(Greenhouses.Snapshot s, Greenhouses.PlantSnap pl, int stage, Double water, boolean growing, long now) {
 		List<Component> out = new ArrayList<>();
 		out.add(Component.literal(pl.crop).withStyle(ChatFormatting.AQUA));
-		out.add(Component.literal(pl.placed ? "Placed" : growing ? "Stage " + stage + "/" + pl.max : "Fully grown").withStyle(ChatFormatting.GRAY));
-		if (water != null && growing) out.add(Component.literal(String.format(Locale.ROOT, "Water %.0f%%", water)).withStyle(water <= 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
+		boolean ready = Greenhouses.ready(s, pl, now), stays = pl.placed || pl.ingredient;
+		if (growing) out.add(Component.literal("Stage " + stage + "/" + pl.max).withStyle(ChatFormatting.GRAY));
+		if (ready) out.add(Component.literal("Ready to harvest").withStyle(ChatFormatting.GREEN));
+		else if (!growing) out.add(Component.literal(stays ? "Ingredient: keep it standing" : "Fully grown").withStyle(ChatFormatting.GRAY));
+		if (pl.grows != null && !pl.grows.isEmpty()) out.add(Component.literal("Helps grow " + String.join(", ", pl.grows)).withStyle(ChatFormatting.LIGHT_PURPLE));
+		String recipe = recipe(pl.crop);
+		if (recipe != null) out.add(Component.literal(recipe).withStyle(ChatFormatting.DARK_AQUA));
+		if (water != null && growing) out.add(Component.literal(String.format(Locale.ROOT, "Water %.0f%%", water) + (Greenhouses.enoughWater(s, pl, now) ? ", enough to grow fully" : ""))
+				.withStyle(water <= 0 ? ChatFormatting.BLUE : ChatFormatting.GRAY));
 		if (pl.mutatesKnown && !pl.canDecay) {
 			out.add(Component.literal("Decay: " + pl.mutates + " more mutation" + (pl.mutates == 1 ? "" : "s") + " first"
 					+ " (all " + pl.crop + " here)").withStyle(ChatFormatting.GREEN));
@@ -201,13 +229,18 @@ public class PlotDetailScreen extends BaseScreen {
 		} else if (pl.decayAt > 0) {
 			out.add(Component.literal((pl.mutatesKnown ? "No mutations left: " : "") + "may decay " + (pl.decayAt <= now ? "now" : "in " + Fmt.duration(pl.decayAt - now)))
 					.withStyle(ChatFormatting.RED));
+		} else if (!growing && stays && !pl.mutatesKnown) {
+			var crop = at.tpollheimer.greenhousetool.plants.StageTable.named(pl.crop);
+			if (crop != null && crop.decayMs() >= 0) out.add(Component.literal("Decay unknown: use the Diagnostics Tool on one of them").withStyle(ChatFormatting.DARK_GRAY));
 		}
 		out.add(Component.literal("Row " + (pl.z + 1) + ", column " + (pl.x + 1)).withStyle(ChatFormatting.DARK_GRAY));
 		for (PlantEvents.Event e : s.events) {
 			if (!e.key().equals(pl.key)) continue;
 			if ((e.kind() == PlantEvents.Kind.GROWN || e.kind() == PlantEvents.Kind.GLASSCORN) && e.at() < now) continue;
 			String when = e.at() <= now ? "now" : "in " + Fmt.duration(e.at() - now);
-			out.add(Component.literal(e.text().substring(Math.min(e.text().length(), pl.crop.length())).trim() + " " + when).withStyle(ChatFormatting.YELLOW));
+			if (e.kind() == PlantEvents.Kind.DECAY) continue; // said above
+			out.add(Component.literal(e.text().substring(Math.min(e.text().length(), pl.crop.length())).trim() + " " + when)
+					.withStyle(e.kind() == PlantEvents.Kind.DRY ? ChatFormatting.BLUE : e.kind() == PlantEvents.Kind.GROWN ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
 		}
 		return out;
 	}

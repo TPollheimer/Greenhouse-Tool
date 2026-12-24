@@ -42,6 +42,8 @@ public class ScreenshotTest implements FabricClientGameTest {
 				ModConfig.get().hudOnlyInGarden = false;
 				ModConfig.get().holoOnlyInGarden = false;
 				ModConfig.get().gearOnlyInGarden = false;
+				ModConfig.get().comingUpOnlyInGarden = false;
+				seedPlots();
 			});
 			for (Theme theme : Themes.all()) {
 				String id = theme.id;
@@ -235,6 +237,11 @@ public class ScreenshotTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(2, 1078);
 		context.waitTicks(3);
 		context.takeScreenshot("plot-detail");
+		for (int[] at : new int[][] {{700, 200}, {760, 260}}) {
+			context.getInput().setCursorPos(at[0], at[1]);
+			context.waitTicks(3);
+			context.takeScreenshot("plot-detail-hover-" + at[0]);
+		}
 		context.setScreen(() -> null);
 	}
 
@@ -263,9 +270,20 @@ public class ScreenshotTest implements FabricClientGameTest {
 					p.w = p.h = w;
 					p.x = x;
 					p.z = z;
-					p.mutation = true;
-					p.placed = c[0].equals("Sunflower");
-					p.from = p.to = r.nextInt(p.max + 1);
+					p.mutation = !c[0].equals("Sunflower");
+					p.from = p.to = r.nextInt(3) == 0 ? p.max : r.nextInt(p.max + 1);
+					// Some grown ones were placed to grow others, with their decay known
+					if (p.mutation && p.from >= p.max && r.nextInt(3) > 0) {
+						p.ingredient = true;
+						p.placed = r.nextBoolean();
+						if (c[0].equals("Magic Jellybean")) p.grows = java.util.List.of("Chorus Fruit");
+						else {
+							p.mutatesKnown = true;
+							p.mutates = r.nextInt(2) * 4;
+							p.canDecay = p.mutates == 0;
+							p.decayAt = now + (4 + r.nextInt(60)) * 3_600_000L;
+						}
+					}
 					p.key = (s.cornerX + x) + ",73," + (s.cornerZ + z);
 					if (!p.placed && r.nextBoolean()) {
 						p.water = r.nextDouble() * 200 - 100;
@@ -274,7 +292,9 @@ public class ScreenshotTest implements FabricClientGameTest {
 					s.plants.add(p);
 					if (p.from < p.max && !p.placed) s.events.add(new at.tpollheimer.greenhousetool.plants.PlantEvents.Event(now + (p.max - p.from) * 3_600_000L,
 							at.tpollheimer.greenhousetool.plants.PlantEvents.Kind.GROWN, p.crop + " fully grown", "Plot " + s.number, p.key));
-					if (p.placed) s.events.add(new at.tpollheimer.greenhousetool.plants.PlantEvents.Event(now + 60 * 3_600_000L,
+					if (p.water != null && p.from < p.max) s.events.add(new at.tpollheimer.greenhousetool.plants.PlantEvents.Event(now + 2 * 3_600_000L,
+							at.tpollheimer.greenhousetool.plants.PlantEvents.Kind.DRY, p.crop + " needs water", "Plot " + s.number, p.key));
+					if (p.decayAt > 0 && p.canDecay) s.events.add(new at.tpollheimer.greenhousetool.plants.PlantEvents.Event(now + 60 * 3_600_000L,
 							at.tpollheimer.greenhousetool.plants.PlantEvents.Kind.DECAY, p.crop + " may decay", "Plot " + s.number, p.key));
 				}
 			}

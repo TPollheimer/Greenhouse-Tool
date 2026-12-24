@@ -14,8 +14,8 @@ import at.tpollheimer.greenhousetool.theme.Theme;
 /** How the overview and the top-down view colour a plant, the legend, and the plot's chorus line. Shared so they agree. */
 final class PlotLook {
 	enum State {
-		NEEDS_WATER("Needs water", 0xFFE04848), GROWING("Growing", 0xFFE8C547), CHORUS("Chorus growing", 0xFFB27BE8), GROWN("Fully grown", 0xFF4CD964),
-		PLACED("Placed", 0xFF8C8C8C), OTHER("Other crop", 0xFF5C7C99);
+		READY("Ready", 0xFF4CD964), GROWING("Growing", 0xFFE8C547), NEEDS_WATER("Needs water", 0xFF4A9EFF), CHORUS("Chorus", 0xFFB27BE8),
+		INGREDIENT("Ingredient", 0xFF9A9A9A), DECAYING("Decays soon", 0xFFE04848), OTHER("Other", 0xFF4E5F6E);
 
 		final String label;
 		final int colour;
@@ -30,13 +30,37 @@ final class PlotLook {
 	}
 
 	static State state(Greenhouses.Snapshot s, Greenhouses.PlantSnap p, long now) {
-		if (p.placed) return State.PLACED;
 		int stage = Greenhouses.stageNow(s, p, now);
-		if (stage >= p.max) return p.mutation ? State.GROWN : State.OTHER;
+		if (p.placed || stage >= p.max) {
+			// Grown: is it dying, is it yours to take, or does it stay to grow others?
+			if (Greenhouses.decaysSoon(p, now)) return State.DECAYING;
+			if (Greenhouses.ready(s, p, now)) return State.READY;
+			return p.placed || p.ingredient ? State.INGREDIENT : State.OTHER;
+		}
+		if (Greenhouses.ready(s, p, now)) return State.READY; // Glasscorn at 7
 		Double water = Greenhouses.waterNow(s, p, now);
 		if (water != null && water <= 0) return State.NEEDS_WATER;
 		if (PlotInfo.CHORUS.equals(p.crop)) return State.CHORUS;
 		return p.mutation ? State.GROWING : State.OTHER;
+	}
+
+	/** Fully grown green, needs water blue, decay red (the extras: red when they cost you something). */
+	static int eventColour(Theme t, PlantEvents.Kind k) {
+		return switch (k) {
+			case GROWN, HARVEST, JELLY, CHARGE -> t.eventGrown;
+			case DRY -> t.eventWater;
+			case DECAY, ALOE, HUNGER, CHORUS -> t.eventDecay;
+			default -> t.textSecondary;
+		};
+	}
+
+	/** An event in its colour; if it's too long, the plants are cut short, never what happens to them. */
+	static void event(Gfx g, String text, int x, int y, int w, int colour, boolean shadow) {
+		String[] p = PlantEvents.split(text);
+		int whatW = g.width(p[1]);
+		String who = g.clip(p[0], Math.max(0, w - whatW));
+		g.text(who, x, y, colour, shadow);
+		g.text(p[1], x + g.width(who), y, colour, shadow);
 	}
 
 	/** Coloured squares with names, in one row; returns the width used. */

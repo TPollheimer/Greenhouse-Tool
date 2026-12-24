@@ -30,5 +30,5 @@
   "stamp": true,
   "stampColor": "#E6A3271F",
   "scanlines": "#00000000",
-  "hud": { "fill": "#F0EFE3C6", "border": "#FF4A2C1B", "accent": "#FFA3271F" }
+  "hud": { "fill": "#F0EFE3C6", "border": "#FF4A2C1B", "accent": "#FFA3271F", "grown": "#FF23652F", "water": "#FF1F56B0", "decay": "#FFB3261E" }
 }

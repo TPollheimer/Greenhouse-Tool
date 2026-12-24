@@ -1,5 +1,13 @@
 {
   "versions": [
+    {"version": "1.21.0", "date": "2026-12-24", "items": [
+      "New: the mod tells what's ready to harvest from what stays to grow others. It goes by your tracked flow's layout, by whether it saw the mutation grow there or you placed it, and else by the recipes. Normal crops always count as harvest.",
+      "/ght plots shows it: green is ready, grey is an ingredient (with when it may decay, or how many mutations it still has to help), red decays within a day, blue needs water. Hover a plant for its recipe and what it helps grow.",
+      "On the plot, only what's ready to harvest gets the green outline.",
+      "Show on plot turns and mirrors the layout so it fits what's already planted (Settings, HUDs, Turn to fit).",
+      "Coming up in colour: fully grown green, needs water blue, may decay red. Long lines keep what happens and shorten the plant names.",
+      "Plants with enough water to grow fully lose their water text and soil colour."
+    ]},
     {"version": "1.20.0", "date": "2026-12-24", "items": [
       "Greenhouse Tool is only about the greenhouse again. Mouse settings, the account switcher, the etherwarp zoom, menus opening with the cursor in the middle and the server textures that stay loaded are now their own mod: Universal Tool (github.com/TPollheimer/Universal-Tool).",
       "Install Universal Tool to keep them: its first start takes your saved accounts, mouse backups and settings over. /ght mouse and /ght accounts tell you where they went."

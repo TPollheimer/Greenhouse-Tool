@@ -24,7 +24,7 @@ Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`. The 
 
 - Filters: Ironman / Normal, sort by Coins / Uptime / Effort / Likes, plot count, *I have the starting items*, search, and **Every N** (how many growth cycles between your logins; coins/day are SkyShards' simulation at that frequency).
 - Click a flow to see its guide: coins/day at every login frequency, what it grows and uses, starting items, the author's description, and every plot's steps with the conditions to move on, a 10×10 picture of the layout, and the author's script notes.
-- **Show on plot**: stand on your greenhouse and press it. The mod hands the step's layout to Skyblocker (`/skyblocker garden greenhouse paste`), which draws it as ghost crops. ⟲ ⟳ rotate, ⇋ mirrors, ✕ removes the preview.
+- **Show on plot**: stand on your greenhouse and press it. The mod hands the step's layout to Skyblocker (`/skyblocker garden greenhouse paste`), which draws it as ghost crops. If something's already planted, the layout is turned and mirrored to fit it. ⟲ ⟳ rotate, ⇋ mirrors, ✕ removes the preview.
 - **Track this flow** puts the flow on the HUD and compares your real profit with what SkyShards expects.
 
 **Themes**: click the theme button in the top bar (or `/ght theme <name>`) to switch between **Greenhouse Glass**, **Botanist's Ledger** and **Night Lab**. Themes are plain JSON: drop your own into `config/greenhouse-tool/themes/` (start with `"extends": "glass"` and change only the colors you want; see `src/main/resources/assets/greenhouse-tool/themes/` for every key).
@@ -52,7 +52,7 @@ Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`. The 
 | `/ght stage <time>` | Set the time to the next growth stage by hand, e.g. `/ght stage 1h 20m` |
 | `/ght tour` | A short walk through what the mod does, with examples (offered once to new players) |
 | `/ght whatsnew` | What changed since the version you had before (a chat line offers it after an update) |
-| `/ght plots` | All your greenhouses: a coloured map of each (growing, fully grown, needs water, chorus, placed), chorus chance, what's next. Click one to see it from above: every plant as its icon with stage and water, details on hover |
+| `/ght plots` | All your greenhouses: a coloured map of each (ready to harvest, growing, needs water, chorus, ingredient, decays soon), chorus chance, what's next. Click one to see it from above: every plant as its icon with stage and water, details on hover |
 | `/ght copylayout` | Copy the plot you're on as a SkyShards Designer link (also a button in the `/ght plots` top-down view) |
 | `/ght flow next` / `back` | Move the plot you're on to the next / previous step of the tracked flow (same as ▶ ◀ in the hologram panel) |
 | `/ght flow show` / `detect` | Show this plot's step layout / work out the step again from what's planted |
@@ -87,7 +87,7 @@ A small "37/120" over every growing mutation in the greenhouse you're on; placed
 
 ### Water
 
-For every growing plant that needs water: its water level over it ("Water 45%", plus "needs water in 3h" when it would go below 0 % before it's grown: from there growth can skip stages, and at −100 % it stops) and a coloured box on its soil: black at −100 %, red getting lighter towards yellow at 0 %, then green, dark green at 100 %. The level comes from the Plant Diagnostics Tool ("Water: 45/100"), the bars Hypixel shows for a few seconds after you use a watering can, or 0 % for a plant that just appeared, and is counted down tick by tick: 20 per tick, 26 beside Water Drain (Immunity blocks the drain), plus a little for each growing Soggybud beside it. Water Retain is left out on purpose: measured in game the loss stayed at 20 beside it, and the wiki lists a bug where water modifiers don't apply while the Garden is unloaded, so counting it would warn too late; fully grown and placed plants don't drink. See [docs/MECHANICS.md](docs/MECHANICS.md) for all the Greenhouse rules the mod uses. Settings → Plant timers.
+For every growing plant that will run dry before it's grown: its water level over it ("Water 45%", plus "needs water in 3h" when it would go below 0 % before it's grown: from there growth can skip stages, and at −100 % it stops) and a coloured box on its soil: black at −100 %, red getting lighter towards yellow at 0 %, then green, dark green at 100 %. A plant with enough water to grow fully shows nothing. The level comes from the Plant Diagnostics Tool ("Water: 45/100"), the bars Hypixel shows for a few seconds after you use a watering can, or 0 % for a plant that just appeared, and is counted down tick by tick: 20 per tick, 26 beside Water Drain (Immunity blocks the drain), plus a little for each growing Soggybud beside it. Water Retain is left out on purpose: measured in game the loss stayed at 20 beside it, and the wiki lists a bug where water modifiers don't apply while the Garden is unloaded, so counting it would warn too late; fully grown and placed plants don't drink. See [docs/MECHANICS.md](docs/MECHANICS.md) for all the Greenhouse rules the mod uses. Settings → Plant timers.
 
 ### Magic Jellybean at 108/120
 
@@ -101,13 +101,24 @@ Each tick every growing Chorus Fruit jumps to a random free tile; when there are
 
 Holds back your own click (nothing is sent) when you'd break: a young chorus that isn't in the break order, or a mutation while the pest debuff is active (both on by default); a mutation that isn't harvestable yet, or any mutation while your Farming Fortune is under a threshold (both off). Settings → Chorus & protection.
 
+### Harvest or ingredient
+
+Some plants on a plot are there to be harvested, others stay to grow more mutations. The mod tells them apart like this:
+
+1. Normal crops always count as harvest.
+2. With a tracked flow that fits the plot, its layout decides: what it has you place is an ingredient, what grows on its target spots is the harvest.
+3. A mutation you placed is an ingredient.
+4. Otherwise the recipes decide: a mutation is an ingredient if another one that needs it stands, or could spawn, right next to it with the rest of its recipe around it.
+
+To know what was placed, the mod remembers per greenhouse what it saw growing (or appear on an empty cell) and what you put down yourself. Mutations that were already fully grown the first time it reads a plot have no history: those go by the layout and the recipes. `/ght plots` colours them, hovering shows what a plant helps grow and what it grows from, and on the plot everything ready to harvest gets a green outline (Settings → Plant timers).
+
 ### Coming up
 
-A small list of what's next over all your greenhouses, soonest first: when plants may decay, when growing mutations are fully grown, and when one needs water before it's grown (a plant that's grown before it would run dry isn't listed). Things of the same kind at about the same time are one line, whatever the crop or plot ("2× Magic Jellybean, 1× Lonelily needs water · Plots 4, 12"). Fully grown counts as placed, so a grown Magic Jellybean doesn't set off the 108 alert either. Harvest and Jellybean 108 stay in the tracker HUD. Snoozling asleep, Thunderling charged, Glasscorn, Aloe and Fleshtrap meat can be added under Settings → HUDs → "Plant specials too". By default it sits just left of the scoreboard; `/ght hud` moves it, R puts it back. When something on the list comes due you get one chat line and a sound.
+A small list of what's next over all your greenhouses, soonest first: when plants may decay, when growing mutations are fully grown, and when one needs water before it's grown (a plant that's grown before it would run dry isn't listed). Fully grown is green, needs water blue, may decay red. Things of the same kind at about the same time are one line, whatever the crop or plot ("2× Magic Jellybean, 1× Lonelily needs water · Plots 4, 12"). Fully grown counts as placed, so a grown Magic Jellybean doesn't set off the 108 alert either. Harvest and Jellybean 108 stay in the tracker HUD. Snoozling asleep, Thunderling charged, Glasscorn, Aloe and Fleshtrap meat can be added under Settings → HUDs → "Plant specials too". By default it sits just left of the scoreboard; `/ght hud` moves it, R puts it back. When something on the list comes due you get one chat line and a sound.
 
 Decay comes from the Diagnostics Tool's "Decay Info", and Fleshtrap's food from its bar, so a plant shows those after you've looked at it once. A crop only decays when it has no "Mutates Remaining" left *and* its decay timer has run out: while it still has mutations to go there's no decay warning, and the top-down view says how many are left. The mod counts them down itself: when a new mutation spawns on its own, the neighbours its recipe used have helped once more. All mutations of one kind on a plot share one count and one decay timer, and a timer that runs out too early is pushed back 24 h (rules and recipes from SkyShards' simulator and data, MIT). Spawns are only counted once the plot has fully loaded (20 s after you arrive), so a plant that just loads late isn't mistaken for one. Crops that never decay (Magic Jellybean and others) never get one. Greenhouses you aren't on are counted forward from when you last saw them; `/ght plots` says how long ago that was.
 
-When you join SkyBlock you get one short chat message per greenhouse with something to do: how many plants are fully grown, how many need water (now, or within 6 hours), and how many may decay within a day. It's counted forward from your last visit; click it for `/ght plots`. Nothing is sent if everything's fine. Settings → HUDs → "Summary when you join".
+When you join SkyBlock you get one short chat message per greenhouse with something to do: how many plants are ready to harvest, how many need water (now, or within 6 hours), and how many may decay within a day. It's counted forward from your last visit; click it for `/ght plots`. Nothing is sent if everything's fine. Settings → HUDs → "Summary when you join".
 
 ### Switching to a new layout, step by step
 

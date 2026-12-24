@@ -15,8 +15,8 @@ import at.tpollheimer.greenhousetool.theme.Theme;
 import at.tpollheimer.greenhousetool.util.Fmt;
 
 /**
- * {@code /ght plots}: every greenhouse you've been on, one card each. A small map of the plot (coloured by water where
- * it's known, otherwise grown / growing / placed), what's on it, and what's next. Plots you aren't on are counted
+ * {@code /ght plots}: every greenhouse you've been on, one card each. A small map of the plot (coloured by what
+ * to do: ready to harvest, growing, needs water, ingredient, decays soon), what's on it, and what's next. Plots you aren't on are counted
  * forward from when you last saw them, so they're estimates; the card says how long ago that was.
  */
 public class PlotsScreen extends BaseScreen {
@@ -82,12 +82,13 @@ public class PlotsScreen extends BaseScreen {
 		int mx = x0 + 6, my = y + 6;
 		g.fill(mx - 1, my - 1, mx + 10 * CELL + 1, my + 10 * CELL + 1, Painter.alpha(t.chipBorder, 0xA0));
 		g.fill(mx, my, mx + 10 * CELL, my + 10 * CELL, 0xFF141414);
-		int growing = 0, grown = 0, water = 0;
+		int growing = 0, grown = 0, water = 0, decaying = 0;
 		for (Greenhouses.PlantSnap pl : s.plants) {
 			PlotLook.State st = PlotLook.state(s, pl, now);
 			if (st == PlotLook.State.GROWING || st == PlotLook.State.CHORUS || st == PlotLook.State.NEEDS_WATER) growing++;
-			if (st == PlotLook.State.GROWN) grown++;
+			if (st == PlotLook.State.READY) grown++;
 			if (st == PlotLook.State.NEEDS_WATER) water++;
+			if (st == PlotLook.State.DECAYING) decaying++;
 			int cx = mx + pl.x * CELL, cy = my + pl.z * CELL;
 			g.fill(cx, cy, cx + Math.min(10 - pl.x, pl.w) * CELL - 1, cy + Math.min(10 - pl.z, pl.h) * CELL - 1, st.colour);
 		}
@@ -97,8 +98,8 @@ public class PlotsScreen extends BaseScreen {
 		g.text(name, tx, y + 6, t.heading, t.textShadow);
 		String seen = now - s.savedAt < 60_000 ? "here now" : "seen " + Fmt.duration(now - s.savedAt) + " ago";
 		g.text(seen, x1 - 6 - g.width(seen), y + 6, t.textFaint, false);
-		String summary = growing + " growing · " + grown + " fully grown" + (water > 0 ? " · " + water + " need water" : "");
-		g.text(g.clip(summary, tw), tx, y + 17, water > 0 ? t.bad : t.textSecondary, false);
+		String summary = growing + " growing · " + grown + " ready" + (water > 0 ? " · " + water + " need water" : "") + (decaying > 0 ? " · " + decaying + " decay soon" : "");
+		g.text(g.clip(summary, tw), tx, y + 17, decaying > 0 ? t.eventDecay : water > 0 ? t.eventWater : t.textSecondary, false);
 		int ly = y + 28;
 		String chorus = PlotLook.chorus(s);
 		if (chorus != null) {
@@ -111,8 +112,9 @@ public class PlotsScreen extends BaseScreen {
 		for (int k = 0; k < Math.min(chorus != null ? 2 : 3, next.size()); k++) {
 			PlantEvents.Event e = next.get(k);
 			String when = e.at() <= now ? "now" : Fmt.duration(e.at() - now);
-			g.text(when, tx, ly, e.at() <= now ? t.warn : t.textSecondary, false);
-			g.text(g.clip(e.text(), tw - whenW), tx + whenW, ly, t.text, false);
+			int colour = PlotLook.eventColour(t, e.kind());
+			g.text(when, tx, ly, e.at() <= now ? colour : t.textSecondary, false);
+			PlotLook.event(g, e.text(), tx + whenW, ly, tw - whenW, colour, false);
 			ly += 10;
 		}
 		if (hover) g.text("Open ▸", x1 - 6 - g.width("Open ▸"), y + CARD_H - 13, t.accentPrimary, false);

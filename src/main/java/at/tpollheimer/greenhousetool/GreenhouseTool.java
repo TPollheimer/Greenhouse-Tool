@@ -133,6 +133,7 @@ public class GreenhouseTool implements ClientModInitializer {
 				at.tpollheimer.greenhousetool.plants.PlotInfo.touch(hit.getBlockPos().getX(), hit.getBlockPos().getZ());
 				at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
 				at.tpollheimer.greenhousetool.plants.PlotInfo.onUse(player.getItemInHand(hand));
+				at.tpollheimer.greenhousetool.plants.PlantUses.onUseBlock(player.getItemInHand(hand), hit.getBlockPos().getX(), hit.getBlockPos().getZ());
 			}
 			return InteractionResult.PASS;
 		});

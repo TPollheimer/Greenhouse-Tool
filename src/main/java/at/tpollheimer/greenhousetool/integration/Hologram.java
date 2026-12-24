@@ -12,6 +12,8 @@ import at.tpollheimer.greenhousetool.api.SkyShardsApi;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.flow.FlowFollow;
+import at.tpollheimer.greenhousetool.flow.PlotMatch;
+import at.tpollheimer.greenhousetool.plants.PlantTimers;
 
 /**
  * The layout Skyblocker is showing on the plot, so it can be rotated, mirrored, hidden and switched to the flow's
@@ -28,13 +30,12 @@ public final class Hologram {
 	private Hologram() {
 	}
 
-	/** Pastes a flow's layout (from the window's "Show on plot"). Starts unrotated. */
+	/** Pastes a flow's layout (from the window's "Show on plot"), turned to fit what's already planted. */
 	public static void show(FlowDetail flow, int plotIndex, int stepIndex) {
 		detail = flow;
 		plot = plotIndex;
 		step = stepIndex;
-		turns = 0;
-		mirrored = false;
+		turnToFit();
 		paste();
 		FlowFollow.picked(flow, plotIndex, stepIndex);
 	}
@@ -44,14 +45,21 @@ public final class Hologram {
 	 * the same flow (the plot is set up that way).
 	 */
 	public static void showStep(FlowDetail flow, int plotIndex, int stepIndex) {
-		if (detail == null || !detail.id.equals(flow.id)) {
-			turns = 0;
-			mirrored = false;
-		}
+		boolean other = detail == null || !detail.id.equals(flow.id);
 		detail = flow;
 		plot = plotIndex;
 		step = stepIndex;
+		if (other) turnToFit();
 		paste();
+	}
+
+	/** Turns (and mirrors) the layout the way it fits the plants on the plot; unturned if nothing there tells. */
+	private static void turnToFit() {
+		FlowDetail.Step s = step();
+		int t = s == null || !ModConfig.get().layoutAutoTurn ? 0 : PlotMatch.turnFor(s.layout, PlantTimers.onPlot());
+		turns = t % 4;
+		mirrored = t >= 4;
+		if (t != 0) say("Turned to fit what's planted: " + (turns == 0 ? "" : turns * 90 + "°") + (mirrored ? (turns == 0 ? "" : ", ") + "mirrored" : "") + ".");
 	}
 
 	/** The flow whose layouts the panel steps through, or null. */
@@ -198,8 +206,7 @@ public final class Hologram {
 			detail = d;
 			plot = 0;
 			step = start;
-			turns = 0;
-			mirrored = false;
+			turnToFit();
 			if (direction != 0 && step() != null && step().code == null) {
 				cycle(direction);
 				return;

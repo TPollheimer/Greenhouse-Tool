@@ -29,5 +29,5 @@
   "chart": { "style": "line", "color": "#FF39E6FF", "border": "#FF39E6FF", "highlight": "#FFFFD76A", "axis": "#FF1D3A4A", "label": "#FF4F7586", "value": "#FF39E6FF" },
   "stamp": false,
   "scanlines": "#0939E6FF",
-  "hud": { "fill": "#F00A0F17", "border": "#FF1D3A4A", "accent": "#FF39E6FF" }
+  "hud": { "fill": "#F00A0F17", "border": "#FF1D3A4A", "accent": "#FF39E6FF", "grown": "#FF5DFF7A", "water": "#FF5AB4FF", "decay": "#FFFF5C5C" }
 }

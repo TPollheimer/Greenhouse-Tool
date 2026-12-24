@@ -44,6 +44,16 @@ public final class PlotMatch {
 	private PlotMatch() {
 	}
 
+	/**
+	 * Which way to turn a layout so it fits what's already planted (0..7), or 0 when nothing on the plot speaks for
+	 * one: empty, or no plant of the layout in its place either way.
+	 */
+	public static int turnFor(Layout layout, List<Plant> plants) {
+		if (layout == null || plants.isEmpty()) return 0;
+		Result r = best(layout, plants);
+		return r.good() + r.filled() == 0 ? 0 : r.transform();
+	}
+
 	/** The best of the eight ways the layout can lie on the plot (the untransformed one wins ties). */
 	public static Result best(Layout layout, List<Plant> plants) {
 		Result best = null;

@@ -84,6 +84,11 @@ public final class PlantTimers {
 		return cornerX == Integer.MIN_VALUE ? null : Greenhouses.get(cornerX, cornerZ);
 	}
 
+	/** What's planted on the plot you're on, the way layouts see it (empty if not on one, or not read yet). */
+	public static List<at.tpollheimer.greenhousetool.flow.PlotMatch.Plant> onPlot() {
+		return cornerX == Integer.MIN_VALUE ? List.of() : at.tpollheimer.greenhousetool.flow.FlowFollow.plants(plants);
+	}
+
 	public static void onAction() {
 		if (!SkyblockerBridge.isInGarden()) return;
 		long now = System.currentTimeMillis();
@@ -128,6 +133,7 @@ public final class PlantTimers {
 		MutationRecipes.load();
 		CellLook.load();
 		PlotInfo.load();
+		PlantUses.load();
 		Greenhouses.load();
 		try {
 			LevelRenderExtractionCallback.EVENT.register(PlantTimers::render);
@@ -204,6 +210,7 @@ public final class PlantTimers {
 			boolean settled = now - arrivedAt >= SETTLE_MS && plotLoaded(mc.level);
 			PlotInfo.onScan(plants, cornerX, cornerZ, settled);
 			at.tpollheimer.greenhousetool.flow.FlowFollow.onScan(cornerX, cornerZ, plants, settled, now);
+			PlantUses.onScan(plants, cornerX, cornerZ, StageMatcher.soils(mc.level, cornerX, cornerZ), settled, now);
 			if (dirty) save();
 			labels = buildLabels(now);
 		}
@@ -391,7 +398,8 @@ public final class PlantTimers {
 			if (covers(p, nextStep)) continue;
 			// Water: a line under the stage, and a coloured box on the soil
 			PlotInfo.Water w = PlotInfo.water(key(p));
-			if (w != null) {
+			// Enough to grow fully: nothing to do, so no text and no colour
+			if (w != null && !w.enough()) {
 				int rgb = WaterModel.colour(w.level());
 				if (cfg.waterLabels) {
 					String text = "Water " + Math.round(w.level()) + "%";
@@ -413,15 +421,19 @@ public final class PlantTimers {
 				out.add(new Label(p.top().add(0, 0.25, 0), Component.literal((ripe ? "harvest " : "break ") + order).withStyle(ChatFormatting.RED)));
 			}
 		}
-		List<Box> all = new ArrayList<>(waterBoxes);
-		all.addAll(grownBoxes);
-		boxes = all;
 		long jellyEta = -1;
 		long cycle = ModConfig.get().cycleMillis();
 		long nextTick = HarvestTracker.nextStageAt(now);
 		for (StageMatcher.Found p : plants) {
 			StageTable.Crop crop = p.crop();
-			if (!crop.mutation() || p.placed() || crop.maxStage() <= 1 || covers(p, nextStep)) continue;
+			if (covers(p, nextStep)) continue;
+			// Ready to harvest (not the ones that stay to grow others): a green outline
+			if (cfg.highlightGrown && ready(p)) {
+				double x0 = cornerX + p.x(), z0 = cornerZ + p.z();
+				grownBoxes.add(new Box(new AABB(x0 + 0.02, StageMatcher.SOIL_Y + 1.0, z0 + 0.02, x0 + crop.w() - 0.02,
+						Math.max(StageMatcher.SOIL_Y + 2.0, p.top().y), z0 + crop.h() - 0.02), GROWN_RGB, false));
+			}
+			if (!crop.mutation() || p.placed() || crop.maxStage() <= 1) continue;
 			int max = crop.maxStage();
 			int from = p.from(), to = p.to();
 			Known k = known.get(key(p));
@@ -430,15 +442,8 @@ public final class PlantTimers {
 				// The tool's reading counted on, as long as the look still agrees with it
 				if (seen >= from && seen <= to) from = to = seen;
 			}
-			// Fully grown counts as placed: no stage label, no 108 alert; a green outline if you want it
-			if (from >= max) {
-				if (cfg.highlightGrown) {
-					double x0 = cornerX + p.x(), z0 = cornerZ + p.z();
-					grownBoxes.add(new Box(new AABB(x0 + 0.02, StageMatcher.SOIL_Y + 1.0, z0 + 0.02, x0 + crop.w() - 0.02,
-							Math.max(StageMatcher.SOIL_Y + 2.0, p.top().y), z0 + crop.h() - 0.02), GROWN_RGB, false));
-				}
-				continue;
-			}
+			// Fully grown: no stage label, no 108 alert
+			if (from >= max) continue;
 			// Magic Jellybean: 108/120 is when to switch plots (judged by the lowest stage it can be at, so never early)
 			boolean jelly108 = JellyAlert.reached(crop, from);
 			if (JellyAlert.CROP.equals(crop.name())) {
@@ -450,9 +455,17 @@ public final class PlantTimers {
 			ChatFormatting colour = jelly108 ? ChatFormatting.LIGHT_PURPLE : from == to ? ChatFormatting.YELLOW : ChatFormatting.GOLD;
 			out.add(new Label(p.top(), Component.literal(text).withStyle(colour)));
 		}
+		List<Box> all = new ArrayList<>(waterBoxes);
+		all.addAll(grownBoxes);
+		boxes = all;
 		JellyAlert.update(jellyEta);
 		Greenhouses.update(cornerX, cornerZ, plants, now);
 		return out;
+	}
+
+	/** Grown and there to be harvested. */
+	private static boolean ready(StageMatcher.Found p) {
+		return !p.placed() && Greenhouses.harvestable(p.crop().name(), stageNow(p), p.crop().maxStage()) && !PlantUses.of(key(p)).ingredient();
 	}
 
 	/** Whether the plant covers the layout switch's next cell (same corner as Skyblocker's paste: ours + 0). */

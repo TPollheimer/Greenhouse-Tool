@@ -98,6 +98,36 @@ class FlowFollowTest {
 	}
 
 	@Test
+	void showOnPlotTurnsToFitWhatsPlanted() {
+		Layout l = Layout.decode(CHLORONITE);
+		for (int t = 0; t < 8; t++) {
+			// Half of it planted, turned every way: the turn it picks puts every plant on its place
+			List<PlotMatch.Plant> all = plantsOf(PlotMatch.transform(l.placements(), t), false);
+			List<PlotMatch.Plant> half = all.subList(0, all.size() / 2);
+			PlotMatch.Result r = PlotMatch.match(l, half, PlotMatch.turnFor(l, half));
+			assertTrue(r.inTheWay().isEmpty(), "turn " + t);
+			assertEquals(0, r.stray(), "turn " + t);
+		}
+		assertEquals(0, PlotMatch.turnFor(l, List.of()));
+		assertEquals(0, PlotMatch.turnFor(l, List.of(new PlotMatch.Plant("godseed", 3, 4, 1, 1, 40, true, false))));
+		assertEquals(0, PlotMatch.turnFor(null, plantsOf(l.placements(), false)));
+	}
+
+	/** Our turning is the same as Skyblocker's (GroundGrid has its formulas), so what we pick is what it shows. */
+	@Test
+	void turnsLikeSkyblocker() {
+		Layout l = Layout.decode(CHLORONITE);
+		for (int t = 0; t < 8; t++) {
+			var grid = at.tpollheimer.greenhousetool.data.GroundGrid.of(l).transformed(t % 4, t >= 4);
+			int[][] kind = new int[10][10];
+			for (int[] col : kind) java.util.Arrays.fill(col, -1);
+			for (Layout.Placement p : PlotMatch.transform(l.placements(), t))
+				for (int r = 0; r < p.size(); r++) for (int c = 0; c < p.size(); c++) kind[p.col() + c][p.row() + r] = p.target() ? 0 : 1;
+			for (int x = 0; x < 10; x++) assertArrayEquals(kind[x], grid.kind[x], "turn " + t + " column " + x);
+		}
+	}
+
+	@Test
 	void missingAndInTheWay() {
 		Layout l = Layout.decode(SCOURROOT);
 		List<PlotMatch.Plant> plot = new ArrayList<>(plantsOf(l.placements(), false));

@@ -34,6 +34,7 @@ import at.tpollheimer.greenhousetool.plants.PlantStages;
 import at.tpollheimer.greenhousetool.plants.PlantTimers;
 import at.tpollheimer.greenhousetool.plants.ProfileData;
 import at.tpollheimer.greenhousetool.plants.StageMatcher;
+import at.tpollheimer.greenhousetool.plants.Usage;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
 import at.tpollheimer.greenhousetool.util.SafeFiles;
 
@@ -334,7 +335,7 @@ public final class FlowFollow {
 	}
 
 	/** The plants read off the plot, as layout items (pieces the layout codes don't know are left out). */
-	private static List<PlotMatch.Plant> plants(List<StageMatcher.Found> found) {
+	public static List<PlotMatch.Plant> plants(List<StageMatcher.Found> found) {
 		List<PlotMatch.Plant> out = new ArrayList<>();
 		for (StageMatcher.Found f : found) {
 			String id = idOf(f.crop().name());
@@ -481,6 +482,18 @@ public final class FlowFollow {
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't save flow-follow.json: {}", e.toString());
 		}
+	}
+
+	/** What the step this plot is on has where a plant stands: ingredient, target, or nothing about it. */
+	public static Usage.InLayout inLayout(int cx, int cz, String crop, int row, int col) {
+		Status s = status;
+		if (s == null || s.match() == null || !Greenhouses.keyOf(cx, cz).equals(corner) || s.match().score() < STALE_FIT) return Usage.InLayout.NONE;
+		String id = idOf(crop);
+		if (id == null) return Usage.InLayout.NONE;
+		for (Layout.Placement p : s.match().placed()) {
+			if (p.row() == row && p.col() == col && PlotMatch.same(p.itemId(), id)) return p.target() ? Usage.InLayout.TARGET : Usage.InLayout.INGREDIENT;
+		}
+		return Usage.InLayout.NONE;
 	}
 
 	/** For the in-game test. */

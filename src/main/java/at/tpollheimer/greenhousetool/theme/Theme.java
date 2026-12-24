@@ -62,6 +62,8 @@ public final class Theme {
 	public boolean stamp;
 	public int stampColor;
 	public int hudFill, hudBorder, hudAccent;
+	/** What an event is about: fully grown, needs water, may decay. */
+	public int eventGrown = 0xFF6BE675, eventWater = 0xFF7DBBFF, eventDecay = 0xFFFF7B7B;
 
 	/** Reads a theme; missing values come from {@code base} (null = built-in defaults). */
 	public static Theme parse(JsonObject o, Theme base) {
@@ -188,6 +190,9 @@ public final class Theme {
 			t.hudFill = col(hud, "fill", t.hudFill);
 			t.hudBorder = col(hud, "border", t.hudBorder);
 			t.hudAccent = col(hud, "accent", t.hudAccent);
+			t.eventGrown = col(hud, "grown", t.eventGrown);
+			t.eventWater = col(hud, "water", t.eventWater);
+			t.eventDecay = col(hud, "decay", t.eventDecay);
 		}
 		return t;
 	}
