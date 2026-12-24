@@ -142,6 +142,15 @@ public class MouseScreen extends BaseScreen {
 				head = "No Kone Aimo found";
 				body = "Plug in the ROCCAT Kone Aimo (Remastered / 16K, USB 1e7d:2e2c) and press Try again. Other ROCCAT mice aren't supported yet.";
 			}
+			case NOT_SUPPORTED -> {
+				var f = MouseService.unsupported().isEmpty() ? null : MouseService.unsupported().getFirst();
+				head = "Found " + (f == null ? "a ROCCAT / Turtle Beach mouse" : f.name() + " (USB " + f.usbId() + ")") + ": not supported yet";
+				body = "Every model stores its settings its own way, and this one's hasn't been published yet, so the mod won't write to it. "
+						+ "The details below are read-only (nothing was sent to the mouse); they show which protocol it uses. Copy them and send them over to look into supporting it.";
+				if (f != null && f.name().toLowerCase(java.util.Locale.ROOT).contains("kone ii")) {
+					body += " Meanwhile, without any app: hold the left, middle and right buttons and the DPI button (DPI+ on the wired Kone II) for 3 seconds to change DPI, polling rate and lighting on the mouse itself (Turtle Beach's driverless setup).";
+				}
+			}
 			case NO_PERMISSION -> {
 				head = "Linux needs to let you open the mouse (once)";
 				body = "Run this in a terminal one time (it asks for your password; that's sudo, not the game), then unplug the mouse, plug it back in and press Try again:";
@@ -169,6 +178,27 @@ public class MouseScreen extends BaseScreen {
 				Platform.copy(UDEV_COMMAND);
 				copied = true;
 			}, "It adds a udev rule that lets the logged-in user (you) open this mouse, nothing else");
+			y += 22;
+		}
+		if (kind == KoneAimo.Problem.Kind.NOT_SUPPORTED && !MouseService.unsupported().isEmpty()) {
+			var f = MouseService.unsupported().getFirst();
+			y += 4;
+			for (var i : f.interfaces()) {
+				g.text("Interface " + i.number() + " (" + i.node() + ")", x, y, t.textSecondary, false);
+				y += 10;
+				for (String line : i.descriptorSummary().split("\n")) {
+					if (y > y1 - 70) break;
+					g.text(g.clip(line, textW - 10), x + 8, y, t.textFaint, false);
+					y += 10;
+				}
+			}
+			y += 6;
+			p.button(x, y, 0, copied ? "Copied ✔" : "Copy details", t.accentPlots, false, true, () -> {
+				StringBuilder all = new StringBuilder();
+				for (var m : MouseService.unsupported()) all.append(m.details()).append('\n');
+				Platform.copy(all.toString());
+				copied = true;
+			}, "Name, USB ids and what the mouse says about its data reports (read from Linux, not from the mouse)");
 			y += 22;
 		}
 		if (kind != KoneAimo.Problem.Kind.NOT_LINUX) p.button(x, y + 6, 0, "Try again", t.accentPrimary, false, true, MouseService::connect, null);

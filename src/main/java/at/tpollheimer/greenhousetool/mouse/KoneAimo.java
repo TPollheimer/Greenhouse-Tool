@@ -34,7 +34,7 @@ public final class KoneAimo implements AimoDevice {
 	/** Why the mouse can't be used. */
 	public static final class Problem extends IOException {
 		public enum Kind {
-			NOT_LINUX, NOT_FOUND, NO_PERMISSION, FAILED
+			NOT_LINUX, NOT_FOUND, NOT_SUPPORTED, NO_PERMISSION, FAILED
 		}
 
 		public final Kind kind;

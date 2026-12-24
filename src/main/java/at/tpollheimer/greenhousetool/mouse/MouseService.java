@@ -48,8 +48,11 @@ public final class MouseService {
 	private static volatile KoneAimo.Problem.Kind problem;
 	private static volatile Profile[] profiles = new Profile[AimoDevice.PROFILES];
 	private static volatile int active = -1;
+	/** ROCCAT / Turtle Beach mice found that the mod can't change (yet). */
+	private static volatile List<MouseFinder.Found> unsupported = List.of();
 	private static Session session;
 	private static Supplier<AimoDevice> testDevice;
+	private static MouseFinder.Found testUnsupported;
 
 	private MouseService() {
 	}
@@ -67,6 +70,10 @@ public final class MouseService {
 		return problem;
 	}
 
+	public static List<MouseFinder.Found> unsupported() {
+		return unsupported;
+	}
+
 	public static Profile profile(int p) {
 		return profiles[p];
 	}
@@ -81,6 +88,12 @@ public final class MouseService {
 		state = State.IDLE;
 	}
 
+	/** For the in-game test: as if only this unsupported mouse were plugged in (null: back to normal). */
+	public static void unsupportedForTest(MouseFinder.Found found) {
+		testUnsupported = found;
+		state = State.IDLE;
+	}
+
 	/** Opens the mouse and reads every profile (backing them up first if there's no backup yet). */
 	public static void connect() {
 		if (state == State.WORKING) return;
@@ -90,7 +103,19 @@ public final class MouseService {
 		run("Reading the mouse…", () -> {
 			if (session != null) session.dev.close();
 			session = null;
-			AimoDevice dev = testDevice != null ? testDevice.get() : KoneAimo.open();
+			AimoDevice dev;
+			try {
+				if (testUnsupported != null) throw new KoneAimo.Problem(KoneAimo.Problem.Kind.NOT_FOUND, "test");
+				dev = testDevice != null ? testDevice.get() : KoneAimo.open();
+			} catch (KoneAimo.Problem e) {
+				if (e.kind != KoneAimo.Problem.Kind.NOT_FOUND) throw e;
+				// Not the Kone Aimo: is another ROCCAT / Turtle Beach mouse plugged in? Name it
+				List<MouseFinder.Found> others = testUnsupported != null ? List.of(testUnsupported)
+						: MouseFinder.find().stream().filter(f -> !f.supported()).toList();
+				unsupported = others;
+				if (others.isEmpty()) throw e;
+				throw new KoneAimo.Problem(KoneAimo.Problem.Kind.NOT_SUPPORTED, "Found " + others.getFirst().name() + " (USB " + others.getFirst().usbId() + "): not supported yet");
+			}
 			if (dev == null) throw new KoneAimo.Problem(KoneAimo.Problem.Kind.NO_PERMISSION, "No permission to open /dev/hidraw-test");
 			session = new Session(dev, backupDir());
 			Path made = session.ensureBackup();

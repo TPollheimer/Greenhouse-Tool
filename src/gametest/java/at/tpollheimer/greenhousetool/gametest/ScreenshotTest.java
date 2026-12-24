@@ -284,7 +284,17 @@ public class ScreenshotTest implements FabricClientGameTest {
 		context.setScreen(() -> new at.tpollheimer.greenhousetool.ui.MouseScreen(null));
 		context.waitTicks(6);
 		context.takeScreenshot("mouse-permission");
-		context.runOnClient(mc -> at.tpollheimer.greenhousetool.mouse.MouseService.useForTest(null));
+		// An unsupported mouse: named, with its read-only details
+		context.runOnClient(mc -> at.tpollheimer.greenhousetool.mouse.MouseService.unsupportedForTest(new at.tpollheimer.greenhousetool.mouse.MouseFinder.Found(
+				"Turtle Beach Kone II Air", 0x1E7D, 0x2C00, java.util.List.of(new at.tpollheimer.greenhousetool.mouse.MouseFinder.Interface("/dev/hidraw3", 2,
+						"usage pages: 0x0001, 0xff00\nfeature 0x00: 64 bytes\ninput 0x01: 8 bytes\n", "0600ff0901")))));
+		context.setScreen(() -> new at.tpollheimer.greenhousetool.ui.MouseScreen(null));
+		context.waitTicks(6);
+		context.takeScreenshot("mouse-unsupported");
+		context.runOnClient(mc -> {
+			at.tpollheimer.greenhousetool.mouse.MouseService.unsupportedForTest(null);
+			at.tpollheimer.greenhousetool.mouse.MouseService.useForTest(null);
+		});
 		context.setScreen(() -> null);
 	}
 
