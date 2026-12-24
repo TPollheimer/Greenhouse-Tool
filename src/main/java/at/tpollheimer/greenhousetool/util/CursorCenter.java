@@ -19,6 +19,8 @@ public final class CursorCenter {
 	static final int HOLD_FRAMES = 2;
 	private static long holdUntil;
 	private static int framesLeft;
+	/** Frames seen (for the in-game test: proves the frame hook is in). */
+	private static long frames;
 
 	private CursorCenter() {
 	}
@@ -38,7 +40,12 @@ public final class CursorCenter {
 
 	/** A new frame starts. */
 	public static void frame() {
+		frames++;
 		if (framesLeft > 0) framesLeft--;
+	}
+
+	public static long framesSeen() {
+		return frames;
 	}
 
 	/** Puts the real cursor in the middle of the window (again: after the window has really freed it). */

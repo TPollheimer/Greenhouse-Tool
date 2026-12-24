@@ -56,6 +56,51 @@ public class CursorTest implements FabricClientGameTest {
 			double[] moved = context.computeOnClient(CursorTest::fromCenter);
 			check(Math.abs(moved[0] - 120) < 1 && Math.abs(moved[1] - 40) < 1, "the mouse doesn't move normally after the menu opened: " + fmt(moved));
 
+			// 3b. The frame hook is in (the pause ends after the next frame, not only at the 50 ms cap)
+			long f0 = context.computeOnClient(mc -> at.tpollheimer.greenhousetool.util.CursorCenter.framesSeen());
+			context.waitTicks(2);
+			long f1 = context.computeOnClient(mc -> at.tpollheimer.greenhousetool.util.CursorCenter.framesSeen());
+			log("frames counted over 2 ticks: " + (f1 - f0));
+			check(f1 - f0 >= 1, "the frame hook isn't running");
+			context.runOnClient(mc -> at.tpollheimer.greenhousetool.compat.Platform.setScreen(null));
+			context.waitTicks(3);
+
+			// 3c. Many opens in a row, each with a burst of late movement of random size and direction
+			java.util.Random rnd = new java.util.Random(1224);
+			double worst = 0;
+			for (int run = 0; run < 20; run++) {
+				int burst = 1 + rnd.nextInt(5);
+				double[][] moves = new double[burst][];
+				for (int i = 0; i < burst; i++) moves[i] = new double[] {rnd.nextDouble() * center[0] * 2, rnd.nextDouble() * center[1] * 2};
+				double[] landed = context.computeOnClient(mc -> openWithBurst(mc, moves));
+				worst = Math.max(worst, Math.hypot(landed[0], landed[1]));
+				context.runOnClient(mc -> at.tpollheimer.greenhousetool.compat.Platform.setScreen(null));
+				context.waitTicks(1);
+			}
+			log("20 opens with bursts of late movement: worst " + String.format(java.util.Locale.ROOT, "%.1f", worst) + " px from the middle");
+			check(worst < 1, "a menu opened off-centre: " + worst + " px");
+
+			// 3d. Moving on right after: smooth from the middle, never a jump bigger than the step
+			context.computeOnClient(mc -> openWithBurst(mc, new double[][] {{5, 5}}));
+			context.waitTicks(2);
+			double biggest = 0;
+			double[] prev = context.computeOnClient(CursorTest::fromCenter);
+			for (int i = 1; i <= 15; i++) {
+				context.getInput().setCursorPos(center[0] + i * 3, center[1] + i * 2);
+				double[] now = context.computeOnClient(CursorTest::fromCenter);
+				biggest = Math.max(biggest, Math.hypot(now[0] - prev[0], now[1] - prev[1]));
+				prev = now;
+			}
+			log("moving on after the menu opened: biggest step " + String.format(java.util.Locale.ROOT, "%.1f", biggest) + " px (each move is 3.6 px)");
+			check(biggest < 4, "the cursor jumped after the menu opened: " + biggest + " px");
+
+			// 3e. Close and reopen at once: still in the middle
+			context.runOnClient(mc -> at.tpollheimer.greenhousetool.compat.Platform.setScreen(null));
+			double[] reopened = context.computeOnClient(mc -> openWithBurst(mc, new double[][] {{10, 10}, {900, 500}}));
+			log("closed and reopened at once: " + fmt(reopened));
+			check(Math.hypot(reopened[0], reopened[1]) < 1, "reopening at once put the cursor off-centre: " + fmt(reopened));
+			context.waitTicks(2);
+
 			// 4. Moving from one menu to another keeps the cursor where it is
 			context.runOnClient(mc -> at.tpollheimer.greenhousetool.compat.Platform.setScreen(new InventoryScreen(mc.player)));
 			context.getInput().setCursorPos(center[0] + 60, center[1] + 30);
@@ -89,6 +134,30 @@ public class CursorTest implements FabricClientGameTest {
 			// 26.3: (window, x, y, dx, dy); 26.2: (window, x, y)
 			if (onMove.getParameterCount() == 5) onMove.invoke(mouse, mc.getWindow().handle(), 20.0, 15.0, 20.0 - cx, 15.0 - cy);
 			else onMove.invoke(mouse, mc.getWindow().handle(), 20.0, 15.0);
+			return fromCenter(mc);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("Cursor test setup failed", e);
+		}
+	}
+
+	/** Opens the inventory from playing, then delivers these late movements (absolute positions). */
+	private static double[] openWithBurst(Minecraft mc, double[][] moves) {
+		try {
+			MouseHandler mouse = mc.mouseHandler;
+			Field grabbed = MouseHandler.class.getDeclaredField("mouseGrabbed");
+			grabbed.setAccessible(true);
+			grabbed.setBoolean(mouse, true);
+			at.tpollheimer.greenhousetool.compat.Platform.setScreen(new InventoryScreen(mc.player));
+			Method onMove = null;
+			for (Method m : MouseHandler.class.getDeclaredMethods()) if (m.getName().equals("onMove") && (m.getParameterCount() == 5 || m.getParameterCount() == 3)) onMove = m;
+			onMove.setAccessible(true);
+			for (double[] p : moves) {
+				Field x = MouseHandler.class.getDeclaredField("xpos"), y = MouseHandler.class.getDeclaredField("ypos");
+				x.setAccessible(true);
+				y.setAccessible(true);
+				if (onMove.getParameterCount() == 5) onMove.invoke(mouse, mc.getWindow().handle(), p[0], p[1], p[0] - x.getDouble(mouse), p[1] - y.getDouble(mouse));
+				else onMove.invoke(mouse, mc.getWindow().handle(), p[0], p[1]);
+			}
 			return fromCenter(mc);
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("Cursor test setup failed", e);
