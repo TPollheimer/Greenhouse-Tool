@@ -49,6 +49,14 @@ public abstract class BaseScreen extends Screen {
 		return key(keyCode);
 	}
 
+	/**
+	 * A key by its Minecraft name ("key.keyboard.a", the same on every version) with the modifiers held as HID bits
+	 * (Ctrl 1, Shift 2, Alt 4). Asked before {@link #key(int, boolean)}.
+	 */
+	protected boolean keyNamed(String name, int hidModifiers) {
+		return false;
+	}
+
 	protected boolean release(double x, double y, int button) {
 		return false;
 	}
@@ -81,6 +89,8 @@ public abstract class BaseScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		int mods = (event.hasControlDown() ? 1 : 0) | (event.hasShiftDown() ? 2 : 0) | (event.hasAltDown() ? 4 : 0);
+		if (keyNamed(InputConstants.getKey(event).getName(), mods)) return true;
 		if (key(event.key(), (event.modifiers() & 1) != 0)) return true; // 1 = GLFW_MOD_SHIFT
 		return super.keyPressed(event);
 	}

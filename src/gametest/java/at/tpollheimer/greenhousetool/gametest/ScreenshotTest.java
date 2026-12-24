@@ -258,6 +258,33 @@ public class ScreenshotTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(2, 1078);
 		context.waitTicks(3);
 		context.takeScreenshot("plot-detail");
+		// The mouse screen, with a stand-in Kone Aimo
+		context.runOnClient(mc -> at.tpollheimer.greenhousetool.mouse.MouseService.useForTest(at.tpollheimer.greenhousetool.mouse.FakeAimo::new));
+		var mouse = context.computeOnClient(mc -> new at.tpollheimer.greenhousetool.ui.MouseScreen(null));
+		context.setScreen(() -> mouse);
+		context.getInput().setCursorPos(2, 1078);
+		for (int i = 0; i < 40 && context.computeOnClient(mc -> at.tpollheimer.greenhousetool.mouse.MouseService.state()) != at.tpollheimer.greenhousetool.mouse.MouseService.State.READY; i++) context.waitTicks(2);
+		String[] names = {"mouse-performance", "mouse-lighting", "mouse-buttons"};
+		for (int tab = 0; tab < 3; tab++) {
+			final int tb = tab;
+			context.runOnClient(mc -> mouse.showForTest(tb, false, -1, false));
+			context.waitTicks(2);
+			context.takeScreenshot(names[tab]);
+		}
+		context.runOnClient(mc -> mouse.showForTest(2, true, 19, false));
+		context.waitTicks(2);
+		context.takeScreenshot("mouse-buttons-picker");
+		context.runOnClient(mc -> mouse.showForTest(2, true, 19, true));
+		context.waitTicks(2);
+		context.takeScreenshot("mouse-buttons-key");
+		context.runOnClient(mc -> {
+			at.tpollheimer.greenhousetool.mouse.MouseService.useForTest(() -> null);
+			at.tpollheimer.greenhousetool.mouse.MouseService.connect();
+		});
+		context.setScreen(() -> new at.tpollheimer.greenhousetool.ui.MouseScreen(null));
+		context.waitTicks(6);
+		context.takeScreenshot("mouse-permission");
+		context.runOnClient(mc -> at.tpollheimer.greenhousetool.mouse.MouseService.useForTest(null));
 		context.setScreen(() -> null);
 	}
 

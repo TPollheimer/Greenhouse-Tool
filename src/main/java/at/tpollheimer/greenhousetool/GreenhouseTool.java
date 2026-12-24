@@ -233,6 +233,7 @@ public class GreenhouseTool implements ClientModInitializer {
 				.then(ClientCommands.literal("settings").executes(ctx -> open(new SettingsScreen(null))))
 				.then(ClientCommands.literal("plots").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.PlotsScreen(null))))
 				.then(ClientCommands.literal("whatsnew").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.WhatsNewScreen(null))))
+				.then(ClientCommands.literal("mouse").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.MouseScreen(null))))
 				.then(ClientCommands.literal("tour").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.TourScreen(null))))
 				.then(ClientCommands.literal("copylayout").executes(ctx -> {
 					var plot = at.tpollheimer.greenhousetool.plants.PlantTimers.currentPlot();
