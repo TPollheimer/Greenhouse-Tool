@@ -84,6 +84,12 @@ public class MouseScreen extends BaseScreen {
 		g.fill(x0 + 6, top - 3, x1 - 6, top - 2, Painter.alpha(t.chipBorder, 0x80));
 		if (System.currentTimeMillis() > confirmUntil) confirming = null;
 
+		if (MouseService.state() == MouseService.State.PROBLEM || MouseService.activeProfile() < 0) {
+			settings = null;
+			buttons = null;
+			loadedFrom = null;
+			editing = -1;
+		}
 		syncFromService();
 		if (settings == null) {
 			drawNotReady(p, g, t, x0, top, x1, y1);
@@ -337,7 +343,7 @@ public class MouseScreen extends BaseScreen {
 			picking = -1;
 			capturing = false;
 		}, null);
-		int w = Math.min(380, x1 - x0 - 20), h = 168;
+		int w = Math.min(380, x1 - x0 - 20), h = capturing ? 72 : 168;
 		int px = (x0 + x1 - w) / 2, py = Math.max(top, (top + y1 - h) / 2);
 		g.fill(px - 2, py - 2, px + w + 2, py + h + 2, Painter.alpha(0x000000, 0xC0));
 		p.panel(t.panel, px, py, px + w, py + h);

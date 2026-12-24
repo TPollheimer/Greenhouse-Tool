@@ -84,6 +84,9 @@ public final class MouseService {
 	/** Opens the mouse and reads every profile (backing them up first if there's no backup yet). */
 	public static void connect() {
 		if (state == State.WORKING) return;
+		// Forget the last connection's profiles first: if this one fails, nothing stale is shown or saved
+		profiles = new Profile[AimoDevice.PROFILES];
+		active = -1;
 		run("Reading the mouse…", () -> {
 			if (session != null) session.dev.close();
 			session = null;

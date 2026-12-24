@@ -1,5 +1,9 @@
 {
   "versions": [
+    {"version": "1.19.0", "date": "2026-12-24", "items": [
+      "New: /ght mouse changes the ROCCAT Kone Aimo (Remastered / 16K) like ROCCAT Swarm, in game, on Linux: profiles, DPI stages, polling rate, lighting and all 12 buttons plus Easy-Shift. Saved on the mouse.",
+      "Before the first write all 5 profiles are backed up (Back up now / Restore last backup); every write is read back and checked. Setup needs a one-time udev rule: the screen shows the command."
+    ]},
     {"version": "1.18.0", "date": "2026-12-24", "items": [
       "Fixed: Zoomify (and other zoom mods) slowed the mouse but didn't zoom. The etherwarp zoom replaced the field of view outright, which dropped their zoom every frame. Now the two stack.",
       "The etherwarp zoom only zooms when you aim at a block you can warp to: none when you look at the sky or past 61 blocks (setting: Up to).",
