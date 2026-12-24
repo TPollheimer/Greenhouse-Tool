@@ -1,7 +1,5 @@
 package at.tpollheimer.greenhousetool.util;
 
-import org.lwjgl.glfw.GLFW;
-
 import net.minecraft.client.Minecraft;
 
 import at.tpollheimer.greenhousetool.config.ModConfig;
@@ -36,7 +34,7 @@ public final class CursorCenter {
 	/** Puts the real cursor in the middle of the window (again: after the window has really freed it). */
 	public static void recenter(Minecraft mc) {
 		var w = mc.getWindow();
-		GLFW.glfwSetCursorPos(w.handle(), w.getScreenWidth() / 2.0, w.getScreenHeight() / 2.0);
+		at.tpollheimer.greenhousetool.compat.Platform.warpCursor(w.getScreenWidth() / 2.0, w.getScreenHeight() / 2.0);
 	}
 
 	public static double centerX(Minecraft mc) {

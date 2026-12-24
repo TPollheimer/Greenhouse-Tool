@@ -33,6 +33,12 @@ public final class Platform {
 		return Minecraft.getInstance().gui.screen();
 	}
 
+	/** Puts the real (system) cursor at this point of the window. */
+	public static void warpCursor(double x, double y) {
+		var w = Minecraft.getInstance().getWindow();
+		org.lwjgl.glfw.GLFW.glfwSetCursorPos(w.handle(), x, y);
+	}
+
 	public static void setScreen(Screen screen) {
 		Minecraft.getInstance().gui.setScreen(screen);
 	}

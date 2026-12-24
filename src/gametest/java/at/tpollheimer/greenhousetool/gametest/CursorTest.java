@@ -3,8 +3,6 @@ package at.tpollheimer.greenhousetool.gametest;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
-import org.lwjgl.glfw.GLFW;
-
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -35,7 +33,7 @@ public class CursorTest implements FabricClientGameTest {
 			boolean reproduced = Math.hypot(off[0], off[1]) > 50;
 			log(reproduced ? "REPRODUCED: late movement drags the cursor off when a menu opens" : "not reproduced");
 			context.takeScreenshot("cursor-without-fix");
-			context.runOnClient(mc -> mc.setScreen(null));
+			context.runOnClient(mc -> at.tpollheimer.greenhousetool.compat.Platform.setScreen(null));
 			context.waitTicks(10);
 
 			// 2. With the fix
@@ -44,8 +42,11 @@ public class CursorTest implements FabricClientGameTest {
 			log("with the fix: cursor " + fmt(on) + " from the middle");
 			check(Math.hypot(on[0], on[1]) < 1, "with the fix the cursor still moved off: " + fmt(on));
 			double[] real = context.computeOnClient(CursorTest::realCursorFromCenter);
-			log("real (GLFW) cursor " + fmt(real) + " from the middle");
-			check(Math.hypot(real[0], real[1]) < 2, "the real cursor isn't in the middle: " + fmt(real));
+			if (real == null) log("real cursor: not readable here (no GLFW on this version)");
+			else {
+				log("real (GLFW) cursor " + fmt(real) + " from the middle");
+				check(Math.hypot(real[0], real[1]) < 2, "the real cursor isn't in the middle: " + fmt(real));
+			}
 			context.takeScreenshot("cursor-with-fix");
 
 			// 3. Right after, the mouse works normally
@@ -56,13 +57,13 @@ public class CursorTest implements FabricClientGameTest {
 			check(Math.abs(moved[0] - 120) < 1 && Math.abs(moved[1] - 40) < 1, "the mouse doesn't move normally after the menu opened: " + fmt(moved));
 
 			// 4. Moving from one menu to another keeps the cursor where it is
-			context.runOnClient(mc -> mc.setScreen(new InventoryScreen(mc.player)));
+			context.runOnClient(mc -> at.tpollheimer.greenhousetool.compat.Platform.setScreen(new InventoryScreen(mc.player)));
 			context.getInput().setCursorPos(center[0] + 60, center[1] + 30);
 			double[] kept = context.computeOnClient(CursorTest::fromCenter);
 			check(Math.abs(kept[0] - 60) < 1 && Math.abs(kept[1] - 30) < 1, "moving between menus doesn't keep the cursor: " + fmt(kept));
 
 			context.runOnClient(mc -> {
-				mc.setScreen(null);
+				at.tpollheimer.greenhousetool.compat.Platform.setScreen(null);
 				ModConfig.get().centerCursor = before;
 			});
 			context.waitTicks(5);
@@ -79,7 +80,7 @@ public class CursorTest implements FabricClientGameTest {
 			Field grabbed = MouseHandler.class.getDeclaredField("mouseGrabbed");
 			grabbed.setAccessible(true);
 			grabbed.setBoolean(mouse, true); // as when playing (the test window may not have focus to really capture it)
-			mc.setScreen(new InventoryScreen(mc.player));
+			at.tpollheimer.greenhousetool.compat.Platform.setScreen(new InventoryScreen(mc.player));
 			double cx = mc.getWindow().getScreenWidth() / 2.0, cy = mc.getWindow().getScreenHeight() / 2.0;
 			Method onMove = null;
 			for (Method m : MouseHandler.class.getDeclaredMethods()) if (m.getName().equals("onMove") && m.getParameterCount() == 5) onMove = m;
@@ -103,10 +104,16 @@ public class CursorTest implements FabricClientGameTest {
 		}
 	}
 
+	/** The system cursor from the middle (GLFW, 26.2), or null where there's no GLFW (26.3 uses SDL3). */
 	private static double[] realCursorFromCenter(Minecraft mc) {
-		double[] x = new double[1], y = new double[1];
-		GLFW.glfwGetCursorPos(mc.getWindow().handle(), x, y);
-		return new double[] {x[0] - mc.getWindow().getScreenWidth() / 2.0, y[0] - mc.getWindow().getScreenHeight() / 2.0};
+		try {
+			Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW");
+			double[] x = new double[1], y = new double[1];
+			glfw.getMethod("glfwGetCursorPos", long.class, double[].class, double[].class).invoke(null, mc.getWindow().handle(), x, y);
+			return new double[] {x[0] - mc.getWindow().getScreenWidth() / 2.0, y[0] - mc.getWindow().getScreenHeight() / 2.0};
+		} catch (ReflectiveOperationException | LinkageError e) {
+			return null;
+		}
 	}
 
 	private static String fmt(double[] v) {

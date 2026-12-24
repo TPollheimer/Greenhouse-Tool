@@ -32,6 +32,11 @@ public final class Platform {
 		return Minecraft.getInstance().gui.screen();
 	}
 
+	/** Puts the real (system) cursor at this point of the window. */
+	public static void warpCursor(double x, double y) {
+		// SDL3 (26.3): the game warps the cursor itself when a menu frees it; nothing extra to do here
+	}
+
 	public static void setScreen(Screen screen) {
 		Minecraft.getInstance().gui.setScreen(screen);
 	}
