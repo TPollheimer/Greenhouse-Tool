@@ -83,6 +83,8 @@ public final class ModConfig {
 	public boolean highlightGrown = true;
 	/** "Show on plot" turns the layout to fit what's already planted. */
 	public boolean layoutAutoTurn = true;
+	/** Chat lines when a greenhouse is being read and when that's done. */
+	public boolean plotNotice = true;
 	/** A short chime when the greenhouse growth tick happens (while you're in the Garden). */
 	public boolean growthChime = false;
 	/** The version you had last time (for What's new), and what's new is counted from. */

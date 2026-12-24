@@ -110,7 +110,7 @@ Some plants on a plot are there to be harvested, others stay to grow more mutati
 3. A mutation you placed is an ingredient.
 4. Otherwise the recipes decide: a mutation is an ingredient if another one that needs it stands, or could spawn, right next to it with the rest of its recipe around it.
 
-To know what was placed, the mod remembers per greenhouse what it saw growing (or appear on an empty cell) and what you put down yourself. Mutations that were already fully grown the first time it reads a plot have no history: those go by the layout and the recipes. `/ght plots` colours them, hovering shows what a plant helps grow and what it grows from, and on the plot everything ready to harvest gets a green outline (Settings → Plant timers).
+To know what was placed, the mod remembers per greenhouse what it saw growing (or appear on an empty cell) and what you put down yourself. Mutations that were already fully grown the first time it reads a plot have no history: those go by the layout and the recipes. The mod needs about 20 seconds on a plot until everything there has loaded: it says "Analysing plot 4…" in chat when you arrive and "Done analysing plot 4" when it's ready (Settings → Plant timers). `/ght plots` colours them, hovering shows what a plant helps grow and what it grows from, and on the plot everything ready to harvest gets a green outline (Settings → Plant timers).
 
 ### Coming up
 

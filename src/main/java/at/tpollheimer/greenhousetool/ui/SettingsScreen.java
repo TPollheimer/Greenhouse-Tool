@@ -164,6 +164,8 @@ public class SettingsScreen extends BaseScreen {
 				toggle(() -> cfg.waterHighlight, v -> cfg.waterHighlight = v)));
 		rows.add(new Row("Outline what's ready", "Green outline around everything ready to harvest, not around plants that stay to grow others",
 				toggle(() -> cfg.highlightGrown, v -> cfg.highlightGrown = v)));
+		rows.add(new Row("Say when a plot is analysed", "Chat lines when you enter a greenhouse (analysing) and when the mod has read it (done)",
+				toggle(() -> cfg.plotNotice, v -> cfg.plotNotice = v)));
 		rows.add(new Row("Chime on growth tick", "A short sound when the greenhouse grows a stage (in the Garden)",
 				toggle(() -> cfg.growthChime, v -> cfg.growthChime = v)));
 		rows.add(new Row("Jellybean 108/120 alert", "Title, sound and chat line when a growing Magic Jellybean reaches 108; countdown in the tracker HUD",

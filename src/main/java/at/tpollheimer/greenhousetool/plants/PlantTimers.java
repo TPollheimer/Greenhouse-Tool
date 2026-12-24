@@ -166,6 +166,7 @@ public final class PlantTimers {
 			plants = List.of();
 			if (cornerX != Integer.MIN_VALUE) at.tpollheimer.greenhousetool.flow.FlowFollow.leave();
 			cornerX = Integer.MIN_VALUE; // read the plot again when you come back
+			NOTICE.leave();
 			Greenhouses.saveIfDirty();
 			return;
 		}
@@ -191,6 +192,8 @@ public final class PlantTimers {
 			cornerX = cx;
 			cornerZ = cz;
 			arrivedAt = now;
+			analysed = false;
+			plants = List.of(); // not the last plot's
 			scanAt(now);
 			scanAt(now + 5_000);
 			scanAt(now + SETTLE_MS + 1_000); // the first scan of a fully loaded plot
@@ -211,9 +214,11 @@ public final class PlantTimers {
 			PlotInfo.onScan(plants, cornerX, cornerZ, settled);
 			at.tpollheimer.greenhousetool.flow.FlowFollow.onScan(cornerX, cornerZ, plants, settled, now);
 			PlantUses.onScan(plants, cornerX, cornerZ, StageMatcher.soils(mc.level, cornerX, cornerZ), settled, now);
+			if (settled) analysed = true;
 			if (dirty) save();
 			labels = buildLabels(now);
 		}
+		notice(now);
 		// Holding the Diagnostics Tool: read its floating text once a second (no new scan needed)
 		if (tool && tick % 20 == 0) {
 			for (StageMatcher.Found p : plants) readFloatingText(mc, p);
@@ -227,6 +232,21 @@ public final class PlantTimers {
 		// Fleshtrap's food bar
 		if (tick % 20 == 0) PlotInfo.readHungerBars(mc, plants, cornerX, cornerZ);
 		if (tick % 10 == 0) labels = buildLabels(System.currentTimeMillis());
+	}
+
+	private static final PlotNotice NOTICE = new PlotNotice();
+	/** The plot you're on has been read once fully loaded since you arrived. */
+	private static boolean analysed;
+
+	/** "Analysing plot 4…" (red) when you arrive on a greenhouse, "Done analysing plot 4" (green) when it's read. */
+	private static void notice(long now) {
+		PlotNotice.Say say = NOTICE.on(Greenhouses.keyOf(cornerX, cornerZ), !plants.isEmpty(), analysed, now);
+		if (say == PlotNotice.Say.NOTHING || !ModConfig.get().plotNotice) return;
+		String plot = "plot " + Greenhouses.numberOf(cornerX, cornerZ);
+		Component text = say == PlotNotice.Say.START
+				? Component.literal("Analysing " + plot + "… stay about " + SETTLE_MS / 1000 + " seconds").withStyle(ChatFormatting.RED)
+				: Component.literal("Done analysing " + plot).withStyle(ChatFormatting.GREEN);
+		Platform.message(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN).append(text));
 	}
 
 	/** North-west corner of the 96x96 plot that contains this coordinate. */
@@ -507,6 +527,7 @@ public final class PlantTimers {
 		known = new HashMap<>();
 		lookedAt = null;
 		cornerX = Integer.MIN_VALUE;
+		NOTICE.reset();
 		load();
 	}
 
