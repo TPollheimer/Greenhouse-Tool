@@ -21,7 +21,7 @@ import at.tpollheimer.greenhousetool.util.Fmt;
  * By default it sits on the right, under the meme corner, so it doesn't land on the tracker, hologram or gear boxes.
  */
 public final class ComingUpHud {
-	private static final int PAD = 6, LINE = 10, MAX_W = 230;
+	private static final int PAD = 6, LINE = 10, MAX_W = 260;
 
 	private ComingUpHud() {
 	}
@@ -89,7 +89,7 @@ public final class ComingUpHud {
 			if (out.size() >= max) break;
 			if (e.at() < now - 30 * 60_000L && stale(e.kind())) continue; // long gone (harvested, or started over)
 			boolean due = e.at() <= now;
-			out.add(new Row(due ? "now" : Fmt.duration(e.at() - now), e.text(), e.plot(), due, e.kind()));
+			out.add(new Row(due ? "now" : Fmt.duration(e.at() - now), PlantEvents.brief(e.text()), e.plot(), due, e.kind()));
 		}
 		cached = out;
 		cachedAt = now;

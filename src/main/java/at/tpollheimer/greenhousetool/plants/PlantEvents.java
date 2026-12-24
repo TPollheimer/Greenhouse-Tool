@@ -113,7 +113,7 @@ public final class PlantEvents {
 		return k == Kind.DECAY || k == Kind.GROWN || k == Kind.DRY;
 	}
 
-	private static final String[] ACTIONS = {" may decay", " fully grown", " needs water", " harvestable", " resets", " can reset", " is asleep",
+	private static final String[] ACTIONS = {" may decay", " fully grown", " needs water", " grown", " water", " decays", " harvestable", " resets", " can reset", " is asleep",
 			" falls asleep", " needs 10 Move Jerry", " needs Move Jerry", " has a rat (vacuum it)", " gets a rat", " fully charged", " needs meat"};
 
 	/**
@@ -166,6 +166,11 @@ public final class PlantEvents {
 	public static String[] split(String text) {
 		String a = actionOf(text);
 		return new String[] {text.substring(0, text.length() - a.length()), a};
+	}
+
+	/** Shorter for the HUD list, where the colour says the rest: "2× Chorus Fruit grown", "… water", "… decays". */
+	public static String brief(String text) {
+		return text.replaceFirst(" fully grown$", " grown").replaceFirst(" needs water$", " water").replaceFirst(" may decay$", " decays");
 	}
 
 	/** " needs water" etc. at the end of an event's text (or "" if none known: then only identical texts group). */

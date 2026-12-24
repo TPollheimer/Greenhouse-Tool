@@ -128,6 +128,9 @@ class ComingUpTest {
 	void longLinesKeepWhatHappens() {
 		assertArrayEquals(new String[] {"2× Chorus Fruit, 1× Lonelily", " may decay"}, PlantEvents.split("2× Chorus Fruit, 1× Lonelily may decay"));
 		assertArrayEquals(new String[] {"Chloronite", " needs water"}, PlantEvents.split("Chloronite needs water"));
+		assertArrayEquals(new String[] {"2× Chorus Fruit, 1× Lonelily", " decays"}, PlantEvents.split(PlantEvents.brief("2× Chorus Fruit, 1× Lonelily may decay")));
+		assertArrayEquals(new String[] {"Chloronite", " water"}, PlantEvents.split(PlantEvents.brief("Chloronite needs water")));
+		assertArrayEquals(new String[] {"Chloronite", " fully grown"}, PlantEvents.split("Chloronite fully grown"));
 		assertArrayEquals(new String[] {"something else", ""}, PlantEvents.split("something else"));
 	}
 
