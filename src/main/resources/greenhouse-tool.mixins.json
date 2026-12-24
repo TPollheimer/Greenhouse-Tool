@@ -4,16 +4,8 @@
   "package": "at.tpollheimer.greenhousetool.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "MinecraftAccessor",
-    "MinecraftMixin",
-    "ServerPackMixin",
-    "PackSourceMixin",
-    "PackStatusMixin",
-    "CameraMixin",
     "HudMixin",
-    "MouseMixin",
-    "BreakMixin",
-    "CursorMixin"
+    "BreakMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -12,6 +12,10 @@ A Fabric mod for **Minecraft 26.2 and 26.3** that brings the [SkyShards Greenhou
 
 Plus Fabric API and Java 25. Skyblocker provides the plot preview, the crop icons and Garden detection.
 
+## Looking for the mouse settings, accounts or the etherwarp zoom?
+
+Since 1.20.0 everything that has nothing to do with the greenhouse is its own mod: **[Universal Tool](https://github.com/TPollheimer/Universal-Tool)** (mouse settings, account switcher, etherwarp zoom, menus opening with the cursor in the middle, server textures that stay loaded). It takes your saved accounts and settings over on its first start; the two mods work side by side or alone.
+
 ## Using it
 
 Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`. The ⚙ button opens the settings.
@@ -34,26 +38,12 @@ Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`. The 
 - **Next growth stage**: open the Plant Diagnostics menu once. The mod reads its *Next Stage* timer and keeps counting from there.
 - **Next harvest** = *Every N* growth cycles after the cycle your last harvest fell in. You get a chat ping and a sound when it's time (toggle in the Tracker tab).
 
-### Switching accounts without restarting
-
-Click **Accounts: <name>** in the top-left of the title screen or the server list (or run `/ght accounts`).
-
-- **Import from Prism** copies the Microsoft accounts you're already signed in to in Prism Launcher (read from Prism's `accounts.json`; nothing in Prism changes).
-- **Add account** signs in with Microsoft: open microsoft.com/link, enter the code shown, sign in. The game never sees your password.
-- Select an account and press **Switch** (or double-click it). Switching works from the menus; leave a server first.
-- The account Prism started the game with is listed too, so you can switch back during the session.
-
-Saved accounts live in `config/greenhouse-tool/accounts.dat`, encrypted with a key tied to this computer and OS user (`accounts.key`). That keeps a copied file from working elsewhere, but programs running as you can still read it, like Prism's own `accounts.json`. **Never share your config folder.**
-
-Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved apps sign in to Minecraft. If you get your own app approved, set `msaClientId` in `config/greenhouse-tool/config.json`.
-
 ### Commands
 
 | Command | What it does |
 |---|---|
 | `/ght` | Open the window where you left it (same flow and tab) |
 | `/ght tracker` | Open the tracker |
-| `/ght accounts` | Open the account switcher |
 | `/ght theme [name]` | List themes, or switch to one |
 | `/ght every <n>` | Set how many growth cycles you wait between harvests |
 | `/ght cycle <time>` | Set your growth cycle length, e.g. `/ght cycle 1h 44m 20s` (default ~1h 44m, max stats) |
@@ -63,11 +53,10 @@ Sign-in uses Prism Launcher's Microsoft app id, since Mojang only lets approved 
 | `/ght tour` | A short walk through what the mod does, with examples (offered once to new players) |
 | `/ght whatsnew` | What changed since the version you had before (a chat line offers it after an update) |
 | `/ght plots` | All your greenhouses: a coloured map of each (growing, fully grown, needs water, chorus, placed), chorus chance, what's next. Click one to see it from above: every plant as its icon with stage and water, details on hover |
-| `/ght mouse` | ROCCAT Kone Aimo settings (DPI, polling, lighting, buttons), Linux |
 | `/ght copylayout` | Copy the plot you're on as a SkyShards Designer link (also a button in the `/ght plots` top-down view) |
 | `/ght flow next` / `back` | Move the plot you're on to the next / previous step of the tracked flow (same as ▶ ◀ in the hologram panel) |
 | `/ght flow show` / `detect` | Show this plot's step layout / work out the step again from what's planted |
-| `/ght settings` | Settings: turn things off, theme, HUDs, tracker, rankings, accounts, files |
+| `/ght settings` | Settings: turn things off, theme, HUDs, tracker, rankings, files |
 | `/ght hud` | Drag the tracker HUD and the hologram panel where you want them (arrow keys nudge, Shift ×10, R resets) |
 | `/ght hud on` / `off` / `<x> <y>` | Turn the HUD on or off, or place it exactly |
 | `/ght reset confirm` | Delete your harvest history |
@@ -79,10 +68,6 @@ Skyblocker's paste preview shows the crops but not what they're planted on. Whil
 ### What harvests are worth
 
 The tracker values everything you harvest, enchanted and compacted items included, at NPC prices from Hypixel's item list, or at Bazaar prices. Switch with the button above the item list or in Settings (NPC, Bazaar instant-sell, Bazaar sell offer, best of both). Only crop items count from your inventory, and nothing is counted while a menu is open.
-
-### SkyBlock textures without reloading
-
-Hypixel loads its SkyBlock texture pack when you join SkyBlock and unloads it when you leave or get kicked, which means a resource reload every time. With *Keep SkyBlock textures loaded* (on by default, Settings → Server textures) the pack is loaded once per game start and stays: requests to unload it are ignored, and when Hypixel sends the same pack again the mod answers what Minecraft would after loading it (accepted, downloaded, loaded) without reloading. It only does that for a pack that really did load before.
 
 ### Gear check
 
@@ -136,36 +121,17 @@ With a layout pasted through Skyblocker, the hologram panel lists what's left: w
 
 With a flow tracked, the hologram panel shows where the plot you're on is in it: which step (worked out from what's planted: each step's layout is compared with the plot, turned and mirrored too), how well the plot fits that step ("Fits 82 %: plant 2 Carrot · take out 1"), and each of the step's exits with progress ("2/4 harvested", "1/3 cycles"). When an exit is met the plot moves to the next step, a chat line says so, and if the flow's layout is on the plot the next step's layout replaces it. Spawns and harvests are counted between readings of the plot, only once it's fully loaded. What the mod can't see (sacks, collected totals, scripts) is marked "?": check it yourself and press ▶. ◀ ▶ (or `/ght flow back` / `next`) move the plot to another step by hand; showing a step from the window does the same. The step is remembered per greenhouse and per profile. Settings → HUDs → "Follow the flow".
 
-### Etherwarp zoom
-
-Sneak with an Aspect of the End/Void that has the Etherwarp Merger (or hold the Etherwarp Conduit and sneak) and the view zooms in smoothly; let go and it zooms back out. It only zooms when the block you aim at is at least 24 blocks away (adjustable). Settings → Etherwarp zoom: on/off, minimum distance, how far (5–80 %, default 60 %), how smooth (instant to 1 s, default 0.10 s) and how fast the mouse turns while zoomed (default 50 %, for precise aim). Only the field of view on your screen changes; the hand stays as it is. While another mod's zoom key is held (Zoomify, Ok Zoomer, Logical Zoom…), it stays out of the way.
-
 ### Meme: gemstone cat & drop montage
 
 Break a gemstone and a cat mines it in the top-right corner for 3 seconds (the next gemstone swaps in and restarts the timer; it can zoom into the camera at the end, off by default). A Glossy Gemstone, any SkyBlock dye, a Phoenix or Ender Dragon pet or a Daedalus Stick you drop sets off 10 seconds of MLG chaos, then an optional ending clip. While it plays, all other HUDs (hotbar, chat, scoreboard, other mods) are hidden. Settings → Memes: on/off, each kind of drop on/off, hide HUDs on/off, speed, ending on/off and its own speed, sounds. Try it with `/ght meme cat`, `/ght meme glossy` and `/ght meme dye`.
 
 Your own animations go in `config/greenhouse-tool/meme/`, each a PNG strip (frames side by side) with a `.json` (`{"frames":120,"fps":12,"width":56,"height":96,"sound":"greenhouse_tool:meme.x"}`): `cat.png` (the cat), `overlay/*.png` (full-screen overlays during the chaos: `"loop":true` ones run the whole time, the others take turns in name order), `chaos/*.png` (small clips flying around the edges) and `ending.png` (after the chaos; `"fullscreen":true` fills the screen). Sounds come from a resource pack with `assets/greenhouse_tool/sounds.json`. `/ght meme reload` picks up changes. None of these files are part of the mod.
 
-### Mouse: ROCCAT Kone Aimo (Linux)
-
-`/ght mouse` (or Settings → General → Mouse) changes the **ROCCAT Kone Aimo Remastered / 16K** (USB `1e7d:2e2c`) like ROCCAT Swarm does, but in game: the 5 on-mouse profiles and which one is in use, 5 DPI stages and the start stage, polling rate, lighting (effect, speed, brightness, colours for wheel, sides and underglow) and all 12 buttons plus their Easy-Shift layer (clicks, scrolling, DPI and profile switching, media keys, one keyboard key with Ctrl/Shift/Alt). Everything is saved on the mouse, so it keeps working in every app without the mod.
-
-- **Setup, once:** Linux only lets programs open the mouse with a udev rule. The screen shows the command and copies it for you; run it in a terminal (it asks for your password: that's `sudo`), then replug the mouse:
-
-  ```
-  echo 'KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1e7d", ATTRS{idProduct}=="2e2c", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-roccat-kone-aimo.rules && sudo udevadm control --reload && sudo udevadm trigger
-  ```
-
-- **Safety:** before the first write ever, all 5 profiles are backed up to `config/greenhouse-tool/mouse-backups/` ("Back up now" makes more, "Restore last backup" writes the newest back). Only the settings and button reports are written, never firmware; each write is read back and compared. The scroll wheel's slots can't be disabled, and saving a profile without any left click asks twice.
-- No macros: one action per button, so nothing plays itself (fine under Hypixel's rules).
-- Java's native access: the first time the mod opens the mouse, Java may print a one-line "restricted method" warning in the log. That's expected.
-
 ## Staying within Hypixel's rules
 
 Greenhouse Tool only reads and displays: it never clicks, harvests, moves, or opens menus for you. What it sends to Hypixel:
 
 - **Nothing extra while you play.** Rotating, switching or hiding the hologram runs Skyblocker's commands locally (client commands never reach the server); if Skyblocker's command isn't registered, the mod sends nothing.
-- **Resource pack replies:** with *Keep SkyBlock textures loaded*, the same three replies Minecraft itself sends once per pack.
 - Prices come from Hypixel's public API (item list once a day, Bazaar at most every 10 minutes, and only when you value harvests at Bazaar prices). Rankings and guides come from api.skyshards.com. Both are cached.
 
 ## Performance
@@ -185,15 +151,15 @@ Jars end up in `versions/<mc>/build/libs/`. GitHub Actions builds both on every 
 What the tests check:
 
 - **Unit tests** (`src/test`): layout codes decode to the same counts the site shows; coins/day match greenhouse.skyshards.com's Ironman numbers exactly; guide steps and exits; sack-message parsing; tracker maths; every theme loads and its text passes WCAG contrast on its own panels.
-- **In-game test** (`src/gametest`): the real client starts with Skyblocker, loads the live rankings, and opens the rankings, guide, tracker, accounts screen and HUD in every theme.
-- **Mixin check** (CI): every Minecraft field the account switcher touches exists in that version's game jar.
+- **In-game test** (`src/gametest`): the real client starts with Skyblocker, loads the live rankings, and opens the rankings, guide, tracker and HUD in every theme.
+- **Mixin check** (CI): the two Minecraft methods the mod hooks into exist in that version's game jar.
 
 ## Supporting a new Minecraft version
 
 Shared code lives in `src/`. Everything that depends on the Minecraft version is in `versions/<mc>/`:
 
 - `gradle.properties`: Minecraft, Fabric and Skyblocker versions
-- `compat/Gfx.java` (drawing), `compat/BaseScreen.java` (screen hooks and input), `compat/Platform.java` (screens, clipboard, keybinds, HUD, sounds), `compat/Sessions.java` + `mixin/MinecraftAccessor.java` (account switching)
+- `compat/Gfx.java` (drawing), `compat/BaseScreen.java` (screen hooks and input), `compat/Platform.java` (screens, clipboard, keybinds, HUD, sounds)
 
 To add a version: copy the newest `versions/<mc>` folder, update its `gradle.properties`, add it to the CI matrix, then fix whatever those files no longer compile against. The rest of the mod doesn't change.
 
@@ -205,7 +171,6 @@ To add a version: copy the newest `versions/<mc>` folder, update its `gradle.pro
 - Accurate growth-stage timer (following server ticks while in the Garden, learning the cycle length, Time Warp): approach from MagicAddons' greenhouse tick timing.
 - Water measurements (flat 20 per stage, Retain not applying, Immunity cancelling Drain): [Greenhouse Companion](https://github.com/Skyblosk/greenhouse-companion) (GPL-3.0), measured with Crop Diagnostics.
 - Stages read in game: [Greenhouse Companion](https://github.com/Skyblosk/greenhouse-companion)'s calibration table (GPL-3.0, Skyblosk; condensed to `looks.json`), its look keys, the Magic Jellybean shape reader and the All-in Aloe "Stage N" hologram.
-- ROCCAT Kone Aimo protocol: [roccat-kone-aimo-linux](https://github.com/phiph-s/roccat-kone-aimo-linux) (GPL-3.0, phiph-s), which credits libratbag PR #1883 and OpenRGB.
 - Harvest families (which items a crop can give): [GreenEssentials](https://github.com/DefinetlyNotRay/GreenEssentials) (LGPL-2.1, DefinetlyNotRay).
 - Plot loading check: idea from [SkyGarden](https://github.com/Rippanda12/skygarden).
 - Chorus collision, Soggybud drain and break protection: rules from MagicAddons (effects, Soggybud drain, chorus teleport, pest debuff). 

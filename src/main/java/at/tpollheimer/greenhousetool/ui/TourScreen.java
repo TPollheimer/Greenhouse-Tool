@@ -73,7 +73,7 @@ public class TourScreen extends BaseScreen {
 						"A small \"next\" floats over the one cell to do next. With a flow tracked, the panel also shows the plot's step and what it takes to finish it.",
 						TourScreen::drawSwitch, null, null),
 				new Page("More helpers",
-						"Gear check (pet, armor, equipment and the best hoe for what you're looking at), etherwarp zoom when aiming far, and an account switcher.",
+						"Gear check: pet, armor, equipment and the best hoe for what you're looking at.",
 						"Each one can be turned on or off in the settings.",
 						TourScreen::drawGear, null, null),
 				new Page("Make it yours",
@@ -330,7 +330,7 @@ public class TourScreen extends BaseScreen {
 	}
 
 	private static void drawSettings(Gfx g, Theme t, int x, int y, int w, int h) {
-		String[] topics = {"General", "HUDs", "Harvest tracker", "Plant timers", "Chorus & protection", "Gear check", "Etherwarp zoom", "Memes"};
+		String[] topics = {"General", "HUDs", "Harvest tracker", "Plant timers", "Chorus & protection", "Gear check", "Memes"};
 		int ty = y + 10;
 		for (int i = 0; i < topics.length; i++) {
 			g.fill(x + 10, ty, x + w / 2, ty + 14, i == 1 ? Painter.alpha(t.accentPrimary, 0x40) : 0xFF14171C);

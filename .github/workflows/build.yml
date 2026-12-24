@@ -49,23 +49,12 @@ jobs:
           for j in $(find ~/.gradle/caches/fabric-loom -path "*${{ matrix.mc }}*" -name "*.jar" 2>/dev/null); do
             if unzip -l "$j" 2>/dev/null | grep -q " version.json$"; then echo "version.json in $j:"; unzip -p "$j" version.json | tr -d '\n' | head -c 600; echo; break; fi
           done
-          javap -p -cp "$JAR" net.minecraft.client.Minecraft > minecraft-members.txt
           fail=0
-          for f in services user profileFuture userApiService userPropertiesFuture remoteFriendListUpdateHandler playerSocialManager telemetryManager profileKeyPairManager reportingContext; do
-            if grep -qE " ${f};$" minecraft-members.txt; then echo "ok   field $f"; else echo "MISSING field $f"; fail=1; fi
-          done
-          grep -E "createUserApiService|Minecraft\(net.minecraft.client.main.GameConfig\)" minecraft-members.txt || fail=1
-          # Keep server packs: the handlers, packet shapes and disconnect cleanup the mixins hook into
-          javap -p -cp "$JAR" net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl net.minecraft.client.resources.server.DownloadedPackSource net.minecraft.network.protocol.common.ServerboundResourcePackPacket net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket > pack-members.txt
-          for m in "void handleResourcePackPush(net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket)" "void handleResourcePackPop(net.minecraft.network.protocol.common.ClientboundResourcePackPopPacket)" "void cleanupAfterDisconnect()" "ServerboundResourcePackPacket(java.util.UUID, net.minecraft.network.protocol.common.ServerboundResourcePackPacket\$Action)" "net.minecraft.network.Connection connection;" "java.lang.String hash()"; do
-            if grep -qF "$m" pack-members.txt; then echo "ok   $m"; else echo "MISSING $m"; fail=1; fi
-          done
-          # Etherwarp zoom and "the montage hides the HUD"
-          javap -p -cp "$JAR" net.minecraft.client.Camera net.minecraft.client.gui.Hud net.minecraft.client.MouseHandler > hook-members.txt
-          for m in "private float calculateFov(float)" "public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor, net.minecraft.client.DeltaTracker)"; do
+          # The montage hides the HUD
+          javap -p -cp "$JAR" net.minecraft.client.gui.Hud > hook-members.txt
+          for m in "public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor, net.minecraft.client.DeltaTracker)"; do
             if grep -qF "$m" hook-members.txt; then echo "ok   $m"; else echo "MISSING $m"; fail=1; fi
           done
-          grep -E "turnPlayer\(" hook-members.txt || { echo "MISSING MouseHandler.turnPlayer"; fail=1; }
           javap -p -cp "$JAR" net.minecraft.client.multiplayer.MultiPlayerGameMode | grep -E "boolean continueDestroyBlock\(net.minecraft.core.BlockPos, net.minecraft.core.Direction\)" || { echo "MISSING continueDestroyBlock"; fail=1; }
           exit $fail
 

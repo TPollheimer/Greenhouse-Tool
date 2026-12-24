@@ -4,7 +4,9 @@
   "version": "${version}",
   "name": "Greenhouse Tool",
   "description": "In-game Hypixel SkyBlock Greenhouse helper: browse the SkyShards flow rankings and guides, preview layouts on your plot through Skyblocker, and track harvests and profit.",
-  "authors": ["TPollheimer"],
+  "authors": [
+    "TPollheimer"
+  ],
   "contact": {
     "sources": "https://github.com/TPollheimer/Greenhouse-Tool",
     "issues": "https://github.com/TPollheimer/Greenhouse-Tool/issues"
@@ -12,7 +14,9 @@
   "license": "GPL-3.0",
   "environment": "client",
   "entrypoints": {
-    "client": ["at.tpollheimer.greenhousetool.GreenhouseTool"]
+    "client": [
+      "at.tpollheimer.greenhousetool.GreenhouseTool"
+    ]
   },
   "mixins": [
     "greenhouse-tool.mixins.json"
@@ -23,5 +27,8 @@
     "minecraft": "${minecraft_dependency}",
     "java": ">=25",
     "skyblocker": "${skyblocker_dependency}"
+  },
+  "suggests": {
+    "universal-tool": "*"
   }
 }

@@ -33,20 +33,18 @@ public class SettingsScreen extends BaseScreen {
 
 	/** The topics in the sidebar, in order, with the line shown under the topic's title. */
 	private static final String[][] PAGES = {
-			{"General", "Look, SkyBlock textures and the mod's files"},
+			{"General", "Look, help and the mod's files"},
 			{"HUDs", "What stays on screen while you play"},
 			{"Harvest tracker", "Logging harvests, prices and the growth cycle"},
 			{"Plant timers", "Growth stage and water over every plant"},
 			{"Chorus & protection", "Chorus collision risk and break protection"},
 			{"Gear check", "Pet, armor, equipment and hoe in the Garden"},
 			{"Flow rankings", "How the flow list is sorted and filtered"},
-			{"Etherwarp zoom", "Zoom in while etherwarp is ready"},
-			{"Memes", "Gemstone cat and the big-drop montage"},
-			{"Accounts", "Switching Minecraft accounts"}};
+			{"Memes", "Gemstone cat and the big-drop montage"}};
 
 	/** Groups that share a topic; every other group is its own topic. */
 	private static final java.util.Map<String, String> PAGE_OF = java.util.Map.ofEntries(
-			java.util.Map.entry("Look", "General"), java.util.Map.entry("Server textures", "General"), java.util.Map.entry("Files", "General"), java.util.Map.entry("Help", "General"), java.util.Map.entry("Menus", "General"), java.util.Map.entry("Mouse", "General"),
+			java.util.Map.entry("Look", "General"), java.util.Map.entry("Files", "General"), java.util.Map.entry("Help", "General"), 
 			java.util.Map.entry("Tracker HUD", "HUDs"), java.util.Map.entry("Hologram panel", "HUDs"), java.util.Map.entry("Coming up", "HUDs"),
 			java.util.Map.entry("Follow the flow", "HUDs"), java.util.Map.entry("Layout switch", "HUDs"),
 			java.util.Map.entry("Chorus collision", "Chorus & protection"), java.util.Map.entry("Break protection", "Chorus & protection"),
@@ -115,10 +113,6 @@ public class SettingsScreen extends BaseScreen {
 			Themes.select(next.id);
 			cfg.theme = next.id;
 		})));
-
-		section("Menus");
-		rows.add(new Row("Cursor in the middle", "Menus open with the cursor in the middle, even if you were still moving the mouse",
-				toggle(() -> cfg.centerCursor, v -> cfg.centerCursor = v)));
 
 		section("Tracker HUD");
 		rows.add(new Row("Show the tracker HUD", "Next stage, next harvest, profit today", toggle(() -> cfg.hudEnabled, v -> cfg.hudEnabled = v)));
@@ -260,10 +254,6 @@ public class SettingsScreen extends BaseScreen {
 		})));
 		rows.add(new Row("Have starting items", "Include flows that need a starter kit", toggle(() -> cfg.kit, v -> cfg.kit = v)));
 
-		section("Server textures");
-		rows.add(new Row("Keep SkyBlock textures loaded", "Load Hypixel's pack once per game start, not on every join, leave or kick",
-				toggle(() -> cfg.keepServerPacks, v -> cfg.keepServerPacks = v)));
-
 		section("Memes");
 		rows.add(new Row("Gemstone cat & drop montage", "A cat mines every gemstone you break; a big drop goes full MLG",
 				toggle(() -> cfg.memeGemstones, v -> cfg.memeGemstones = v)));
@@ -295,36 +285,6 @@ public class SettingsScreen extends BaseScreen {
 			GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.STAINED_GLASS.purple());
 			GemstoneMeme.onGlossy();
 		}, false)));
-
-		section("Etherwarp zoom");
-		rows.add(new Row("Zoom in for etherwarp", "Sneak with an AOTE/AOTV with Etherwarp Merger or the Etherwarp Conduit",
-				toggle(() -> cfg.etherZoom, v -> cfg.etherZoom = v)));
-		rows.add(new Row("Only from", "Zoom only when the block you aim at is at least this far away (always: any block you can warp to)", new Stepper(
-				() -> cfg.etherZoomMinDistance <= 0 ? "always" : cfg.etherZoomMinDistance + " blocks",
-				() -> cfg.etherZoomMinDistance = Math.max(0, cfg.etherZoomMinDistance - 2),
-				() -> cfg.etherZoomMinDistance = Math.min(50, cfg.etherZoomMinDistance + 2))));
-		rows.add(new Row("Up to", "No zoom past this or when you don't aim at a block: etherwarp reaches 57 blocks, 61 with Tuned Transmission", new Stepper(
-				() -> cfg.etherZoomMaxDistance + " blocks",
-				() -> cfg.etherZoomMaxDistance = Math.max(cfg.etherZoomMinDistance + 1, cfg.etherZoomMaxDistance - 1),
-				() -> cfg.etherZoomMaxDistance = Math.min(61, cfg.etherZoomMaxDistance + 1))));
-		rows.add(new Row("How far", "How much closer it gets (percent less field of view)", new Stepper(
-				() -> cfg.etherZoomPercent + "%", () -> cfg.etherZoomPercent = Math.max(5, cfg.etherZoomPercent - 5),
-				() -> cfg.etherZoomPercent = Math.min(80, cfg.etherZoomPercent + 5))));
-		rows.add(new Row("Mouse while zoomed", "Slower turning while zoomed in, for precise aim (100% = unchanged)", new Stepper(
-				() -> cfg.etherZoomMouse + "%", () -> cfg.etherZoomMouse = Math.max(10, cfg.etherZoomMouse - 10),
-				() -> cfg.etherZoomMouse = Math.min(100, cfg.etherZoomMouse + 10))));
-		rows.add(new Row("How smooth", "How long zooming in and out takes", new Stepper(
-				() -> cfg.etherZoomTime <= 0 ? "instant" : String.format(java.util.Locale.ROOT, "%.2f s", cfg.etherZoomTime),
-				() -> cfg.etherZoomTime = Math.max(0, Math.round((cfg.etherZoomTime - 0.05) * 100) / 100.0),
-				() -> cfg.etherZoomTime = Math.min(1, Math.round((cfg.etherZoomTime + 0.05) * 100) / 100.0))));
-
-		section("Accounts");
-		rows.add(new Row("Accounts button", "On the title screen and the server list", toggle(() -> cfg.accountsButtonOnTitle, v -> cfg.accountsButtonOnTitle = v)));
-		rows.add(new Row("Manage accounts", "Add, import from Prism, switch", new Action(() -> "Accounts…", () -> Platform.setScreen(new AccountsScreen(this)), false)));
-
-		section("Mouse");
-		rows.add(new Row("ROCCAT Kone Aimo", "DPI stages, polling rate, lighting and button layout, saved on the mouse (Linux)",
-				new Action(() -> "Open", () -> Platform.setScreen(new MouseScreen(this)), false)));
 
 		section("Help");
 		rows.add(new Row("Tour", "A short walk through what the mod does, with examples", new Action(() -> "Start", () -> Platform.setScreen(new TourScreen(this)), false)));

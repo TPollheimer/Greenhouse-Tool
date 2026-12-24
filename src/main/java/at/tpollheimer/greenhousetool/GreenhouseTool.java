@@ -15,25 +15,18 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.client.player.ClientPlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 
-import at.tpollheimer.greenhousetool.accounts.SessionSwitcher;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.data.GameData;
@@ -42,12 +35,10 @@ import at.tpollheimer.greenhousetool.theme.Themes;
 import at.tpollheimer.greenhousetool.tracker.HarvestTracker;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
 import at.tpollheimer.greenhousetool.tracker.TrackerHud;
-import at.tpollheimer.greenhousetool.ui.AccountsScreen;
 import at.tpollheimer.greenhousetool.ui.GreenhouseScreen;
 import at.tpollheimer.greenhousetool.ui.HudEditScreen;
 import at.tpollheimer.greenhousetool.ui.HologramHud;
 import at.tpollheimer.greenhousetool.ui.GearHud;
-import at.tpollheimer.greenhousetool.zoom.EtherwarpZoom;
 import at.tpollheimer.greenhousetool.gear.GearCheck;
 import at.tpollheimer.greenhousetool.meme.GemstoneMeme;
 import at.tpollheimer.greenhousetool.data.Prices;
@@ -113,7 +104,6 @@ public class GreenhouseTool implements ClientModInitializer {
 			HarvestTracker.tick();
 			GearCheck.tick();
 			GemstoneMeme.tick();
-			EtherwarpZoom.tick();
 			if (isSkyblockerLoaded()) {
 				GroundPreview.tick();
 				at.tpollheimer.greenhousetool.plants.PlantTimers.tick();
@@ -201,16 +191,6 @@ public class GreenhouseTool implements ClientModInitializer {
 			return message;
 		});
 
-		// Accounts: remember who the launcher started us as, and add an "Accounts" button to the title and server list
-		ClientLifecycleEvents.CLIENT_STARTED.register(client -> SessionSwitcher.rememberLaunchUser());
-		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-			if (!ModConfig.get().accountsButtonOnTitle) return;
-			if (!(screen instanceof TitleScreen) && !(screen instanceof JoinMultiplayerScreen)) return;
-			String label = "Accounts: " + client.getUser().getName();
-			int w = Math.min(160, client.font.width(label) + 16);
-			Screens.getWidgets(screen).add(Button.builder(Component.literal(label), b -> Platform.setScreen(new AccountsScreen(screen))).bounds(4, 4, w, 20).build());
-		});
-
 		Platform.registerHud(NAMESPACE, "tracker", TrackerHud::render);
 		Platform.registerHud(NAMESPACE, "hologram", HologramHud::render);
 		Platform.registerHud(NAMESPACE, "gear", GearHud::render);
@@ -233,7 +213,7 @@ public class GreenhouseTool implements ClientModInitializer {
 				.then(ClientCommands.literal("settings").executes(ctx -> open(new SettingsScreen(null))))
 				.then(ClientCommands.literal("plots").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.PlotsScreen(null))))
 				.then(ClientCommands.literal("whatsnew").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.WhatsNewScreen(null))))
-				.then(ClientCommands.literal("mouse").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.MouseScreen(null))))
+				.then(ClientCommands.literal("mouse").executes(ctx -> movedToUniversalTool(ctx.getSource(), "mouse")))
 				.then(ClientCommands.literal("tour").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.TourScreen(null))))
 				.then(ClientCommands.literal("copylayout").executes(ctx -> {
 					var plot = at.tpollheimer.greenhousetool.plants.PlantTimers.currentPlot();
@@ -313,7 +293,7 @@ public class GreenhouseTool implements ClientModInitializer {
 					}
 					return Command.SINGLE_SUCCESS;
 				}))
-				.then(ClientCommands.literal("accounts").executes(ctx -> open(new AccountsScreen(null))))
+				.then(ClientCommands.literal("accounts").executes(ctx -> movedToUniversalTool(ctx.getSource(), "accounts")))
 				.then(ClientCommands.literal("theme")
 						.executes(ctx -> {
 							StringBuilder sb = new StringBuilder("Themes: ");
@@ -397,6 +377,22 @@ public class GreenhouseTool implements ClientModInitializer {
 
 	private static void feedback(FabricClientCommandSource source, String text) {
 		source.sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN).append(Component.literal(text).withStyle(ChatFormatting.GRAY)));
+	}
+
+	/** Mouse settings, accounts, the etherwarp zoom… moved to Universal Tool (1.20.0): say where, with a link. */
+	public static final String UNIVERSAL_TOOL_URL = "https://github.com/TPollheimer/Universal-Tool";
+
+	private static int movedToUniversalTool(FabricClientCommandSource source, String what) {
+		if (FabricLoader.getInstance().isModLoaded("universal-tool")) {
+			source.sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
+					.append(Component.literal("That's in Universal Tool now: /ut " + what).withStyle(ChatFormatting.GRAY)));
+		} else {
+			source.sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
+					.append(Component.literal("Mouse settings, accounts, the etherwarp zoom and the other non-greenhouse tools moved to Universal Tool. ").withStyle(ChatFormatting.GRAY))
+					.append(Component.literal("[Get Universal Tool]").withStyle(st -> st.withColor(ChatFormatting.AQUA)
+							.withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create(UNIVERSAL_TOOL_URL))))));
+		}
+		return Command.SINGLE_SUCCESS;
 	}
 
 	private static int flowMove(FabricClientCommandSource source, int direction) {

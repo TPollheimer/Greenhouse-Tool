@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import at.tpollheimer.greenhousetool.meme.DropText;
-import at.tpollheimer.greenhousetool.zoom.ZoomMath;
 
 class DropAndZoomTest {
 	@Test
@@ -61,12 +60,6 @@ class DropAndZoomTest {
 		assertNull(at.tpollheimer.greenhousetool.gear.PetTracker.fromTab(java.util.List.of(" 1,234 XP")));
 	}
 
-	@Test
-	void slowerMouseWhileZoomed() {
-		assertEquals(1f, ZoomMath.mouseFactor(0, 50), 1e-4);
-		assertEquals(0.5f, ZoomMath.mouseFactor(1, 50), 1e-4);
-		assertEquals(1f, ZoomMath.mouseFactor(1, 100), 1e-4);
-	}
 
 	@Test
 	void plantStages() {

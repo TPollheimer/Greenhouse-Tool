@@ -9,7 +9,6 @@ import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.theme.Theme;
 import at.tpollheimer.greenhousetool.theme.Themes;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
-import at.tpollheimer.greenhousetool.ui.AccountsScreen;
 import at.tpollheimer.greenhousetool.api.FlowDetail;
 import at.tpollheimer.greenhousetool.api.SkyShardsApi;
 import at.tpollheimer.greenhousetool.integration.Hologram;
@@ -35,17 +34,6 @@ public class ScreenshotTest implements FabricClientGameTest {
 		});
 		context.getInput().resizeWindow(1920, 1080);
 		context.waitTicks(10);
-
-		// The account screens work from the title screen
-		for (Theme theme : Themes.all()) {
-			String id = theme.id;
-			context.runOnClient(mc -> Themes.select(id));
-			context.setScreen(() -> new AccountsScreen(null));
-			context.getInput().setCursorPos(2, 1078); // opening a screen recenters the mouse; move it off the UI so no tooltip shows
-			context.waitTicks(3);
-			context.takeScreenshot("accounts-" + id);
-		}
-		context.setScreen(() -> null);
 
 		// Everything else is used in-game: item icons only exist once a world is loaded
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -162,17 +150,6 @@ public class ScreenshotTest implements FabricClientGameTest {
 			boolean back = context.computeOnClient(mc -> !GemstoneMeme.hidesHud());
 			if (!back) throw new AssertionError("The HUD should be back after the montage");
 
-			// Etherwarp zoom: in, then out again (the camera hook must be running for this to move)
-			context.runOnClient(mc -> at.tpollheimer.greenhousetool.zoom.EtherwarpZoom.setForTest(true));
-			context.waitTicks(20);
-			float zoomed = context.computeOnClient(mc -> at.tpollheimer.greenhousetool.zoom.EtherwarpZoom.progress());
-			context.takeScreenshot("etherwarp-zoom");
-			context.runOnClient(mc -> at.tpollheimer.greenhousetool.zoom.EtherwarpZoom.setForTest(false));
-			context.waitTicks(20);
-			float out = context.computeOnClient(mc -> at.tpollheimer.greenhousetool.zoom.EtherwarpZoom.progress());
-			context.runOnClient(mc -> at.tpollheimer.greenhousetool.zoom.EtherwarpZoom.setForTest(null));
-			if (zoomed < 0.99f || out > 0.01f) throw new AssertionError("Etherwarp zoom: in " + zoomed + ", out " + out);
-
 			// Your own clips: made-up test strips (coloured blocks) for the cat, a chaos clip and the ending
 			context.runOnClient(mc -> {
 				try {
@@ -258,43 +235,6 @@ public class ScreenshotTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(2, 1078);
 		context.waitTicks(3);
 		context.takeScreenshot("plot-detail");
-		// The mouse screen, with a stand-in Kone Aimo
-		context.runOnClient(mc -> at.tpollheimer.greenhousetool.mouse.MouseService.useForTest(at.tpollheimer.greenhousetool.mouse.FakeAimo::new));
-		var mouse = context.computeOnClient(mc -> new at.tpollheimer.greenhousetool.ui.MouseScreen(null));
-		context.setScreen(() -> mouse);
-		context.getInput().setCursorPos(2, 1078);
-		for (int i = 0; i < 40 && context.computeOnClient(mc -> at.tpollheimer.greenhousetool.mouse.MouseService.state()) != at.tpollheimer.greenhousetool.mouse.MouseService.State.READY; i++) context.waitTicks(2);
-		String[] names = {"mouse-performance", "mouse-lighting", "mouse-buttons"};
-		for (int tab = 0; tab < 3; tab++) {
-			final int tb = tab;
-			context.runOnClient(mc -> mouse.showForTest(tb, false, -1, false));
-			context.waitTicks(2);
-			context.takeScreenshot(names[tab]);
-		}
-		context.runOnClient(mc -> mouse.showForTest(2, true, 19, false));
-		context.waitTicks(2);
-		context.takeScreenshot("mouse-buttons-picker");
-		context.runOnClient(mc -> mouse.showForTest(2, true, 19, true));
-		context.waitTicks(2);
-		context.takeScreenshot("mouse-buttons-key");
-		context.runOnClient(mc -> {
-			at.tpollheimer.greenhousetool.mouse.MouseService.useForTest(() -> null);
-			at.tpollheimer.greenhousetool.mouse.MouseService.connect();
-		});
-		context.setScreen(() -> new at.tpollheimer.greenhousetool.ui.MouseScreen(null));
-		context.waitTicks(6);
-		context.takeScreenshot("mouse-permission");
-		// An unsupported mouse: named, with its read-only details
-		context.runOnClient(mc -> at.tpollheimer.greenhousetool.mouse.MouseService.unsupportedForTest(new at.tpollheimer.greenhousetool.mouse.MouseFinder.Found(
-				"Turtle Beach Kone II Air", 0x1E7D, 0x2C00, java.util.List.of(new at.tpollheimer.greenhousetool.mouse.MouseFinder.Interface("/dev/hidraw3", 2,
-						"usage pages: 0x0001, 0xff00\nfeature 0x00: 64 bytes\ninput 0x01: 8 bytes\n", "0600ff0901")))));
-		context.setScreen(() -> new at.tpollheimer.greenhousetool.ui.MouseScreen(null));
-		context.waitTicks(6);
-		context.takeScreenshot("mouse-unsupported");
-		context.runOnClient(mc -> {
-			at.tpollheimer.greenhousetool.mouse.MouseService.unsupportedForTest(null);
-			at.tpollheimer.greenhousetool.mouse.MouseService.useForTest(null);
-		});
 		context.setScreen(() -> null);
 	}
 

@@ -14,6 +14,9 @@ public final class ModConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static ModConfig instance = new ModConfig();
 
+	// Unused since 1.20.0, kept in the file on purpose: keepServerPacks, centerCursor, etherZoom*, msaClientId and
+	// accountsButtonOnTitle moved to Universal Tool, which reads them from here on its first start.
+
 	// Rankings view
 	public String board = "ironman";
 	public boolean kit = false;
