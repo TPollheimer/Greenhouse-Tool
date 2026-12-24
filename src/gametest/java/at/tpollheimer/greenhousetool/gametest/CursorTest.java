@@ -83,10 +83,12 @@ public class CursorTest implements FabricClientGameTest {
 			at.tpollheimer.greenhousetool.compat.Platform.setScreen(new InventoryScreen(mc.player));
 			double cx = mc.getWindow().getScreenWidth() / 2.0, cy = mc.getWindow().getScreenHeight() / 2.0;
 			Method onMove = null;
-			for (Method m : MouseHandler.class.getDeclaredMethods()) if (m.getName().equals("onMove") && m.getParameterCount() == 5) onMove = m;
+			for (Method m : MouseHandler.class.getDeclaredMethods()) if (m.getName().equals("onMove") && (m.getParameterCount() == 5 || m.getParameterCount() == 3)) onMove = m;
 			if (onMove == null) throw new AssertionError("MouseHandler.onMove not found");
 			onMove.setAccessible(true);
-			onMove.invoke(mouse, mc.getWindow().handle(), 20.0, 15.0, 20.0 - cx, 15.0 - cy);
+			// 26.3: (window, x, y, dx, dy); 26.2: (window, x, y)
+			if (onMove.getParameterCount() == 5) onMove.invoke(mouse, mc.getWindow().handle(), 20.0, 15.0, 20.0 - cx, 15.0 - cy);
+			else onMove.invoke(mouse, mc.getWindow().handle(), 20.0, 15.0);
 			return fromCenter(mc);
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("Cursor test setup failed", e);

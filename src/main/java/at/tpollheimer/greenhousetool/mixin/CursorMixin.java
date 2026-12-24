@@ -37,9 +37,20 @@ public abstract class CursorMixin {
 		if (greenhousetool$wasGrabbed && !mouseGrabbed) CursorCenter.released(minecraft);
 	}
 
-	/** Movement that lands right after a menu opened is from before it: keep the cursor in the middle. */
-	@Inject(method = "onMove", at = @At("HEAD"), cancellable = true)
+	/** Movement that lands right after a menu opened is from before it: keep the cursor in the middle. 26.3: onMove(window, x, y, dx, dy). */
+	@Inject(method = "onMove(JDDDD)V", at = @At("HEAD"), cancellable = true, require = 0)
 	private void greenhousetool$dropLateMovement(long window, double x, double y, double dx, double dy, CallbackInfo ci) {
+		greenhousetool$drop(ci);
+	}
+
+	/** The same on 26.2: onMove(window, x, y). */
+	@Inject(method = "onMove(JDD)V", at = @At("HEAD"), cancellable = true, require = 0)
+	private void greenhousetool$dropLateMovementOld(long window, double x, double y, CallbackInfo ci) {
+		greenhousetool$drop(ci);
+	}
+
+	@Unique
+	private void greenhousetool$drop(CallbackInfo ci) {
 		if (mouseGrabbed || !CursorCenter.holding()) return;
 		xpos = CursorCenter.centerX(minecraft);
 		ypos = CursorCenter.centerY(minecraft);
