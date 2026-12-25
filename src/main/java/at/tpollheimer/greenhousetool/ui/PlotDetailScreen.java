@@ -198,7 +198,9 @@ public class PlotDetailScreen extends BaseScreen {
 	private static String caption(Greenhouses.PlantSnap pl, PlotLook.State st, int stage, boolean growing, long now) {
 		if (st == PlotLook.State.READY) return "ready";
 		if (growing) return stage + "/" + pl.max;
-		if (pl.mutatesKnown && !pl.canDecay) return pl.mutates + " to go";
+		if (pl.mutatesUnread) return "check";
+		if (pl.mutatesKnown && !pl.canDecay && !Greenhouses.decaysSoon(pl, now)) return pl.mutates + " to go";
+		if (!pl.canDecay && pl.decayExpected > now) return "~" + Fmt.duration(pl.decayExpected - now);
 		if (pl.decayAt > 0) return pl.decayAt <= now ? "decays" : Fmt.duration(pl.decayAt - now);
 		return "";
 	}
@@ -226,7 +228,15 @@ public class PlotDetailScreen extends BaseScreen {
 		if (pl.mutatesKnown && !pl.canDecay) {
 			out.add(Component.literal("Decay: " + pl.mutates + " more mutation" + (pl.mutates == 1 ? "" : "s") + " first"
 					+ " (all " + pl.crop + " here)").withStyle(ChatFormatting.GREEN));
-			if (pl.decayAt > 0) out.add(Component.literal("  next check in " + Fmt.duration(Math.max(0, pl.decayAt - now)) + ", then +24h each time").withStyle(ChatFormatting.DARK_GRAY));
+			if (pl.decayExpected > 0) {
+				out.add(Component.literal("  used up " + (pl.usedUpAt <= now ? "about now" : "in about " + Fmt.duration(pl.usedUpAt - now)) + " as new ones grow here").withStyle(ChatFormatting.GRAY));
+				out.add(Component.literal("  may decay " + (pl.decayExpected <= now ? "now" : "in about " + Fmt.duration(pl.decayExpected - now)))
+						.withStyle(Greenhouses.decaysSoon(pl, now) ? ChatFormatting.RED : ChatFormatting.GRAY));
+			} else if (pl.decayAt > 0) {
+				out.add(Component.literal("  nothing here uses them up right now").withStyle(ChatFormatting.DARK_GRAY));
+			}
+		} else if (pl.mutatesUnread && !growing) {
+			out.add(Component.literal("Decay: use the Diagnostics Tool on one " + pl.crop + " to read how many mutations are left").withStyle(ChatFormatting.GRAY));
 		} else if (pl.decayAt > 0) {
 			out.add(Component.literal((pl.mutatesKnown ? "No mutations left: " : "") + "may decay " + (pl.decayAt <= now ? "now" : "in " + Fmt.duration(pl.decayAt - now)))
 					.withStyle(ChatFormatting.RED));

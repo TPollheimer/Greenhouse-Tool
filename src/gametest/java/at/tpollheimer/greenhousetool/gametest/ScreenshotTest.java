@@ -215,9 +215,13 @@ public class ScreenshotTest implements FabricClientGameTest {
 						if (c[0].equals("Magic Jellybean")) p.grows = java.util.List.of("Chorus Fruit");
 						else {
 							p.mutatesKnown = true;
-							p.mutates = r.nextInt(2) * 4;
+							p.mutates = r.nextInt(3) * 17;
 							p.canDecay = p.mutates == 0;
 							p.decayAt = now + (4 + r.nextInt(60)) * 3_600_000L;
+							if (p.mutates > 0) { // 17: used up tomorrow, 34: in two days
+								p.usedUpAt = now + p.mutates * 3_600_000L;
+								p.decayExpected = now + (p.mutates + 5) * 3_600_000L;
+							}
 						}
 					}
 					p.key = (s.cornerX + x) + ",73," + (s.cornerZ + z);

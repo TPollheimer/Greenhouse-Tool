@@ -32,6 +32,7 @@ public final class PlantUses {
 	private static final List<Put> puts = new ArrayList<>();
 	private static Map<String, Usage.Use> uses = Map.of();
 	private static List<Usage.Kind> kinds;
+	private static List<DecayForecast.Spot> spots = List.of();
 
 	private PlantUses() {
 	}
@@ -92,6 +93,14 @@ public final class PlantUses {
 		Map<String, Usage.Use> out = new HashMap<>();
 		for (int i = 0; i < plants.size(); i++) out.put(PlantTimers.key(plants.get(i)), result.get(i));
 		uses = out;
+		int[][] stages = new int[plants.size()][];
+		for (int i = 0; i < stages.length; i++) stages[i] = new int[] {PlantTimers.stageNow(plants.get(i)), plants.get(i).crop().maxStage()};
+		spots = DecayForecast.spots(list, result, stages, kinds, soil);
+	}
+
+	/** Where mutations spawn again and again on the plot you're on (as of its last reading). */
+	static List<DecayForecast.Spot> spots() {
+		return spots;
 	}
 
 	/** Plants known from the last full reading of a plot whose cell is empty now (not counting ones you just took); -1: never read. */
@@ -127,6 +136,7 @@ public final class PlantUses {
 	static void load() {
 		plots = new HashMap<>();
 		uses = Map.of();
+		spots = List.of();
 		saved = "";
 		Path f = file();
 		if (f == null || !Files.exists(f)) return;

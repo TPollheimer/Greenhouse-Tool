@@ -71,12 +71,16 @@ from the [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Greenh
 ## Decay
 
 - Needs both: the decay timer has run out **and** the minimum mutations are used up.
-- **Minimum mutations** ("Mutates Remaining" in the Diagnostics Tool): shared by all mutations of one type on a plot
+- **Minimum mutations** ("Mutates Remaining" in the Diagnostics Tool, "Combined Mutates Remaining" when several share it): shared by all mutations of one type on a plot
   (the user saw this in game). Each spawn uses its ring inputs: per recipe entry, plants of that kind covering
   `count` ring cells, each plant once per spawn, dry ones skipped. Which ones when more stand there is unknown; the
   mod uses ring order (row by row from the top-left), like SkyShards.
 - **Timer**: one per mutation type on a plot (the user saw this in game). It starts at placement or spawn, growth time
   included. When it runs out with mutations still to go, it's pushed back 24 h (a Dead Plant: 72 h), repeatedly.
+- **Forecast** (the mod's estimate, not a rule): a spot whose mutation is there to harvest gives one spawn per (100 ÷ Σ w)
+  ticks of waiting + (last stage − 1) ticks of growing, the first after its plant is grown; each spawn uses its ring
+  inputs. Leaves out Bioanalysis and the time until you harvest. After 48 h and 3 spawns seen on a plot: the measured pace.
+  The decay is expected at the first attempt after the count reaches 0.
 - Base lifespans: most 3 days, many 5, Noctilume and Snoozling 6, Godseed and Jerryflower 10.
 - Never decay: Magic Jellybean, Fleshtrap, All-in Aloe, Fire, Fermento.
 - A decayed plant becomes a Dead Plant (3-day timer, minimum 10); a Dead Plant that decays leaves nothing.

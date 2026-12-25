@@ -312,7 +312,7 @@ public final class PlantTimers {
 			if (lore == null) continue;
 			List<String> loreText = new ArrayList<>();
 			for (Component line : lore.lines()) loreText.add(line.getString());
-			PlotInfo.decayReading(cornerX, cornerZ, lookedAt.crop(), loreText);
+			PlotInfo.decayReading(cornerX, cornerZ, lookedAt.crop(), loreText, (int) plants.stream().filter(p -> p.crop().name().equals(lookedAt.crop().name())).count());
 		}
 		if (learnFrom(screen.getTitle().getString(), stages)) return;
 		for (Slot slot : screen.getMenu().slots) {

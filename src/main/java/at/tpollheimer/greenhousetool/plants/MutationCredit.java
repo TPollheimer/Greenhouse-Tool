@@ -19,6 +19,8 @@ public final class MutationCredit {
 		}
 	}
 
+	private static final long DAY = 24 * 3_600_000L;
+
 	private MutationCredit() {
 	}
 
@@ -64,8 +66,17 @@ public final class MutationCredit {
 
 	/** Timer ran out without the minimum: it's pushed back 24 h at a time. */
 	public static long extended(long decayAt, long now) {
-		if (decayAt <= 0 || decayAt > now) return decayAt;
-		long day = 24 * 3_600_000L;
-		return decayAt + ((now - decayAt) / day + 1) * day;
+		return extended(decayAt, now, DAY);
+	}
+
+	/** The first decay attempt after {@code after}, when each one that fails moves it back by {@code step}. */
+	public static long extended(long decayAt, long after, long step) {
+		if (decayAt <= 0 || decayAt > after) return decayAt;
+		return decayAt + ((after - decayAt) / step + 1) * step;
+	}
+
+	/** How far a failed attempt pushes the timer back: a day, 3 days for a Dead Plant. */
+	public static long pushBack(String crop) {
+		return "Dead Plant".equals(crop) ? 3 * DAY : DAY;
 	}
 }

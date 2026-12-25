@@ -297,8 +297,8 @@ public final class FlowFollow {
 				if (snap == null) return FlowConditions.Tri.UNKNOWN;
 				long limit = now + (long) cycles * ModConfig.get().cycleMillis();
 				for (Greenhouses.PlantSnap p : snap.plants) {
-					if ("Dead Plant".equals(p.crop) || !p.canDecay || p.decayAt <= 0) continue;
-					if (p.decayAt <= limit) return FlowConditions.Tri.TRUE;
+					if ("Dead Plant".equals(p.crop) || Greenhouses.decayTime(p) <= 0) continue;
+					if (Greenhouses.decayTime(p) <= limit) return FlowConditions.Tri.TRUE;
 				}
 				return FlowConditions.Tri.FALSE;
 			}

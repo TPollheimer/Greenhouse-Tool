@@ -51,6 +51,10 @@ public final class Greenhouses {
 		/** Mutations its kind on this plot still has to help spawn before they can decay (shared); known? */
 		public int mutates;
 		public boolean mutatesKnown, canDecay;
+		/** Its decay timer was read, but not how many mutations it still has to help (before 1.22.0). */
+		public boolean mutatesUnread;
+		/** With mutations still to go: about when they're used up, and the decay attempt after that; -1 if they aren't going down. */
+		public long usedUpAt = -1, decayExpected = -1;
 		/** Once grown it stays to help grow others (else it's there to harvest); which ones it helps here. */
 		public boolean ingredient;
 		public List<String> grows = new ArrayList<>();
@@ -140,13 +144,18 @@ public final class Greenhouses {
 			PlotInfo.KindDecay kd = PlotInfo.kindDecay(cornerX, cornerZ, f.crop().name());
 			p.mutatesKnown = kd != null && kd.known;
 			p.mutates = p.mutatesKnown ? kd.mutates : 0;
-			p.canDecay = !p.mutatesKnown || p.mutates <= 0;
+			p.mutatesUnread = kd != null && !kd.known && kd.rule < 1 && f.crop().decayMs() >= 0;
+			p.canDecay = p.mutatesKnown ? p.mutates <= 0 : !p.mutatesUnread;
 			boolean grownOrPlaced = p.placed || p.from >= p.max;
 			long rawDecay = f.crop().decayMs() < 0 || kd == null || !grownOrPlaced ? -1 : kd.decayAt;
 			// Timer ran out before the minimum was met: it was pushed back by a day (each time)
-			p.decayAt = p.canDecay ? rawDecay : MutationCredit.extended(rawDecay, now);
-			// With mutations still to go, the decay attempt can't succeed: nothing to warn about
-			long decayAt = p.canDecay ? p.decayAt : -1;
+			p.decayAt = MutationCredit.extended(rawDecay, now, MutationCredit.pushBack(p.crop));
+			// With mutations still to go that attempt fails: work out when they're used up at the pace new ones spawn here
+			if (p.mutatesKnown && !p.canDecay && p.decayAt > 0) {
+				p.usedUpAt = DecayForecast.usedUpAt(p.mutates, p.crop, PlantUses.spots(), kd.used, kd.since, now, nextTick, cycle);
+				p.decayExpected = DecayForecast.decayAt(p.decayAt, p.usedUpAt, now, p.crop);
+			}
+			long decayAt = decayTime(p);
 			s.events.addAll(PlantEvents.of(f.crop(), p.from, p.placed, now, nextTick, cycle, PlotInfo.hunger(key, now), decayAt,
 					w == null ? -1 : w.dryAt(), plot, key));
 		}
@@ -171,7 +180,7 @@ public final class Greenhouses {
 	static boolean canHaveChanged(Snapshot s, long now, long anchor, long cycle) {
 		if (s == null || s.analysedAt <= 0 || anchor <= 0) return true;
 		if (PlantStages.ticksBetween(s.analysedAt, now, anchor, cycle) > 0) return true;
-		for (PlantSnap p : s.plants) if (p.canDecay && p.decayAt > s.analysedAt && p.decayAt <= now) return true;
+		for (PlantSnap p : s.plants) if (decayTime(p) > s.analysedAt && decayTime(p) <= now) return true;
 		return false;
 	}
 
@@ -179,7 +188,8 @@ public final class Greenhouses {
 		if (a.plants.size() != b.plants.size()) return false;
 		for (int i = 0; i < a.plants.size(); i++) {
 			PlantSnap p = a.plants.get(i), q = b.plants.get(i);
-			if (!p.crop.equals(q.crop) || p.from != q.from || p.ingredient != q.ingredient || p.placed != q.placed || !java.util.Objects.equals(p.water, q.water)) return false;
+			if (!p.crop.equals(q.crop) || p.from != q.from || p.ingredient != q.ingredient || p.placed != q.placed || !java.util.Objects.equals(p.water, q.water)
+					|| p.mutates != q.mutates || p.mutatesKnown != q.mutatesKnown || p.mutatesUnread != q.mutatesUnread) return false;
 		}
 		return true;
 	}
@@ -214,9 +224,14 @@ public final class Greenhouses {
 		return !p.placed && !p.ingredient && harvestable(p.crop, stageNow(s, p, now), p.max);
 	}
 
-	/** Fully grown and may decay within a day (its kind has no mutations left to help). */
+	/** When it may decay: the next attempt, or with mutations still to go the one after they're used up; -1 if not in sight. */
+	public static long decayTime(PlantSnap p) {
+		return p.canDecay ? p.decayAt : p.decayExpected;
+	}
+
+	/** Fully grown and may decay within a day (its kind has no mutations left to help by then). */
 	public static boolean decaysSoon(PlantSnap p, long now) {
-		return p.canDecay && p.decayAt > 0 && p.decayAt - now <= 24 * 3_600_000L;
+		return decayTime(p) > 0 && decayTime(p) - now <= 24 * 3_600_000L;
 	}
 
 	/** Enough water to grow fully. */

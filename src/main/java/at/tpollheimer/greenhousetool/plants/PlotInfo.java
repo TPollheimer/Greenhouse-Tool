@@ -88,8 +88,13 @@ public final class PlotInfo {
 	private static boolean dirty;
 	private static long wateringUntil;
 	/** Cells that had no plant at the last scan (a plant appearing there starts at 0 % water). */
-	private static Set<String> emptyBefore = null;
-	private static long emptyBeforeAt;
+	/** The empty cells of each greenhouse when it was last read with everything loaded, to notice what spawned since. */
+	private static final class Empty {
+		Set<String> cells = new HashSet<>();
+		long at;
+	}
+
+	private static Map<String, Empty> emptyCells = new HashMap<>();
 	private static int scanCornerX = Integer.MIN_VALUE, scanCornerZ;
 
 	private static Map<String, Water> water = Map.of();
@@ -245,6 +250,8 @@ public final class PlotInfo {
 			byKey.put(PlantTimers.key(p), p);
 		}
 		boolean samePlot = scanCornerX == cornerX && scanCornerZ == cornerZ;
+		Empty before = emptyCells.get(Greenhouses.keyOf(cornerX, cornerZ));
+		Set<String> emptyBefore = before == null ? null : before.cells;
 		if (samePlot && emptyBefore != null) {
 			for (StageMatcher.Found p : plants) {
 				if (!emptyBefore.contains(p.x() + "," + p.z()) || !usesWater(p)) continue;
@@ -254,9 +261,10 @@ public final class PlotInfo {
 		}
 		// New mutations that spawned by themselves: credit the neighbours their recipe used. Only from a plot that
 		// has settled (fully loaded), so a plant that only loaded late isn't taken for a spawn; and only young ones.
-		if (samePlot && emptyBefore != null && settled) {
+		// Also after you were on another plot or offline: what was empty at the last visit is kept per plot.
+		if (emptyBefore != null && settled) {
 			long now = System.currentTimeMillis();
-			long ticks = PlantStages.ticksBetween(emptyBeforeAt, now, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
+			long ticks = PlantStages.ticksBetween(before.at, now, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
 			Set<String> spawns = new HashSet<>();
 			List<StageMatcher.Found> spawned = new ArrayList<>();
 			for (StageMatcher.Found p : plants) {
@@ -275,8 +283,13 @@ public final class PlotInfo {
 			// While the plot is still loading, keep what we knew: plants missing then were only not loaded yet
 			if (settled) {
 				dropGoneKinds(plants, cornerX, cornerZ);
-				emptyBefore = plants.isEmpty() ? null : empty; // an empty scan is more likely "not loaded yet" than "all harvested"
-				emptyBeforeAt = System.currentTimeMillis();
+				if (!plants.isEmpty()) { // an empty scan is more likely "not loaded yet" than "all harvested"
+					Empty e = new Empty();
+					e.cells = empty;
+					e.at = System.currentTimeMillis();
+					emptyCells.put(Greenhouses.keyOf(cornerX, cornerZ), e);
+					if (!empty.equals(emptyBefore)) dirty = true;
+				}
 				scanCornerX = cornerX;
 				scanCornerZ = cornerZ;
 			}
@@ -464,6 +477,19 @@ public final class PlotInfo {
 		public boolean known;
 		public int mutates;
 		public long readAt;
+		/** 1: read since "Combined Mutates Remaining" is understood (1.22.0); before, a missing count means nothing. */
+		public int rule;
+		/** Plants of this kind at the last reading: with fewer now, a lower count isn't all from spawns. */
+		public int plants;
+		/** What took mutations off the count, and since when that's being watched. */
+		public long since;
+		public List<DecayForecast.Used> used = new ArrayList<>();
+
+		void used(int n, long now) {
+			if (used == null) used = new ArrayList<>();
+			used.removeIf(u -> now - u.at > DecayForecast.KEEP_MS);
+			used.add(new DecayForecast.Used(now, n));
+		}
 	}
 
 	private static Map<String, KindDecay> kinds = new HashMap<>();
@@ -477,37 +503,33 @@ public final class PlotInfo {
 		return kinds.get(kindKey(cornerX, cornerZ, crop));
 	}
 
-	/** "Mutates Remaining: 8" and "Decay attempt in: 1d 22h 20m 41s" from the Diagnostics menu, for that kind on that plot. */
-	static void decayReading(int cornerX, int cornerZ, StageTable.Crop crop, List<String> lore) {
+	/** "Combined Mutates Remaining: 34" and "Decay attempt in: 1d 22h 20m 41s" from the Diagnostics menu, for that kind on that plot. */
+	static void decayReading(int cornerX, int cornerZ, StageTable.Crop crop, List<String> lore, int plants) {
 		if (crop.decayMs() < 0) return; // never decays
-		long now = System.currentTimeMillis();
-		long attempt = -1;
-		int mutates = -1;
-		for (String raw : lore) {
-			String line = ChatFormatting.stripFormatting(raw);
-			if (line == null) continue;
-			line = line.trim();
-			if (line.startsWith("Decay attempt in")) attempt = PlantEvents.duration(line.substring("Decay attempt in".length()));
-			else if (line.startsWith("Mutates Remaining")) mutates = firstNumber(line);
-		}
-		if (attempt < 0 && mutates < 0) return;
-		KindDecay k = kinds.computeIfAbsent(kindKey(cornerX, cornerZ, crop.name()), x -> new KindDecay());
-		long at = attempt >= 0 ? now + attempt : k.decayAt;
-		// Only worth saving when it really changed (the menu is read every few ticks)
-		if (Math.abs(at - k.decayAt) > 60_000 || (mutates >= 0 && (!k.known || mutates != k.mutates))) {
-			k.decayAt = at;
-			if (mutates >= 0) {
-				k.mutates = mutates;
-				k.known = true;
-			}
-			k.readAt = now;
-			dirty = true;
-		}
+		List<String> plain = new ArrayList<>();
+		for (String raw : lore) plain.add(ChatFormatting.stripFormatting(raw));
+		DecayInfo info = DecayInfo.parse(plain);
+		if (info.attemptIn() < 0 && info.mutates() < 0) return;
+		if (reading(kinds.computeIfAbsent(kindKey(cornerX, cornerZ, crop.name()), x -> new KindDecay()), info, plants, System.currentTimeMillis())) dirty = true;
 	}
 
-	private static int firstNumber(String line) {
-		java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)").matcher(line);
-		return m.find() ? Integer.parseInt(m.group(1)) : -1;
+	/** Takes a reading over; false if it's what we knew (the menu is read every few ticks). */
+	static boolean reading(KindDecay k, DecayInfo info, int plants, long now) {
+		long at = info.attemptIn() >= 0 ? now + info.attemptIn() : k.decayAt;
+		int mutates = info.mutates();
+		if (Math.abs(at - k.decayAt) <= 60_000 && k.rule >= 1 && (mutates < 0 || (k.known && mutates == k.mutates))) return false;
+		k.decayAt = at;
+		k.rule = 1;
+		if (mutates >= 0) {
+			// Lower than we counted: spawns the mod didn't see
+			if (k.known && mutates < k.mutates && plants >= k.plants && k.since > 0) k.used(k.mutates - mutates, now);
+			if (k.since <= 0) k.since = now;
+			k.mutates = mutates;
+			k.known = true;
+			k.plants = plants;
+		}
+		k.readAt = now;
+		return true;
 	}
 
 	/** The decay-related readings of a plant, or null. */
@@ -527,16 +549,21 @@ public final class PlotInfo {
 			else others.add(mp);
 		}
 		if (me == null) return;
+		Map<String, Integer> took = new HashMap<>();
 		for (String key : MutationCredit.credited(me, MutationRecipes.of(spawned.crop().name()), others)) {
 			StageMatcher.Found q = byKeyOf(plants, key);
 			if (q == null) continue;
 			// Each plant it used counts once against its kind's shared count
-			KindDecay k = kinds.get(kindKey(cornerX, cornerZ, q.crop().name()));
-			if (k != null && k.known) {
-				k.mutates--;
-				dirty = true;
-			}
+			took.merge(q.crop().name(), 1, Integer::sum);
 		}
+		took.forEach((crop, n) -> {
+			KindDecay k = kinds.get(kindKey(cornerX, cornerZ, crop));
+			if (k == null || !k.known) return;
+			k.mutates = Math.max(0, k.mutates - n);
+			if (k.since <= 0) k.since = System.currentTimeMillis();
+			k.used(n, System.currentTimeMillis());
+			dirty = true;
+		});
 	}
 
 	private static StageMatcher.Found byKeyOf(List<StageMatcher.Found> plants, String key) {
@@ -642,6 +669,7 @@ public final class PlotInfo {
 		Map<String, Reading> readings;
 		Map<String, Extra> extras;
 		Map<String, KindDecay> kinds;
+		Map<String, Empty> empty;
 		/** 2: readings made by the "freshly planted" guess before 1.10.2 are dropped (they were often wrong). */
 		int version;
 	}
@@ -656,7 +684,7 @@ public final class PlotInfo {
 		extras = new HashMap<>();
 		kinds = new HashMap<>();
 		unseen.clear();
-		emptyBefore = null;
+		emptyCells = new HashMap<>();
 		Path f = file();
 		if (f == null || !Files.exists(f)) return;
 		try (Reader r = Files.newBufferedReader(f)) {
@@ -664,6 +692,7 @@ public final class PlotInfo {
 			if (saved != null && saved.readings != null) readings = new HashMap<>(saved.readings);
 			if (saved != null && saved.extras != null) extras = new HashMap<>(saved.extras);
 			if (saved != null && saved.kinds != null) kinds = new HashMap<>(saved.kinds);
+			if (saved != null && saved.empty != null) emptyCells = new HashMap<>(saved.empty);
 			if (saved == null || saved.version < 2) {
 				// Before 1.10.2 a plot that loaded late got 0 % for plants that were only not loaded yet
 				readings.values().removeIf(reading -> reading.level == 0);
@@ -682,6 +711,7 @@ public final class PlotInfo {
 			saved.readings = readings;
 			saved.extras = extras;
 			saved.kinds = kinds;
+			saved.empty = emptyCells;
 			saved.version = 2;
 			at.tpollheimer.greenhousetool.util.SafeFiles.write(file(), GSON.toJson(saved));
 		} catch (Exception e) {
