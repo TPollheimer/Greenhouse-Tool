@@ -5,6 +5,10 @@
       "The mod has its own icon now (mod list in Prism and Mod Menu).",
       "Fresh mutations get their water level and colour right away, before you watered them once: they start at 0% and each stage costs water, so the mod shows the worst case (marked ~). The first watering or Diagnostics reading replaces it.",
       "\"Needs water\" is now the time a plant reaches -100% and stops growing, not when it drops below 0%. Plants that are fully grown before that show no water text, colour or warning.",
+      "The water text over plants is always light blue, so you can read it at every level. The soil still shows the level by colour.",
+      "\"Water ?\" over a growing plant: the mod hasn't seen its water yet. Hold a watering can near it and the number appears.",
+      "Fixed: the green outline (and labels) of a harvested Chorus Fruit or other head-shaped mutation stayed for up to a minute, or until you came back. They go within a second now.",
+      "A greenhouse is only analysed again when something can have changed since your last visit: a growth stage passed or a decay attempt was due. Else the mod uses what it knows and says nothing.",
       "Blue in /ght plots: the plant has stopped growing, or will within 6 hours.",
       "Analysing a plot takes a few seconds instead of 20 or more: it's done as soon as every plant is there. Watering or clicking a lot doesn't delay it any more.",
       "Growing crops are yellow in /ght plots like growing mutations, not dark grey."

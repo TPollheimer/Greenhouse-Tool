@@ -164,7 +164,7 @@ public class SettingsScreen extends BaseScreen {
 				toggle(() -> cfg.waterHighlight, v -> cfg.waterHighlight = v)));
 		rows.add(new Row("Outline what's ready", "Green outline around everything ready to harvest, not around plants that stay to grow others",
 				toggle(() -> cfg.highlightGrown, v -> cfg.highlightGrown = v)));
-		rows.add(new Row("Say when a plot is analysed", "Chat lines when you enter a greenhouse (analysing) and when the mod has read it (done)",
+		rows.add(new Row("Say when a plot is analysed", "Chat lines when the mod reads a greenhouse again: a growth stage passed or a decay was due since your last visit",
 				toggle(() -> cfg.plotNotice, v -> cfg.plotNotice = v)));
 		rows.add(new Row("Chime on growth tick", "A short sound when the greenhouse grows a stage (in the Garden)",
 				toggle(() -> cfg.growthChime, v -> cfg.growthChime = v)));

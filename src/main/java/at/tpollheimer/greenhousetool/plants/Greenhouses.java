@@ -42,6 +42,8 @@ public final class Greenhouses {
 		public Double water;
 		/** Never watered as far as we know: worked out from its stage, at worst. */
 		public boolean waterGuess;
+		/** It drinks, but its water was never read. */
+		public boolean waterUnread;
 		public double loss;
 		public int soggy;
 		/** Next decay attempt (pushed back 24 h at a time while the minimum isn't met), or -1. */
@@ -59,6 +61,8 @@ public final class Greenhouses {
 		public int cornerX, cornerZ, number;
 		/** 1: "needs water" events are for −100 % (since 1.21.1); 0: they were for 0 %. */
 		public int waterRule;
+		/** When it was last read with everything loaded (0: never). */
+		public long analysedAt;
 		public long savedAt;
 		public List<PlantSnap> plants = new ArrayList<>();
 		public List<PlantEvents.Event> events = new ArrayList<>();
@@ -130,6 +134,7 @@ public final class Greenhouses {
 				p.loss = w.loss();
 				p.soggy = w.soggy();
 			}
+			p.waterUnread = PlotInfo.waterUnread(f);
 			s.plants.add(p);
 			// One count and one timer for all of this kind on the plot (only grown or placed ones decay)
 			PlotInfo.KindDecay kd = PlotInfo.kindDecay(cornerX, cornerZ, f.crop().name());
@@ -150,8 +155,24 @@ public final class Greenhouses {
 		s.chorusYoung = PlotInfo.chorusYoung();
 		s.chorusFree = PlotInfo.chorusFree();
 		Snapshot old = plots.put(keyOf(cornerX, cornerZ), s);
+		s.analysedAt = PlantTimers.settled() ? now : old == null ? 0 : old.analysedAt;
 		if (old == null || !sameShape(old, s)) dirty = true;
+		// Kept on disk once per growth stage: that's all "has anything changed" needs
+		else if (s.analysedAt != old.analysedAt && canHaveChanged(old, s.analysedAt, TrackerData.get().stageAnchor, cycle)) dirty = true;
 		if (now - lastSave > 60_000 && dirty) save();
+	}
+
+	/** Whether the plot can look different from when you were last there (as far as we know). */
+	static boolean canHaveChanged(int cornerX, int cornerZ, long now) {
+		return canHaveChanged(plots.get(keyOf(cornerX, cornerZ)), now, TrackerData.get().stageAnchor, ModConfig.get().cycleMillis());
+	}
+
+	/** While you're away plants only change at a growth stage, or when a decay attempt is due. */
+	static boolean canHaveChanged(Snapshot s, long now, long anchor, long cycle) {
+		if (s == null || s.analysedAt <= 0 || anchor <= 0) return true;
+		if (PlantStages.ticksBetween(s.analysedAt, now, anchor, cycle) > 0) return true;
+		for (PlantSnap p : s.plants) if (p.canDecay && p.decayAt > s.analysedAt && p.decayAt <= now) return true;
+		return false;
 	}
 
 	private static boolean sameShape(Snapshot a, Snapshot b) {

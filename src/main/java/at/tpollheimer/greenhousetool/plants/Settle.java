@@ -11,9 +11,11 @@ final class Settle {
 
 	private long arrived, sameSince;
 	private int last;
-	private boolean any, done;
+	private boolean any, done, unchanged;
 
-	void arrive(long now) {
+	/** {@code unchanged}: nothing can have grown or decayed since last time, so it's done once all known plants are back. */
+	void arrive(long now, boolean unchanged) {
+		this.unchanged = unchanged;
 		arrived = now;
 		any = false;
 		done = false;
@@ -32,7 +34,7 @@ final class Settle {
 		}
 		if (!loaded) return false;
 		long same = now - sameSince;
-		boolean quick = plants && (missing == 0 && same >= SAME_MS || missing < 0 && same >= FIRST_SAME_MS);
+		boolean quick = plants && (missing == 0 && (unchanged || same >= SAME_MS) || missing < 0 && same >= FIRST_SAME_MS);
 		done = quick || now - arrived >= LATEST_MS;
 		return done;
 	}

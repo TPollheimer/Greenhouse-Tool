@@ -1,19 +1,20 @@
 package at.tpollheimer.greenhousetool.plants;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
 import at.tpollheimer.greenhousetool.plants.PlotNotice.Say;
 
 class PlotNoticeTest {
+	private static final long CYCLE = 6_000_000;
 	private final PlotNotice n = new PlotNotice();
 
 	/** Ticks from {@code from} to {@code to}; how often it said START and DONE. */
-	private String stay(String plot, boolean plants, long from, long to, long readyAt) {
+	private String stay(String plot, boolean plants, boolean needed, long from, long to, long readyAt) {
 		int start = 0, done = 0;
 		for (long t = from; t <= to; t += 50) {
-			Say s = n.on(plot, plants, t >= readyAt, t);
+			Say s = n.on(plot, plants, needed, t >= readyAt, t);
 			if (s == Say.START) start++;
 			if (s == Say.DONE) done++;
 		}
@@ -21,29 +22,44 @@ class PlotNoticeTest {
 	}
 
 	@Test
-	void oncePerVisit() {
-		assertEquals("1/1", stay("a", true, 0, 120_000, 21_000));
-		assertEquals("1/1", stay("b", true, 121_000, 180_000, 142_000));
-		// Back within five minutes of leaving: nothing new to say. Much later: again.
-		assertEquals("0/0", stay("a", true, 181_000, 220_000, 202_000));
-		stay("b", true, 221_000, 230_000, 242_000);
-		assertEquals("1/1", stay("a", true, 700_000, 730_000, 721_000));
+	void oncePerVisitAndOnlyIfNeeded() {
+		assertEquals("1/1", stay("a", true, true, 0, 120_000, 5_000));
+		assertEquals("0/0", stay("b", true, false, 121_000, 180_000, 122_000));
+		n.leave();
+		assertEquals("0/0", stay("a", true, false, 200_000, 260_000, 201_000));
+		n.leave();
+		assertEquals("1/1", stay("a", true, true, 300_000, 330_000, 304_000));
 	}
 
 	@Test
 	void runningAcrossSaysNothing() {
-		assertEquals("0/0", stay("a", true, 0, 1_000, 21_000));
-		assertEquals("0/0", stay("b", false, 1_050, 60_000, 22_000)); // no plants there
+		assertEquals("0/0", stay("a", true, true, 0, 1_000, 5_000));
+		assertEquals("0/0", stay("b", false, true, 1_050, 60_000, 22_000)); // no plants there
+	}
+
+	private static Greenhouses.Snapshot plot(long analysedAt) {
+		var s = new Greenhouses.Snapshot();
+		s.analysedAt = analysedAt;
+		return s;
 	}
 
 	@Test
-	void leftTooEarlyStartsAgain() {
-		assertEquals("1/0", stay("a", true, 0, 10_000, 21_000));
-		stay("b", false, 10_050, 11_000, 31_000);
-		assertEquals("1/1", stay("a", true, 11_050, 40_000, 32_000));
-		n.leave();
-		assertEquals("0/0", stay("a", true, 45_000, 70_000, 66_000));
-		n.reset();
-		assertEquals("1/1", stay("a", true, 75_000, 100_000, 96_000));
+	void onlyAStageOrADecayAttemptChangesAPlot() {
+		long anchor = 1_000_000_000L; // a growth stage passed exactly here, the next one CYCLE later
+		assertTrue(Greenhouses.canHaveChanged(null, anchor, anchor, CYCLE));
+		assertTrue(Greenhouses.canHaveChanged(plot(0), anchor, anchor, CYCLE), "never fully read");
+		assertTrue(Greenhouses.canHaveChanged(plot(anchor + 1), anchor + 2, 0, CYCLE), "growth timer unknown");
+		assertFalse(Greenhouses.canHaveChanged(plot(anchor + 1_000), anchor + CYCLE - 1, anchor, CYCLE), "same stage");
+		assertTrue(Greenhouses.canHaveChanged(plot(anchor + 1_000), anchor + CYCLE + 1, anchor, CYCLE), "a stage passed");
+
+		var s = plot(anchor + 1_000);
+		var p = new Greenhouses.PlantSnap();
+		p.canDecay = true;
+		p.decayAt = anchor + 10_000;
+		s.plants.add(p);
+		assertFalse(Greenhouses.canHaveChanged(s, anchor + 9_000, anchor, CYCLE), "attempt not due yet");
+		assertTrue(Greenhouses.canHaveChanged(s, anchor + 11_000, anchor, CYCLE), "attempt was due");
+		p.canDecay = false;
+		assertFalse(Greenhouses.canHaveChanged(s, anchor + 11_000, anchor, CYCLE), "still has mutations to help: can't decay");
 	}
 }

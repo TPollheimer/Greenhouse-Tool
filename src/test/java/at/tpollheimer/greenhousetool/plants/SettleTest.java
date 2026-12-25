@@ -9,7 +9,7 @@ class SettleTest {
 
 	/** Reads once a second; plants arrive one per second until {@code total}; returns the second it was done. */
 	private int secondsUntilDone(int total, int known) {
-		s.arrive(0);
+		s.arrive(0, false);
 		for (int t = 0; t <= 60; t++) {
 			int there = Math.min(total, t + 1);
 			if (s.read(there, true, known < 0 ? -1 : Math.max(0, known - there), true, t * 1000L)) return t;
@@ -35,19 +35,28 @@ class SettleTest {
 	}
 
 	@Test
+	void nothingCanHaveChanged() {
+		s.arrive(0, true);
+		assertFalse(s.read(1, true, 2, true, 0), "two known plants aren't there yet");
+		assertTrue(s.read(2, true, 0, true, 700));
+		s.arrive(5_000, true);
+		assertTrue(s.read(2, true, 0, true, 5_000), "all there at the first look");
+	}
+
+	@Test
 	void notBeforeItsChunksAreThere() {
-		s.arrive(0);
+		s.arrive(0, false);
 		assertFalse(s.read(1, true, 0, false, 30_000));
 		assertTrue(s.read(1, true, 0, true, 31_000));
 		assertTrue(s.read(2, true, 3, true, 32_000), "stays done while you're there");
-		s.arrive(40_000);
+		s.arrive(40_000, false);
 		assertFalse(s.done());
 		assertFalse(s.read(2, true, 0, true, 40_000));
 	}
 
 	@Test
 	void anEmptyPlotTakesTheFullTime() {
-		s.arrive(0);
+		s.arrive(0, false);
 		assertFalse(s.read(0, false, -1, true, 0));
 		assertFalse(s.read(0, false, -1, true, 10_000));
 		assertTrue(s.read(0, false, -1, true, 20_000));

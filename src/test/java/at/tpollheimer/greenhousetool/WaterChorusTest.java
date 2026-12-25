@@ -44,6 +44,9 @@ class WaterChorusTest {
 		assertNull(WaterModel.neverWatered(6, 6, 20)); // so this one was watered
 		assertEquals(-78.0, WaterModel.neverWatered(4, 4, 26)); // beside Water Drain
 		assertNull(WaterModel.neverWatered(5, 5, 26));
+		assertEquals("Water 45% · needs water in " + at.tpollheimer.greenhousetool.util.Fmt.duration(7_200_000), WaterModel.text(45, false, 7_200_000));
+		assertEquals("Water ~-100% · needs water now", WaterModel.text(-100, true, 0));
+		assertEquals("Water 100%", WaterModel.text(100, false, -1));
 		// The dry one at stage 5 stops at the next tick
 		assertEquals(1, WaterModel.ticksUntilStopped(-80, 20, 0, 5));
 		// Sunflower at stage 8/15 with full water: −40 % when it's grown, so it needs nothing

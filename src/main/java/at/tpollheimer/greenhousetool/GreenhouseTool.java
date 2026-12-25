@@ -161,7 +161,11 @@ public class GreenhouseTool implements ClientModInitializer {
 					&& at.tpollheimer.greenhousetool.plants.BreakProtection.refuses(entity.blockPosition())) return InteractionResult.FAIL;
 			if (level.isClientSide()) {
 				HarvestTracker.onEntityAction(entity);
-				if (isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlotInfo.touch(entity.getBlockX(), entity.getBlockZ());
+				if (isSkyblockerLoaded() && entity instanceof net.minecraft.world.entity.decoration.ArmorStand) {
+					at.tpollheimer.greenhousetool.plants.PlotInfo.touch(entity.getBlockX(), entity.getBlockZ());
+					// Harvested (Chorus Fruit and the like): look again, so its outline and labels go
+					at.tpollheimer.greenhousetool.plants.PlantTimers.onAction();
+				}
 			}
 			return InteractionResult.PASS;
 		});

@@ -99,8 +99,7 @@ public final class PlantTimers {
 	public static void onAction() {
 		if (!SkyblockerBridge.isInGarden()) return;
 		long now = System.currentTimeMillis();
-		scanAt(now + 1_500);
-		scanAt(now + 5_000);
+		busyUntil = now + 6_000;
 		// The plant you just clicked with the Diagnostics Tool is the one its menu is about: hold on to it
 		Minecraft mc = Minecraft.getInstance();
 		if (holdingTool(mc)) {
@@ -197,7 +196,8 @@ public final class PlantTimers {
 		if (cx != cornerX || cz != cornerZ) {
 			cornerX = cx;
 			cornerZ = cz;
-			SETTLE.arrive(now);
+			changed = Greenhouses.canHaveChanged(cx, cz, now);
+			SETTLE.arrive(now, !changed);
 			plants = List.of(); // not the last plot's
 			scanAt(now);
 			scanAt(now + 5_000);
@@ -209,7 +209,7 @@ public final class PlantTimers {
 			scanAt(stageTick + 15_000);
 		}
 		// (once a second until it has fully loaded)
-		if (now >= nextScan || now - lastScan > (SETTLE.done() ? 60_000 : 1_000)) {
+		if (now >= nextScan || now - lastScan > (now < busyUntil ? 700 : SETTLE.done() ? 60_000 : 1_000)) {
 			lastScan = now;
 			nextScan = pending.isEmpty() ? Long.MAX_VALUE : pending.pollFirst();
 			while (nextScan <= now && !pending.isEmpty()) nextScan = pending.pollFirst();
@@ -239,6 +239,10 @@ public final class PlantTimers {
 	}
 
 	private static final PlotNotice NOTICE = new PlotNotice();
+	/** Something can have changed on this plot since your last visit (worked out when you arrive). */
+	private static boolean changed;
+	/** You just broke, placed or used something: keep reading the plot until it has shown. */
+	private static long busyUntil;
 
 	/** What's on the plot, as one number: changes when a plant shows up or looks different. */
 	private static int look(List<StageMatcher.Found> found) {
@@ -249,7 +253,7 @@ public final class PlantTimers {
 
 	/** "Analysing plot 4…" (red) when you arrive on a greenhouse, "Done analysing plot 4" (green) when it's read. */
 	private static void notice(long now) {
-		PlotNotice.Say say = NOTICE.on(Greenhouses.keyOf(cornerX, cornerZ), !plants.isEmpty(), SETTLE.done(), now);
+		PlotNotice.Say say = NOTICE.on(Greenhouses.keyOf(cornerX, cornerZ), !plants.isEmpty(), changed, SETTLE.done(), now);
 		if (say == PlotNotice.Say.NOTHING || !ModConfig.get().plotNotice) return;
 		String plot = "plot " + Greenhouses.numberOf(cornerX, cornerZ);
 		Component text = say == PlotNotice.Say.START
@@ -353,7 +357,7 @@ public final class PlantTimers {
 
 	/** Plants that were harvested or replaced (only on the plot you're on). */
 	private static void forgetRemoved() {
-		if (plants.isEmpty()) return;
+		if (plants.isEmpty() || !SETTLE.done()) return;
 		Map<String, String> here = new HashMap<>();
 		for (StageMatcher.Found p : plants) here.put(key(p), p.crop().name());
 		var it = known.entrySet().iterator();
@@ -549,7 +553,7 @@ public final class PlantTimers {
 		known = new HashMap<>();
 		lookedAt = null;
 		cornerX = Integer.MIN_VALUE;
-		NOTICE.reset();
+		NOTICE.leave();
 		load();
 	}
 

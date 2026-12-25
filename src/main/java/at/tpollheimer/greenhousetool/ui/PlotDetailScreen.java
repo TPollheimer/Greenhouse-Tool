@@ -220,6 +220,7 @@ public class PlotDetailScreen extends BaseScreen {
 		if (pl.grows != null && !pl.grows.isEmpty()) out.add(Component.literal("Helps grow " + String.join(", ", pl.grows)).withStyle(ChatFormatting.LIGHT_PURPLE));
 		String recipe = recipe(pl.crop);
 		if (recipe != null) out.add(Component.literal(recipe).withStyle(ChatFormatting.DARK_AQUA));
+		if (growing && pl.waterUnread) out.add(Component.literal("Water unknown: hold a watering can near it").withStyle(ChatFormatting.GRAY));
 		if (water != null && growing) out.add(Component.literal(String.format(Locale.ROOT, (pl.waterGuess ? "Water ~%.0f%% (not watered yet, at worst)" : "Water %.0f%%"), water) + (Greenhouses.enoughWater(s, pl, now) ? ", enough to grow fully" : ""))
 				.withStyle(Greenhouses.needsWaterSoon(s, pl, now) ? ChatFormatting.BLUE : ChatFormatting.GRAY));
 		if (pl.mutatesKnown && !pl.canDecay) {
