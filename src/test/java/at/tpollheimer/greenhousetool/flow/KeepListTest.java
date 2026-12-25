@@ -20,7 +20,7 @@ class KeepListTest {
 
 	@BeforeAll
 	static void load() throws Exception {
-		GameData.load();
+		GameData.loadBundled();
 		var f = Class.forName("at.tpollheimer.greenhousetool.FlowFollowTest").getDeclaredField("CHLORONITE");
 		f.setAccessible(true);
 		layout = Layout.decode((String) f.get(null));

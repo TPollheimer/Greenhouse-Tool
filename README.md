@@ -149,7 +149,7 @@ Greenhouse Tool only reads and displays: it never clicks, harvests, moves, or op
 
 ## Performance
 
-Everything that looks at the world or your inventory runs a few times a second on the game tick, not every frame: the HUDs reuse their text for a quarter of a second, the ground preview works out its boxes every 5 ticks, the growth-timer scan only runs in the Garden, nothing without it). Downloads (SkyShards flows, Hypixel prices) run off the game thread and the caches have a size limit.
+Everything that looks at the world or your inventory runs a few times a second on the game tick, not every frame: the HUDs reuse their text for a quarter of a second, the ground preview works out its boxes every 5 ticks, and the growth-timer scan only runs in the Garden. Downloads (SkyShards flows, Hypixel prices) run off the game thread and the caches have a size limit.
 
 ## Building and testing
 
