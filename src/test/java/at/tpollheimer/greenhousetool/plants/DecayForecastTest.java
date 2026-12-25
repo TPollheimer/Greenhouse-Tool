@@ -64,7 +64,7 @@ class DecayForecastTest {
 		assertEquals(1, spots.size());
 		Spot s = spots.getFirst();
 		assertEquals(3, s.first());
-		assertEquals(4, s.wait(), 1e-9); // weight 25: a quarter chance per tick
+		assertEquals(4, s.empty(), 1e-9); // weight 25: a quarter chance per tick
 		assertEquals(9, s.grow(), 1e-9);
 		assertEquals(Map.of("Coalroot", 6.0, "Thornshade", 2.0), s.uses());
 		assertEquals(0, chloronite(0).getFirst().first());

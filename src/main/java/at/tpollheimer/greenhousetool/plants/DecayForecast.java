@@ -13,8 +13,8 @@ import java.util.Map;
  * for two days, it uses that instead. Pure: no game classes.
  */
 public final class DecayForecast {
-	/** {@code first}: ticks until it's free; {@code wait}: ticks until a spawn; {@code grow}: ticks from spawn to grown. */
-	public record Spot(double first, double wait, double grow, Map<String, Double> uses) {
+	/** {@code first}: ticks until it's free; {@code empty}: ticks until a spawn; {@code grow}: ticks from spawn to grown. */
+	public record Spot(double first, double empty, double grow, Map<String, Double> uses) {
 	}
 
 	/** One spawn (or a gap found by a reading) seen by the mod: when, and how much it took off the count. */
@@ -46,7 +46,7 @@ public final class DecayForecast {
 		List<double[]> next = new ArrayList<>(); // {when, every, uses}
 		for (Spot s : spots) {
 			double uses = s.uses().getOrDefault(crop, 0.0);
-			if (uses > 0) next.add(new double[] {s.first() + s.wait(), Math.max(1, s.wait() + s.grow()), uses});
+			if (uses > 0) next.add(new double[] {s.first() + s.empty(), Math.max(1, s.empty() + s.grow()), uses});
 		}
 		double sum = 0;
 		while (!next.isEmpty()) {
