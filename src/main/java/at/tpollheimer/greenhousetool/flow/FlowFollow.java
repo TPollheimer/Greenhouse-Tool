@@ -321,7 +321,7 @@ public final class FlowFollow {
 		return n;
 	}
 
-	private static Map<String, Integer> inventory() {
+	static Map<String, Integer> inventory() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return null;
 		Map<String, Integer> out = new HashMap<>();
@@ -367,6 +367,22 @@ public final class FlowFollow {
 		FlowDetail.PlotFlow plot = flow.plots.get(s.plot);
 		if (s.step < 0 || s.step >= plot.steps.size()) return null;
 		return "Flow: " + (flow.plots.size() > 1 ? "plot " + plot.id + " · " : "") + "step " + (s.step + 1) + "/" + plot.steps.size() + " · " + plot.steps.get(s.step).title(s.step);
+	}
+
+	/** Mutations (by layout id) a greenhouse following the tracked flow still needs, for its step and the next. */
+	static Map<String, Integer> toPlace(Greenhouses.Snapshot snap, long now) {
+		ModConfig cfg = ModConfig.get();
+		State s = states.get(Greenhouses.keyOf(snap.cornerX, snap.cornerZ));
+		FlowDetail flow = cfg.activeFlowId == null ? null : flow(cfg.activeFlowId);
+		if (!cfg.flowFollow || s == null || flow == null || !flow.id.equals(s.flowId) || s.plot >= flow.plots.size()) return Map.of();
+		FlowDetail.PlotFlow plot = flow.plots.get(s.plot);
+		if (s.step < 0 || s.step >= plot.steps.size()) return Map.of();
+		List<PlotMatch.Plant> plants = new ArrayList<>();
+		for (Greenhouses.PlantSnap p : snap.plants) {
+			String id = idOf(p.crop);
+			if (id != null) plants.add(new PlotMatch.Plant(id, p.z, p.x, Math.max(1, p.w), Greenhouses.stageNow(snap, p, now), p.max, p.mutation, p.placed));
+		}
+		return KeepList.toPlace(plot, s.step, plants);
 	}
 
 	// ---- Steering by hand ------------------------------------------------------------------------------------------

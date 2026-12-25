@@ -3,6 +3,8 @@
     {"version": "1.22.0", "date": "2026-12-25", "items": [
       "Much less text on the plot: one label per kind of plant (\"14× Sunflower 7–8/15\") and everything about the plant you look at. Settings, Plant timers, One label per kind brings the old text back.",
       "Coming up plans your watering: one line with when to be there, how many plants on which plots, and how long you're free after that. It takes plants along that would only need water a bit later, so you don't have to come twice.",
+      "What to keep: when mutations you still need are ready, Coming up and a label on the plot say how many not to sell, for your flow's next step or to replace decaying ones. The whole list with the reasons is in /ght plots.",
+      "The gemstone meme moved to Universal Tool (/ut meme, version 1.1.0 or newer). Your clips and settings are taken over.",
       "HUD boxes don't cover each other any more: a box that grows pushes the one below it down. Your own places stay saved.",
       "New: one chat line when a new version is out, with a link. Can be turned off (Settings, General)."
     ]},

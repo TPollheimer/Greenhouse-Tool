@@ -17,7 +17,6 @@ import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.data.GameData;
 import at.tpollheimer.greenhousetool.data.Prices;
 import at.tpollheimer.greenhousetool.gear.GearCheck;
-import at.tpollheimer.greenhousetool.meme.GemstoneMeme;
 import at.tpollheimer.greenhousetool.theme.Theme;
 import at.tpollheimer.greenhousetool.theme.Themes;
 import at.tpollheimer.greenhousetool.tracker.TrackerData;
@@ -39,17 +38,14 @@ public class SettingsScreen extends BaseScreen {
 			{"Plant timers", "Growth stage and water over every plant"},
 			{"Chorus & protection", "Chorus collision risk and break protection"},
 			{"Gear check", "Pet, armor, equipment and hoe in the Garden"},
-			{"Flow rankings", "How the flow list is sorted and filtered"},
-			{"Memes", "Gemstone cat and the big-drop montage"}};
+			{"Flow rankings", "How the flow list is sorted and filtered"}};
 
 	/** Groups that share a topic; every other group is its own topic. */
 	private static final java.util.Map<String, String> PAGE_OF = java.util.Map.ofEntries(
 			java.util.Map.entry("Look", "General"), java.util.Map.entry("Files", "General"), java.util.Map.entry("Help", "General"), java.util.Map.entry("Moved to Universal Tool", "General"), 
 			java.util.Map.entry("Tracker HUD", "HUDs"), java.util.Map.entry("Hologram panel", "HUDs"), java.util.Map.entry("Coming up", "HUDs"),
 			java.util.Map.entry("Follow the flow", "HUDs"), java.util.Map.entry("Layout switch", "HUDs"),
-			java.util.Map.entry("Chorus collision", "Chorus & protection"), java.util.Map.entry("Break protection", "Chorus & protection"),
-			java.util.Map.entry("Drops that start the montage", "Memes"), java.util.Map.entry("How it plays", "Memes"),
-			java.util.Map.entry("Your meme files", "Memes"));
+			java.util.Map.entry("Chorus collision", "Chorus & protection"), java.util.Map.entry("Break protection", "Chorus & protection"));
 
 	/** The topic you had open last time. */
 	private static String lastPage = PAGES[0][0];
@@ -89,7 +85,7 @@ public class SettingsScreen extends BaseScreen {
 		this(parent, lastPage);
 	}
 
-	/** Opens on one topic (e.g. "Memes"). */
+	/** Opens on one topic (e.g. "HUDs"). */
 	public SettingsScreen(Screen parent, String page) {
 		super(Component.literal("Greenhouse Tool settings"));
 		this.parent = parent;
@@ -156,6 +152,8 @@ public class SettingsScreen extends BaseScreen {
 				toggle(() -> cfg.loginSummary, v -> cfg.loginSummary = v)));
 		rows.add(new Row("All greenhouses", "Every plot you've visited, counted forward while you're away (/ght plots)",
 				new Action(() -> "Open…", () -> Platform.setScreen(new PlotsScreen(this)), false)));
+		rows.add(new Row("What to keep", "When you can harvest mutations you still need: how many not to sell (your flow's next step, or to replace decaying ones)",
+				toggle(() -> cfg.keepList, v -> cfg.keepList = v)));
 		rows.add(new Row("Watering as one trip", "When to water, how many plants, and how long you're free after that. Off: a line per kind of plant",
 				toggle(() -> cfg.waterPlan, v -> cfg.waterPlan = v)));
 
@@ -264,38 +262,6 @@ public class SettingsScreen extends BaseScreen {
 		})));
 		rows.add(new Row("Have starting items", "Include flows that need a starter kit", toggle(() -> cfg.kit, v -> cfg.kit = v)));
 
-		section("Memes");
-		rows.add(new Row("Gemstone cat & drop montage", "A cat mines every gemstone you break; a big drop goes full MLG",
-				toggle(() -> cfg.memeGemstones, v -> cfg.memeGemstones = v)));
-		section("Drops that start the montage");
-		rows.add(new Row("Glossy Gemstone drops", "A Glossy Gemstone drop starts the montage", toggle(() -> cfg.memeGlossy, v -> cfg.memeGlossy = v)));
-		rows.add(new Row("Dye drops too", "Any dye you drop starts the montage", toggle(() -> cfg.memeDyes, v -> cfg.memeDyes = v)));
-		rows.add(new Row("Phoenix drops too", "A Phoenix pet drop starts the montage", toggle(() -> cfg.memePhoenix, v -> cfg.memePhoenix = v)));
-		rows.add(new Row("Ender Dragon drops too", "An Ender Dragon pet drop starts the montage", toggle(() -> cfg.memeEnderDragon, v -> cfg.memeEnderDragon = v)));
-		rows.add(new Row("Daedalus Stick drops too", "A Daedalus Stick drop starts the montage", toggle(() -> cfg.memeDaedalus, v -> cfg.memeDaedalus = v)));
-		section("How it plays");
-		rows.add(new Row("Hide other HUDs", "Hotbar, chat, scoreboard and other mods' HUDs vanish while it plays",
-				toggle(() -> cfg.memeHideHud, v -> cfg.memeHideHud = v)));
-		rows.add(new Row("Chaos", "How much happens at once on a Glossy drop", new Choice(
-				() -> switch (cfg.memeChaos) { case 1 -> "1 · some"; case 2 -> "2 · more"; default -> "3 · MAXIMUM"; },
-				() -> cfg.memeChaos = cfg.memeChaos >= 3 ? 1 : cfg.memeChaos + 1)));
-		rows.add(new Row("Cat zooms in at the end", "When its 3 seconds are up, the cat flies into the camera", toggle(() -> cfg.memeCatZoom, v -> cfg.memeCatZoom = v)));
-		rows.add(new Row("Meme speed", "Speeds up the cat and the chaos", new Choice(() -> speedLabel(cfg.memeSpeed), () -> cfg.memeSpeed = nextSpeed(cfg.memeSpeed))));
-		rows.add(new Row("Ending after the chaos", "Your ending clip (meme/ending.png) once the chaos is over", toggle(() -> cfg.memeEnding, v -> cfg.memeEnding = v)));
-		rows.add(new Row("Ending speed", "Speeds up just the ending", new Choice(() -> speedLabel(cfg.memeEndingSpeed), () -> cfg.memeEndingSpeed = nextSpeed(cfg.memeEndingSpeed))));
-		rows.add(new Row("Meme sounds", "Minecraft's own sounds: goat horn, hit dings, fireworks", toggle(() -> cfg.memeSound, v -> cfg.memeSound = v)));
-		section("Your meme files");
-		rows.add(new Row("Your own cat & chaos clips", "cat.png and chaos/*.png in config/greenhouse-tool/meme", new Action(() -> "Open", () -> {
-			GemstoneMeme.loadFiles();
-			Platform.openUri(GemstoneMeme.folder().toUri().toString());
-		}, false)));
-		rows.add(new Row("Reload meme files", "After adding or changing them", new Action(() -> "Reload", () -> showToast("Loaded " + GemstoneMeme.loadFiles()), false)));
-		rows.add(new Row("Try it", "/ght meme cat, glossy, dye, phoenix, dragon, daedalus do the same", new Action(() -> "Glossy!", () -> {
-			Platform.setScreen(null);
-			GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.STAINED_GLASS.purple());
-			GemstoneMeme.onGlossy();
-		}, false)));
-
 		section("Help");
 		rows.add(new Row("Tour", "A short walk through what the mod does, with examples", new Action(() -> "Start", () -> Platform.setScreen(new TourScreen(this)), false)));
 		rows.add(new Row("What's new", "What changed since the version you had before", new Action(() -> "Show", () -> Platform.setScreen(new WhatsNewScreen(this)), false)));
@@ -306,7 +272,7 @@ public class SettingsScreen extends BaseScreen {
 		section("Moved to Universal Tool");
 		rows.add(GreenhouseTool.hasUniversalTool()
 				? new Row("Mouse, accounts, zoom & more", "Universal Tool is installed: type /ut", new Action(() -> "Page…", () -> Platform.openUri(GreenhouseTool.UNIVERSAL_TOOL_URL), false))
-				: new Row("Mouse, accounts, zoom & more", "Also cursor in the middle and server textures. They're their own mod now, which takes your settings over",
+				: new Row("Mouse, accounts, zoom & more", "Also cursor in the middle, server textures and the memes. They're their own mod now, which takes your settings over",
 						new Action(() -> "Get it…", () -> Platform.openUri(GreenhouseTool.UNIVERSAL_TOOL_URL), false)));
 
 		section("Files");
@@ -326,17 +292,6 @@ public class SettingsScreen extends BaseScreen {
 
 	private static Toggle toggle(BooleanSupplier get, Consumer<Boolean> set) {
 		return new Toggle(get, set);
-	}
-
-	private static final double[] SPEEDS = {1, 1.5, 2, 3};
-
-	private static String speedLabel(double v) {
-		return (v == Math.rint(v) ? String.valueOf((int) v) : String.valueOf(v)) + "×";
-	}
-
-	private static double nextSpeed(double v) {
-		for (int i = 0; i < SPEEDS.length; i++) if (Math.abs(SPEEDS[i] - v) < 0.01) return SPEEDS[(i + 1) % SPEEDS.length];
-		return 1;
 	}
 
 	private static String capitalize(String s) {

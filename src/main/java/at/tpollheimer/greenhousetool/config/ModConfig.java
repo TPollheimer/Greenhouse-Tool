@@ -14,6 +14,7 @@ public final class ModConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static ModConfig instance = new ModConfig();
 
+	// The meme* settings are unused since 1.22.0: the meme moved too.
 	// Unused since 1.20.0, kept in the file on purpose: keepServerPacks, centerCursor, etherZoom*, msaClientId and
 	// accountsButtonOnTitle moved to Universal Tool, which reads them from here on its first start.
 
@@ -89,6 +90,8 @@ public final class ModConfig {
 	public boolean groupLabels = true;
 	/** "Coming up" shows one watering trip instead of a line per plant kind. */
 	public boolean waterPlan = true;
+	/** "Coming up" and /ght plots say which mutations to keep when you harvest. */
+	public boolean keepList = true;
 	/** A chat line when a new version is out; the version it was last said for. */
 	public boolean updateNotice = true;
 	public String updateNoticeFor = "";

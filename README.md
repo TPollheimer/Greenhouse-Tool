@@ -16,7 +16,7 @@ Plus Fabric API and Java 25. Skyblocker provides the plot preview, the crop icon
 
 ## Looking for the mouse settings, accounts or the etherwarp zoom?
 
-Since 1.20.0 everything that has nothing to do with the greenhouse is its own mod: **[Universal Tool](https://github.com/TPollheimer/Universal-Tool)** (mouse settings, account switcher, etherwarp zoom, menus opening with the cursor in the middle, server textures that stay loaded). It takes your saved accounts and settings over on its first start; the two mods work side by side or alone.
+Everything that has nothing to do with the greenhouse is its own mod: **[Universal Tool](https://github.com/TPollheimer/Universal-Tool)** (mouse settings, account switcher, etherwarp zoom, menus opening with the cursor in the middle, server textures that stay loaded, and since 1.22.0 the gemstone meme). It takes your saved accounts and settings over on its first start; the two mods work side by side or alone.
 
 ## Using it
 
@@ -50,7 +50,6 @@ Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`. The 
 | `/ght every <n>` | Set how many growth cycles you wait between harvests |
 | `/ght cycle <time>` | Set your growth cycle length, e.g. `/ght cycle 1h 44m 20s` (default ~1h 44m, max stats) |
 | `/ght gear` | Print the gear check in chat |
-| `/ght meme cat` / `glossy` / `dye` / `phoenix` / `dragon` / `daedalus` / `reload` | Try the meme, or reload your meme files |
 | `/ght stage <time>` | Set the time to the next growth stage by hand, e.g. `/ght stage 1h 20m` |
 | `/ght tour` | A short walk through what the mod does, with examples (offered once to new players) |
 | `/ght whatsnew` | What changed since the version you had before (a chat line offers it after an update) |
@@ -120,6 +119,8 @@ A small list of what's next over all your greenhouses, soonest first: when plant
 
 Watering is one line there: when you have to be there at the latest, how many plants to water on which plots, and how long you're free after that. The plan takes along plants that would only need water a bit later if that saves you a second trip. `Settings → HUDs → Watering as one trip` switches back to a line per kind of plant.
 
+**What to keep:** when mutations you still need are ready to harvest, the list says how many not to sell ("keep · 4× Chloronite"), a label over them on the plot does too, and `/ght plots` shows the whole list with the reasons. It counts what your tracked flow still has you place (the step each plot is on and the next one), plus one for every ingredient that may decay within a day, minus what's in your inventory (sacks aren't counted).
+
 The text over your plants is grouped: one label per kind ("14× Sunflower 7–8/15 · Water 40% · needs water in 5h"), and everything about the plant you look at (up to 12 blocks away). `Settings → Plant timers → One label per kind` brings back a label over every plant. HUD boxes that would overlap are drawn apart; the places you set stay saved.
 
 Decay comes from the Diagnostics Tool's "Decay Info", and Fleshtrap's food from its bar, so a plant shows those after you've looked at it once. A crop only decays when it has no "Mutates Remaining" left *and* its decay timer has run out: while it still has mutations to go there's no decay warning, and the top-down view says how many are left. The mod counts them down itself: when a new mutation spawns on its own, the neighbours its recipe used have helped once more. All mutations of one kind on a plot share one count and one decay timer, and a timer that runs out too early is pushed back 24 h (rules and recipes from SkyShards' simulator and data, MIT). Spawns are only counted once the plot has fully loaded (a few seconds after you arrive), so a plant that just loads late isn't mistaken for one. Crops that never decay (Magic Jellybean and others) never get one. Greenhouses you aren't on are counted forward from when you last saw them; `/ght plots` says how long ago that was.
@@ -138,12 +139,6 @@ With a layout pasted through Skyblocker, the hologram panel lists what's left: w
 
 With a flow tracked, the hologram panel shows where the plot you're on is in it: which step (worked out from what's planted: each step's layout is compared with the plot, turned and mirrored too), how well the plot fits that step ("Fits 82 %: plant 2 Carrot · take out 1"), and each of the step's exits with progress ("2/4 harvested", "1/3 cycles"). When an exit is met the plot moves to the next step, a chat line says so, and if the flow's layout is on the plot the next step's layout replaces it. Spawns and harvests are counted between readings of the plot, only once it's fully loaded. What the mod can't see (sacks, collected totals, scripts) is marked "?": check it yourself and press ▶. ◀ ▶ (or `/ght flow back` / `next`) move the plot to another step by hand; showing a step from the window does the same. The step is remembered per greenhouse and per profile. Settings → HUDs → "Follow the flow".
 
-### Meme: gemstone cat & drop montage
-
-Break a gemstone and a cat mines it in the top-right corner for 3 seconds (the next gemstone swaps in and restarts the timer; it can zoom into the camera at the end, off by default). A Glossy Gemstone, any SkyBlock dye, a Phoenix or Ender Dragon pet or a Daedalus Stick you drop sets off 10 seconds of MLG chaos, then an optional ending clip. While it plays, all other HUDs (hotbar, chat, scoreboard, other mods) are hidden. Settings → Memes: on/off, each kind of drop on/off, hide HUDs on/off, speed, ending on/off and its own speed, sounds. Try it with `/ght meme cat`, `/ght meme glossy` and `/ght meme dye`.
-
-Your own animations go in `config/greenhouse-tool/meme/`, each a PNG strip (frames side by side) with a `.json` (`{"frames":120,"fps":12,"width":56,"height":96,"sound":"greenhouse_tool:meme.x"}`): `cat.png` (the cat), `overlay/*.png` (full-screen overlays during the chaos: `"loop":true` ones run the whole time, the others take turns in name order), `chaos/*.png` (small clips flying around the edges) and `ending.png` (after the chaos; `"fullscreen":true` fills the screen). Sounds come from a resource pack with `assets/greenhouse_tool/sounds.json`. `/ght meme reload` picks up changes. None of these files are part of the mod.
-
 ## Staying within Hypixel's rules
 
 Greenhouse Tool only reads and displays: it never clicks, harvests, moves, or opens menus for you. What it sends to Hypixel:
@@ -154,7 +149,7 @@ Greenhouse Tool only reads and displays: it never clicks, harvests, moves, or op
 
 ## Performance
 
-Everything that looks at the world or your inventory runs a few times a second on the game tick, not every frame: the HUDs reuse their text for a quarter of a second, the ground preview works out its boxes every 5 ticks, the growth-timer scan only runs in the Garden, and the meme clips are loaded in the background only while memes are on (about 10 MB with the full meme pack, nothing without it). Downloads (SkyShards flows, Hypixel prices) run off the game thread and the caches have a size limit.
+Everything that looks at the world or your inventory runs a few times a second on the game tick, not every frame: the HUDs reuse their text for a quarter of a second, the ground preview works out its boxes every 5 ticks, the growth-timer scan only runs in the Garden, nothing without it). Downloads (SkyShards flows, Hypixel prices) run off the game thread and the caches have a size limit.
 
 ## Building and testing
 

@@ -511,6 +511,14 @@ public final class PlantTimers {
 			ChatFormatting colour = jelly108 ? ChatFormatting.LIGHT_PURPLE : from == to ? ChatFormatting.YELLOW : ChatFormatting.GOLD;
 			out.add(new Label(p.top(), Component.literal(text).withStyle(colour)));
 		}
+		// Over one plant of each kind you still need: how many to keep
+		for (at.tpollheimer.greenhousetool.flow.KeepList.Item k : at.tpollheimer.greenhousetool.flow.KeepList.now(now)) {
+			for (StageMatcher.Found p : plants) {
+				if (!p.crop().name().equals(k.name()) || !ready(p) || covers(p, nextStep)) continue;
+				out.add(new Label(p.top().add(0, 0.25, 0), Component.literal("keep " + k.missing() + "× " + k.name()).withStyle(ChatFormatting.GOLD)));
+				break;
+			}
+		}
 		if (cfg.groupLabels) groupLabels(out, stages, nextStep, now);
 		List<Box> all = new ArrayList<>(waterBoxes);
 		all.addAll(grownBoxes);

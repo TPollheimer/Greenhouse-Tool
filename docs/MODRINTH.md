@@ -5,7 +5,7 @@ Paste these into the project settings when creating the project on Modrinth.
 **Name:** Greenhouse Tool
 
 **Summary** (one line, no formatting):
-Greenhouse flows, guides and a profit tracker for Hypixel SkyBlock's Garden, plus a gear check and a gemstone meme.
+Greenhouse flows, guides and a profit tracker for Hypixel SkyBlock's Garden, plus a gear check.
 
 **Categories:** Utility, Game Mechanics · **Environment:** Client · **Loader:** Fabric · **License:** GPL-3.0
 
@@ -21,7 +21,6 @@ What it does:
 - Show a flow's layout on your plot through Skyblocker's greenhouse paste, rotate or mirror it from a small on-screen panel, and see which ground blocks (soul sand, end stone, …) are still wrong.
 - Track your harvests: next growth stage, next harvest, coins per harvest and per day, valued at NPC or Bazaar prices.
 - Gear check in the Garden: pet, armor, equipment and the right hoe with the right Turbo enchant for the mutation you look at.
-- An optional meme: a cat mines every gemstone you break, and a Glossy Gemstone or dye drop sets off an MLG montage. You can add your own clips and sounds; the mod ships only its own pixel art.
 - Three looks to choose from: Glass, Ledger and Night Lab.
 
 The mod only reads and displays. It never clicks, moves, harvests or opens menus for you and sends no extra packets to Hypixel.

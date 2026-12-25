@@ -50,11 +50,6 @@ jobs:
             if unzip -l "$j" 2>/dev/null | grep -q " version.json$"; then echo "version.json in $j:"; unzip -p "$j" version.json | tr -d '\n' | head -c 600; echo; break; fi
           done
           fail=0
-          # The montage hides the HUD
-          javap -p -cp "$JAR" net.minecraft.client.gui.Hud > hook-members.txt
-          for m in "public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor, net.minecraft.client.DeltaTracker)"; do
-            if grep -qF "$m" hook-members.txt; then echo "ok   $m"; else echo "MISSING $m"; fail=1; fi
-          done
           javap -p -cp "$JAR" net.minecraft.client.multiplayer.MultiPlayerGameMode | grep -E "boolean continueDestroyBlock\(net.minecraft.core.BlockPos, net.minecraft.core.Direction\)" || { echo "MISSING continueDestroyBlock"; fail=1; }
           exit $fail
 

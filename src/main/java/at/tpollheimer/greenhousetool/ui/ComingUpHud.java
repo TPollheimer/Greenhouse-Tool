@@ -9,6 +9,7 @@ import at.tpollheimer.greenhousetool.compat.Gfx;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
+import at.tpollheimer.greenhousetool.flow.KeepList;
 import at.tpollheimer.greenhousetool.plants.Greenhouses;
 import at.tpollheimer.greenhousetool.plants.PlantEvents;
 import at.tpollheimer.greenhousetool.theme.Theme;
@@ -18,7 +19,7 @@ import at.tpollheimer.greenhousetool.util.Fmt;
 /**
  * "Coming up": the next things that need you, across all your greenhouses, soonest first (harvest, Jellybean 108, a
  * plant running dry or decaying, Glasscorn, Aloe, Snoozling asleep, Thunderling charged, Fleshtrap hungry).
- * By default it sits on the right, under the meme corner, so it doesn't land on the tracker, hologram or gear boxes.
+ * By default it sits on the right, so it doesn't land on the tracker, hologram or gear boxes.
  */
 public final class ComingUpHud {
 	private static final int PAD = 6, LINE = 10, MAX_W = 260;
@@ -87,6 +88,9 @@ public final class ComingUpHud {
 		List<Row> out = new ArrayList<>();
 		int max = Math.max(1, ModConfig.get().comingUpLines);
 		// One watering trip instead of a line per kind of plant
+		// Something you'd need again is ready: don't sell it all
+		var keep = KeepList.harvestable(KeepList.now(now));
+		if (!keep.isEmpty()) out.add(new Row("keep", KeepList.text(keep), "", true, null));
 		Greenhouses.WaterTrip plan = ModConfig.get().waterPlan ? Greenhouses.waterTrip(now) : null;
 		Row trip = plan == null ? null : tripRow(plan, now);
 		for (PlantEvents.Event e : Greenhouses.upcoming(now)) {
@@ -149,7 +153,7 @@ public final class ComingUpHud {
 		int whenW = 0;
 		for (Row r : rows) whenW = Math.max(whenW, g.width(r.when));
 		for (Row r : rows) {
-			int colour = PlotLook.eventColour(t, r.kind);
+			int colour = r.kind == null ? t.warn : PlotLook.eventColour(t, r.kind); // no kind: what to keep
 			g.text(r.when, x + PAD, ry, r.now ? colour : t.textSecondary, t.textShadow);
 			int plotW = r.plot.isEmpty() ? 0 : g.width(r.plot);
 			int tx = x + PAD + whenW + 6;

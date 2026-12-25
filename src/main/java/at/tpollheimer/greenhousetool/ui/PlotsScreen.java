@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import at.tpollheimer.greenhousetool.compat.BaseScreen;
 import at.tpollheimer.greenhousetool.compat.Gfx;
 import at.tpollheimer.greenhousetool.compat.Platform;
+import at.tpollheimer.greenhousetool.flow.KeepList;
 import at.tpollheimer.greenhousetool.plants.Greenhouses;
 import at.tpollheimer.greenhousetool.plants.PlantEvents;
 import at.tpollheimer.greenhousetool.theme.Theme;
@@ -50,6 +51,15 @@ public class PlotsScreen extends BaseScreen {
 		if (plots.isEmpty()) {
 			g.text(at.tpollheimer.greenhousetool.plants.ProfileData.ready() ? "No greenhouse seen yet. Walk onto one of your plots and it shows up here."
 					: "Waiting for your SkyBlock profile (Skyblocker reads it a few seconds after you join SkyBlock)…", x0 + 12, top + 8, t.textFaint, false);
+		}
+		// What not to sell when you harvest; hover it for the reasons
+		List<KeepList.Item> keep = KeepList.now(now);
+		if (!keep.isEmpty()) {
+			g.text(g.clip("Keep for later: " + KeepList.text(keep), x1 - x0 - 24), x0 + 12, top + 2, t.warn, false);
+			List<Component> why = new java.util.ArrayList<>();
+			for (KeepList.Item k : keep) why.add(Component.literal(k.why()));
+			hits.add(x0 + 8, top, x1 - x0 - 16, 12, () -> { }, why);
+			top += 14;
 		}
 		double max = Math.max(0, plots.size() * (CARD_H + 4) - (bottom - top - 4));
 		scroll = Math.max(0, Math.min(scroll, max));

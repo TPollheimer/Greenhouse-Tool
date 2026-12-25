@@ -40,7 +40,6 @@ import at.tpollheimer.greenhousetool.ui.HudEditScreen;
 import at.tpollheimer.greenhousetool.ui.HologramHud;
 import at.tpollheimer.greenhousetool.ui.GearHud;
 import at.tpollheimer.greenhousetool.gear.GearCheck;
-import at.tpollheimer.greenhousetool.meme.GemstoneMeme;
 import at.tpollheimer.greenhousetool.data.Prices;
 import at.tpollheimer.greenhousetool.ui.SettingsScreen;
 import at.tpollheimer.greenhousetool.integration.Hologram;
@@ -67,7 +66,6 @@ public class GreenhouseTool implements ClientModInitializer {
 		GearCheck.load();
 		Prices.setMode(Prices.Mode.of(ModConfig.get().priceMode));
 		Prices.load(configDir());
-		GemstoneMeme.loadInBackground();
 		Themes.load(configDir().resolve("themes"));
 		if (!Themes.select(ModConfig.get().theme)) ModConfig.get().theme = Themes.current().id;
 
@@ -103,7 +101,6 @@ public class GreenhouseTool implements ClientModInitializer {
 			}
 			HarvestTracker.tick();
 			GearCheck.tick();
-			GemstoneMeme.tick();
 			if (isSkyblockerLoaded()) {
 				GroundPreview.tick();
 				at.tpollheimer.greenhousetool.plants.PlantTimers.tick();
@@ -186,9 +183,6 @@ public class GreenhouseTool implements ClientModInitializer {
 				HarvestTracker.onAnyText(message.getString(), overlay ? "action bar" : "chat");
 				if (isSkyblockerLoaded()) at.tpollheimer.greenhousetool.plants.PlantTimers.onText(message.getString());
 				if (isSkyblockerLoaded() && !overlay) at.tpollheimer.greenhousetool.plants.ProfileData.onChat(ChatFormatting.stripFormatting(message.getString()));
-				GemstoneMeme.onText(message.getString() + "\n" + HarvestTracker.hoverText(message));
-				if (!overlay) GemstoneMeme.onDyeText(message.getString());
-				if (!overlay) GemstoneMeme.onRareText(message.getString());
 				if (!overlay) at.tpollheimer.greenhousetool.gear.PetTracker.onChat(net.minecraft.ChatFormatting.stripFormatting(message.getString()));
 			} catch (Exception e) {
 				LOGGER.warn("Couldn't read a chat message", e);
@@ -199,7 +193,6 @@ public class GreenhouseTool implements ClientModInitializer {
 		Platform.registerHud(NAMESPACE, "tracker", TrackerHud::render);
 		Platform.registerHud(NAMESPACE, "hologram", HologramHud::render);
 		Platform.registerHud(NAMESPACE, "gear", GearHud::render);
-		Platform.registerHud(NAMESPACE, "meme", GemstoneMeme::render);
 		Platform.registerHud(NAMESPACE, "jelly", at.tpollheimer.greenhousetool.plants.JellyAlert::render);
 		Platform.registerHud(NAMESPACE, "coming_up", at.tpollheimer.greenhousetool.ui.ComingUpHud::render);
 
@@ -251,35 +244,6 @@ public class GreenhouseTool implements ClientModInitializer {
 							}
 							HarvestTracker.setNextStageIn(ms);
 							feedback(ctx.getSource(), "Next growth stage in " + Fmt.duration(ms) + ".");
-							return Command.SINGLE_SUCCESS;
-						})))
-				.then(ClientCommands.literal("meme")
-						.then(ClientCommands.literal("cat").executes(ctx -> {
-							GemstoneMeme.onGemBroken(net.minecraft.world.item.Items.STAINED_GLASS.red());
-							return Command.SINGLE_SUCCESS;
-						}))
-						.then(ClientCommands.literal("glossy").executes(ctx -> {
-							GemstoneMeme.glossyTest();
-							return Command.SINGLE_SUCCESS;
-						}))
-						.then(ClientCommands.literal("dye").executes(ctx -> {
-							GemstoneMeme.onDye("Wild Strawberry Dye", net.minecraft.world.item.ItemStack.EMPTY);
-							return Command.SINGLE_SUCCESS;
-						}))
-						.then(ClientCommands.literal("phoenix").executes(ctx -> {
-							GemstoneMeme.onRare(at.tpollheimer.greenhousetool.meme.DropText.Rare.PHOENIX, net.minecraft.world.item.ItemStack.EMPTY);
-							return Command.SINGLE_SUCCESS;
-						}))
-						.then(ClientCommands.literal("dragon").executes(ctx -> {
-							GemstoneMeme.onRare(at.tpollheimer.greenhousetool.meme.DropText.Rare.ENDER_DRAGON, net.minecraft.world.item.ItemStack.EMPTY);
-							return Command.SINGLE_SUCCESS;
-						}))
-						.then(ClientCommands.literal("daedalus").executes(ctx -> {
-							GemstoneMeme.onRare(at.tpollheimer.greenhousetool.meme.DropText.Rare.DAEDALUS_STICK, net.minecraft.world.item.ItemStack.EMPTY);
-							return Command.SINGLE_SUCCESS;
-						}))
-						.then(ClientCommands.literal("reload").executes(ctx -> {
-							feedback(ctx.getSource(), "Meme files: " + GemstoneMeme.loadFiles() + ".");
 							return Command.SINGLE_SUCCESS;
 						})))
 				.then(ClientCommands.literal("gear").executes(ctx -> {

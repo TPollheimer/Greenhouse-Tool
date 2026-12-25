@@ -73,6 +73,16 @@ public final class FlowConditions {
 		return null;
 	}
 
+	/** The step that comes after this one: where its first exit leads (without exits: the next one), -1 = none. */
+	static int next(FlowDetail.PlotFlow plot, int stepIndex) {
+		for (JsonObject e : plot.steps.get(stepIndex).exitSpecs) {
+			int to = target(plot, stepIndex, Json.str(e, "to", null));
+			if (to >= 0 && to != stepIndex) return to;
+		}
+		int to = target(plot, stepIndex, null);
+		return to == stepIndex ? -1 : to;
+	}
+
 	/** Where an exit leads: the named step, else the next one, else (looping) the first; -1 = stay. */
 	static int target(FlowDetail.PlotFlow plot, int index, String to) {
 		if (to != null) return plot.indexOf(to);

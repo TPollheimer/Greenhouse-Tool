@@ -4,7 +4,6 @@
   "package": "at.tpollheimer.greenhousetool.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "HudMixin",
     "BreakMixin"
   ],
   "injectors": {

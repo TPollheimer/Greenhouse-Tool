@@ -77,7 +77,7 @@ public class TourScreen extends BaseScreen {
 						"It shows in the Garden. Turn it on or off under Settings, Gear check.",
 						TourScreen::drawGear, null, null),
 				new Page("Make it yours",
-						"Three themes, every HUD movable, and a lot of switches. And if you like it loud: the meme montage for big drops.",
+						"Three themes, every HUD movable, and a lot of switches.",
 						"/ght settings for everything, /ght hud to move the HUDs (R puts one back), /ght whatsnew after an update, /ght tour for this tour again.",
 						TourScreen::drawSettings, "Open settings", () -> new SettingsScreen(null)));
 	}
@@ -330,7 +330,7 @@ public class TourScreen extends BaseScreen {
 	}
 
 	private static void drawSettings(Gfx g, Theme t, int x, int y, int w, int h) {
-		String[] topics = {"General", "HUDs", "Harvest tracker", "Plant timers", "Chorus & protection", "Gear check", "Memes"};
+		String[] topics = {"General", "HUDs", "Harvest tracker", "Plant timers", "Chorus & protection", "Gear check", "Flow rankings"};
 		int ty = y + 10;
 		for (int i = 0; i < topics.length; i++) {
 			g.fill(x + 10, ty, x + w / 2, ty + 14, i == 1 ? Painter.alpha(t.accentPrimary, 0x40) : 0xFF14171C);
