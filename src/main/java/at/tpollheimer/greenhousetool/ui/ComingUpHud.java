@@ -106,9 +106,16 @@ public final class ComingUpHud {
 		return out;
 	}
 
+	/** "Water 24 plants, free 16h": short, so it isn't cut off; {@code free} -1: they never need water again. */
+	static String tripText(int plants, long free) {
+		String text = "Water " + plants + (plants == 1 ? " plant" : " plants");
+		if (free < 0) return text + ", then done";
+		return text + ", free " + (free >= 3 * 3_600_000L ? free / 3_600_000L + "h" : Fmt.duration(free));
+	}
+
 	/** "Water 24 plants, then free for 16h" */
 	private static Row tripRow(Greenhouses.WaterTrip t, long now) {
-		String text = "Water " + t.plants() + (t.plants() == 1 ? " plant" : " plants") + (t.nextAt() < 0 ? ", then they're set" : ", then free for " + Fmt.duration(t.nextAt() - Math.max(now, t.at())));
+		String text = tripText(t.plants(), t.nextAt() < 0 ? -1 : t.nextAt() - Math.max(now, t.at()));
 		return new Row(t.at() <= now ? "now" : Fmt.duration(t.at() - now), text, t.plots(), t.at() <= now, PlantEvents.Kind.DRY);
 	}
 
