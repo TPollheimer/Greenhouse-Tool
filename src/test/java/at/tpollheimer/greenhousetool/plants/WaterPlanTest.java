@@ -49,33 +49,55 @@ class WaterPlanTest {
 		assertEquals(10, p.next());
 	}
 
-	/** Played out tick by tick: water what the plan says when it says, and nothing stops before the next trip. */
+	/** Played out tick by tick with the {@code n} soonest watered before tick {@code there + 1}: the first tick that stops one after that. */
+	private static int playedOut(List<Drinker> all, int n, int there) {
+		List<Drinker> sorted = new ArrayList<>(all.stream().filter(d -> d.stops() >= 0).toList());
+		sorted.sort(java.util.Comparator.comparingInt(Drinker::stops));
+		int first = -1;
+		for (Drinker d : all) {
+			int rank = sorted.indexOf(d);
+			boolean take = rank >= 0 && rank < n;
+			double w = d.water();
+			int left = d.left();
+			for (int t = 1; left > 0 && t < 200; t++) {
+				if (t == there + 1 && take) w = 100;
+				w -= d.loss();
+				if (w <= -100) {
+					first = first < 0 ? t : Math.min(first, t);
+					break;
+				}
+				left--;
+			}
+		}
+		return first;
+	}
+
 	@Test
-	void keepsItsWord() {
+	void keepsItsWordAndNoOtherChoiceIsBetter() {
 		Random r = new Random(9);
 		for (int n = 0; n < 2_000; n++) {
 			List<Drinker> all = new ArrayList<>();
-			for (int i = 0; i < 1 + r.nextInt(12); i++) all.add(new Drinker(r.nextInt(3), r.nextInt(180) - 80, r.nextBoolean() ? 20 : 26, 0, 1 + r.nextInt(40)));
+			// (the plot number tells them apart here)
+			for (int i = 0; i < 1 + r.nextInt(12); i++) all.add(new Drinker(i, r.nextInt(180) - 80, r.nextBoolean() ? 20 : 26, 0, 1 + r.nextInt(40)));
 			Plan p = WaterPlan.of(all);
 			if (p == null) continue;
-			int there = Math.max(0, p.tick() - 1), watered = 0, firstStop = -1;
-			for (Drinker d : all) {
-				double w = d.water();
-				int left = d.left();
-				boolean take = d.stops() >= 0 && (p.next() < 0 || d.stops() < p.next());
-				if (take) watered++;
-				for (int t = 1; left > 0 && t < 200; t++) {
-					if (t == there + 1 && take) w = 100;
-					w -= d.loss();
-					if (w <= -100) {
-						firstStop = firstStop < 0 ? t : Math.min(firstStop, t);
-						break;
-					}
-					left--;
-				}
+			int there = Math.max(0, p.tick() - 1);
+			assertEquals(p.next(), playedOut(all, p.plants(), there), all.toString());
+			long thirsty = all.stream().filter(d -> d.stops() >= 0).count();
+			long must = all.stream().filter(d -> d.stops() == p.tick()).count();
+			for (int k = (int) must; k <= thirsty; k++) {
+				int other = playedOut(all, k, there);
+				if (p.next() < 0) continue;
+				assertTrue(other >= 0 && other <= p.next(), k + " plants would last longer: " + all);
 			}
-			assertEquals(p.next(), firstStop, all.toString());
-			assertEquals(p.plants(), watered, all.toString());
 		}
+	}
+
+	@Test
+	void doesNotTakeAlongWhatWouldEndTheBreakSooner() {
+		// Filled up, the one beside Water Drain (26 a stage) stops at tick 8; left alone it stops at tick 9
+		Plan p = WaterPlan.of(List.of(new Drinker(4, -90, 20, 0, 100), new Drinker(9, 120, 26, 0, 100)));
+		assertEquals(1, p.plants());
+		assertEquals(9, p.next());
 	}
 }
