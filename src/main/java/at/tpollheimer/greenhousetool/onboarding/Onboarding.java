@@ -23,7 +23,10 @@ public final class Onboarding {
 	}
 
 	public static void tick() {
-		if (done) return;
+		if (done) {
+			UpdateCheck.tick();
+			return;
+		}
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) {
 			inWorldSince = 0;

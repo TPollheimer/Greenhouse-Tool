@@ -37,6 +37,7 @@ public final class ComingUpHud {
 		if (!visible()) return;
 		int[] size = size(g);
 		int[] at = position(g, size);
+		at = HudPlaces.of(g, "coming", at[0], at[1]);
 		draw(g, at[0], at[1], System.currentTimeMillis());
 	}
 
@@ -85,15 +86,30 @@ public final class ComingUpHud {
 		if (cached != null && now - cachedAt < 500 && now >= cachedAt) return cached;
 		List<Row> out = new ArrayList<>();
 		int max = Math.max(1, ModConfig.get().comingUpLines);
+		// One watering trip instead of a line per kind of plant
+		Greenhouses.WaterTrip plan = ModConfig.get().waterPlan ? Greenhouses.waterTrip(now) : null;
+		Row trip = plan == null ? null : tripRow(plan, now);
 		for (PlantEvents.Event e : Greenhouses.upcoming(now)) {
+			if (trip != null && e.at() >= plan.at()) {
+				out.add(trip);
+				trip = null;
+			}
 			if (out.size() >= max) break;
+			if (plan != null && e.kind() == PlantEvents.Kind.DRY) continue;
 			if (e.at() < now - 30 * 60_000L && stale(e.kind())) continue; // long gone (harvested, or started over)
 			boolean due = e.at() <= now;
 			out.add(new Row(due ? "now" : Fmt.duration(e.at() - now), PlantEvents.brief(e.text()), e.plot(), due, e.kind()));
 		}
+		if (trip != null && out.size() < max) out.add(trip);
 		cached = out;
 		cachedAt = now;
 		return out;
+	}
+
+	/** "Water 24 plants, then free for 16h" */
+	private static Row tripRow(Greenhouses.WaterTrip t, long now) {
+		String text = "Water " + t.plants() + (t.plants() == 1 ? " plant" : " plants") + (t.nextAt() < 0 ? ", then they're set" : ", then free for " + Fmt.duration(t.nextAt() - Math.max(now, t.at())));
+		return new Row(t.at() <= now ? "now" : Fmt.duration(t.at() - now), text, t.plots(), t.at() <= now, PlantEvents.Kind.DRY);
 	}
 
 	public static int[] size(Gfx g) {

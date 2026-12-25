@@ -152,6 +152,8 @@ public final class PlantTimers {
 	}
 
 	private static volatile List<Box> boxes = List.of();
+	/** Over the plant you look at. */
+	private static volatile List<Label> focus = List.of();
 	private static final float[] GROWN_RGB = {0.30f, 0.85f, 0.39f};
 
 	private static void render(PrimitiveCollector collector) {
@@ -159,6 +161,7 @@ public final class PlantTimers {
 			if (b.fill()) collector.submitFilledBox(b.box(), b.rgb(), 0.35f, false);
 			collector.submitOutlinedBox(b.box(), b.rgb(), 0.9f, 2f, false);
 		}
+		for (Label l : focus) collector.submitText(l.text(), l.pos(), 0.6f, false);
 		for (Label l : labels) collector.submitText(l.text(), l.pos(), 0.6f, false);
 	}
 
@@ -167,6 +170,7 @@ public final class PlantTimers {
 		// Nothing until the SkyBlock profile is known, so two profiles' greenhouses never mix
 		if (!ModConfig.get().plantTimers || mc.player == null || mc.level == null || !SkyblockerBridge.isInGarden() || !ProfileData.ready()) {
 			if (!labels.isEmpty()) labels = List.of();
+			focus = List.of();
 			if (!boxes.isEmpty()) boxes = List.of();
 			plants = List.of();
 			if (cornerX != Integer.MIN_VALUE) at.tpollheimer.greenhousetool.flow.FlowFollow.leave();
@@ -236,6 +240,7 @@ public final class PlantTimers {
 		// Fleshtrap's food bar
 		if (tick % 20 == 0) PlotInfo.readHungerBars(mc, plants, cornerX, cornerZ);
 		if (tick % 10 == 0) labels = buildLabels(System.currentTimeMillis());
+		if (tick % 2 == 0) focus = focusLabels(mc, now);
 	}
 
 	private static final PlotNotice NOTICE = new PlotNotice();
@@ -447,7 +452,7 @@ public final class PlantTimers {
 			// Enough to grow fully: nothing to do, so no text and no colour
 			if (w != null && !w.enough()) {
 				int rgb = WaterModel.colour(w.level());
-				if (cfg.waterLabels) {
+				if (cfg.waterLabels && !cfg.groupLabels) {
 					String text = WaterModel.text(w.level(), w.guess(), w.dryAt() > 0 ? Math.max(0, w.dryAt() - now) : -1);
 					out.add(new Label(p.top().add(0, -0.25, 0), Component.literal(text).withColor(WaterModel.TEXT_RGB)));
 				}
@@ -458,7 +463,7 @@ public final class PlantTimers {
 				}
 			}
 			// Drinks, but its water was never read: say so instead of showing nothing (holding a can near it reads it)
-			if (w == null && cfg.waterLabels && settled() && PlotInfo.waterUnread(p))
+			if (w == null && cfg.waterLabels && !cfg.groupLabels && settled() && PlotInfo.waterUnread(p))
 				out.add(new Label(p.top().add(0, -0.25, 0), Component.literal("Water ?").withColor(WaterModel.TEXT_RGB)));
 			// Chorus break order: "harvest 1" / "break 2" over the chorus to take
 			int order = cfg.chorusWarning ? PlotInfo.orderOf(p) : 0;
@@ -467,6 +472,7 @@ public final class PlantTimers {
 				out.add(new Label(p.top().add(0, 0.25, 0), Component.literal((ripe ? "harvest " : "break ") + order).withStyle(ChatFormatting.RED)));
 			}
 		}
+		Map<String, int[]> stages = new HashMap<>();
 		long jellyEta = -1;
 		long cycle = ModConfig.get().cycleMillis();
 		long nextTick = HarvestTracker.nextStageAt(now);
@@ -497,15 +503,68 @@ public final class PlantTimers {
 				if (at >= 0 && (jellyEta < 0 || at < jellyEta)) jellyEta = at;
 				if (jelly108) JellyAlert.reachedAt(key(p), p.x(), p.z());
 			}
+			if (cfg.groupLabels && !jelly108) {
+				stages.put(key(p), new int[] {from, to, max});
+				continue;
+			}
 			String text = from == to ? from + "/" + max : PlantStages.range(from, to, max);
 			ChatFormatting colour = jelly108 ? ChatFormatting.LIGHT_PURPLE : from == to ? ChatFormatting.YELLOW : ChatFormatting.GOLD;
 			out.add(new Label(p.top(), Component.literal(text).withStyle(colour)));
 		}
+		if (cfg.groupLabels) groupLabels(out, stages, nextStep, now);
 		List<Box> all = new ArrayList<>(waterBoxes);
 		all.addAll(grownBoxes);
 		boxes = all;
 		JellyAlert.update(jellyEta);
 		Greenhouses.update(cornerX, cornerZ, plants, now);
+		return out;
+	}
+
+	/** One label per kind of plant: how many, their stages, and what they need. */
+	private static void groupLabels(List<Label> out, Map<String, int[]> stages, at.tpollheimer.greenhousetool.integration.LayoutPlan.Step nextStep, long now) {
+		List<PlantLabels.Plant> list = new ArrayList<>();
+		List<StageMatcher.Found> found = new ArrayList<>();
+		for (StageMatcher.Found p : plants) {
+			if (covers(p, nextStep)) continue;
+			found.add(p);
+			list.add(label(p, stages.get(key(p)), now));
+		}
+		for (PlantLabels.Group g : PlantLabels.groups(list)) {
+			Vec3 top = found.get(g.at()).top();
+			out.add(new Label(top, Component.literal(g.head()).withStyle(ChatFormatting.YELLOW)));
+			if (!g.water().isEmpty()) out.add(new Label(top.add(0, -0.25, 0), Component.literal(g.water()).withColor(WaterModel.TEXT_RGB)));
+		}
+	}
+
+	private static PlantLabels.Plant label(StageMatcher.Found p, int[] stage, long now) {
+		PlotInfo.Water w = PlotInfo.water(key(p));
+		boolean water = ModConfig.get().waterLabels;
+		long dryIn = !water || w == null || w.enough() ? PlantLabels.ENOUGH : w.dryAt() > 0 ? Math.max(0, w.dryAt() - now) : -1;
+		return new PlantLabels.Plant(p.crop().name(), p.x() + p.crop().w() / 2.0, p.z() + p.crop().h() / 2.0, stage == null ? 0 : stage[0], stage == null ? 0 : stage[1],
+				stage == null ? 0 : stage[2], w == null ? 0 : w.level(), w != null && w.guess(), dryIn, water && settled() && PlotInfo.waterUnread(p));
+	}
+
+	/** Everything about the plant you look at (within 12 blocks), over the grouped label if that's there. */
+	private static List<Label> focusLabels(Minecraft mc, long now) {
+		if (!ModConfig.get().groupLabels || Platform.screen() != null || plants.isEmpty()) return List.of();
+		Vec3 eye = mc.player.getEyePosition(), end = eye.add(mc.player.getViewVector(1f).scale(12));
+		StageMatcher.Found best = null;
+		double bestD = Double.MAX_VALUE;
+		for (StageMatcher.Found p : plants) {
+			double x0 = cornerX + p.x(), z0 = cornerZ + p.z();
+			var hit = new AABB(x0, StageMatcher.SOIL_Y + 1, z0, x0 + p.crop().w(), Math.max(StageMatcher.SOIL_Y + 2, p.top().y), z0 + p.crop().h()).clip(eye, end);
+			if (hit.isEmpty() || hit.get().distanceToSqr(eye) >= bestD) continue;
+			best = p;
+			bestD = hit.get().distanceToSqr(eye);
+		}
+		if (best == null || best.placed() || stageNow(best) >= best.crop().maxStage()) return List.of();
+		String head = best.crop().name() + " " + PlantLabels.stage(stageNow(best), stageAtMost(best), best.crop().maxStage());
+		List<Label> out = new ArrayList<>();
+		out.add(new Label(best.top().add(0, 0.6, 0), Component.literal(head).withStyle(ChatFormatting.WHITE)));
+		PlotInfo.Water w = PlotInfo.water(key(best));
+		String water = w != null ? WaterModel.text(w.level(), w.guess(), w.dryAt() > 0 ? Math.max(0, w.dryAt() - now) : -1) + (w.enough() ? " · enough to grow fully" : "")
+				: PlotInfo.waterUnread(best) ? "Water ? · hold a watering can near it" : "";
+		if (!water.isEmpty()) out.add(new Label(best.top().add(0, 0.35, 0), Component.literal(water).withColor(WaterModel.TEXT_RGB)));
 		return out;
 	}
 

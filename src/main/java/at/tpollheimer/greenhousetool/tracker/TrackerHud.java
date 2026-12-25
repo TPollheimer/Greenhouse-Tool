@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import at.tpollheimer.greenhousetool.compat.Gfx;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.ui.HudEditScreen;
+import at.tpollheimer.greenhousetool.ui.HudPlaces;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
 import at.tpollheimer.greenhousetool.theme.Theme;
@@ -19,13 +20,17 @@ public final class TrackerHud {
 	private TrackerHud() {
 	}
 
-	public static void render(Gfx g) {
-		Minecraft client = Minecraft.getInstance();
+	public static boolean visible() {
 		ModConfig cfg = ModConfig.get();
-		if (!cfg.hudEnabled || client.player == null) return;
-		if (cfg.hudOnlyInGarden && !SkyblockerBridge.isInGarden()) return;
-		if (Platform.screen() instanceof HudEditScreen) return; // the editor draws it where it's being dragged
-		draw(g, cfg.hudX, cfg.hudY, System.currentTimeMillis());
+		if (!cfg.hudEnabled || Minecraft.getInstance().player == null) return false;
+		if (cfg.hudOnlyInGarden && !SkyblockerBridge.isInGarden()) return false;
+		return !(Platform.screen() instanceof HudEditScreen); // the editor draws it where it's being dragged
+	}
+
+	public static void render(Gfx g) {
+		if (!visible()) return;
+		int[] place = HudPlaces.of(g, "tracker", ModConfig.get().hudX, ModConfig.get().hudY);
+		draw(g, place[0], place[1], System.currentTimeMillis());
 	}
 
 	/** Draws the HUD box at x/y; returns its height. */

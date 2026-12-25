@@ -119,6 +119,8 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("Only in the Garden", "Hide it everywhere else", toggle(() -> cfg.hudOnlyInGarden, v -> cfg.hudOnlyInGarden = v)));
 		rows.add(new Row("Position", "Drag the HUDs where you want them", new Action(() -> "Move HUDs…", () -> Platform.setScreen(new HudEditScreen(this)), false)));
 
+		rows.add(new Row("Keep HUDs apart", "A box that grows pushes the one below it down instead of covering it", toggle(() -> cfg.hudApart, v -> cfg.hudApart = v)));
+
 		section("Hologram panel");
 		rows.add(new Row("Show the hologram panel", "Rotate, mirror and switch layouts; click it with chat open (T)",
 				toggle(() -> cfg.holoPanel, v -> cfg.holoPanel = v)));
@@ -154,6 +156,8 @@ public class SettingsScreen extends BaseScreen {
 				toggle(() -> cfg.loginSummary, v -> cfg.loginSummary = v)));
 		rows.add(new Row("All greenhouses", "Every plot you've visited, counted forward while you're away (/ght plots)",
 				new Action(() -> "Open…", () -> Platform.setScreen(new PlotsScreen(this)), false)));
+		rows.add(new Row("Watering as one trip", "When to water, how many plants, and how long you're free after that. Off: a line per kind of plant",
+				toggle(() -> cfg.waterPlan, v -> cfg.waterPlan = v)));
 
 		section("Plant timers");
 		rows.add(new Row("Stage & timers over plants", "37/120 · next stage · fully grown in, over every mutation (learns stages from the Diagnostics Tool)",
@@ -164,6 +168,8 @@ public class SettingsScreen extends BaseScreen {
 				toggle(() -> cfg.waterHighlight, v -> cfg.waterHighlight = v)));
 		rows.add(new Row("Outline what's ready", "Green outline around everything ready to harvest, not around plants that stay to grow others",
 				toggle(() -> cfg.highlightGrown, v -> cfg.highlightGrown = v)));
+		rows.add(new Row("One label per kind", "\"14× Sunflower 8/15\" once, and everything about the plant you look at. Off: text over every plant",
+				toggle(() -> cfg.groupLabels, v -> cfg.groupLabels = v)));
 		rows.add(new Row("Say when a plot is analysed", "Chat lines when the mod reads a greenhouse again: a growth stage passed or a decay was due since your last visit",
 				toggle(() -> cfg.plotNotice, v -> cfg.plotNotice = v)));
 		rows.add(new Row("Chime on growth tick", "A short sound when the greenhouse grows a stage (in the Garden)",
@@ -293,6 +299,9 @@ public class SettingsScreen extends BaseScreen {
 		section("Help");
 		rows.add(new Row("Tour", "A short walk through what the mod does, with examples", new Action(() -> "Start", () -> Platform.setScreen(new TourScreen(this)), false)));
 		rows.add(new Row("What's new", "What changed since the version you had before", new Action(() -> "Show", () -> Platform.setScreen(new WhatsNewScreen(this)), false)));
+
+		rows.add(new Row("Tell me about updates", "One chat line when a new version is out (asks GitHub once per start, downloads nothing)",
+				toggle(() -> cfg.updateNotice, v -> cfg.updateNotice = v)));
 
 		section("Moved to Universal Tool");
 		rows.add(GreenhouseTool.hasUniversalTool()

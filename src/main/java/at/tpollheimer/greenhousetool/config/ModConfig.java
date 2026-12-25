@@ -83,6 +83,15 @@ public final class ModConfig {
 	public boolean highlightGrown = true;
 	/** "Show on plot" turns the layout to fit what's already planted. */
 	public boolean layoutAutoTurn = true;
+	/** HUD boxes that would overlap are drawn apart. */
+	public boolean hudApart = true;
+	/** One label per kind of plant (and the full text for the one you look at) instead of one over every plant. */
+	public boolean groupLabels = true;
+	/** "Coming up" shows one watering trip instead of a line per plant kind. */
+	public boolean waterPlan = true;
+	/** A chat line when a new version is out; the version it was last said for. */
+	public boolean updateNotice = true;
+	public String updateNoticeFor = "";
 	/** Chat lines when a greenhouse is being read and when that's done. */
 	public boolean plotNotice = true;
 	/** A short chime when the greenhouse growth tick happens (while you're in the Garden). */

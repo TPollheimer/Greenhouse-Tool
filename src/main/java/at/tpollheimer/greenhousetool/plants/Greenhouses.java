@@ -274,6 +274,28 @@ public final class Greenhouses {
 		return out;
 	}
 
+	/** The next watering trip over all greenhouses: {@code at} when to be there, {@code nextAt} the one after (-1: none). */
+	public record WaterTrip(long at, int plants, String plots, long nextAt) {
+	}
+
+	/** Null if nothing will need water, or the growth timer isn't known. */
+	public static WaterTrip waterTrip(long now) {
+		long next = HarvestTracker.nextStageAt(now), cycle = ModConfig.get().cycleMillis();
+		if (next <= 0) return null;
+		List<WaterPlan.Drinker> drinkers = new ArrayList<>();
+		for (Snapshot s : plots.values()) for (PlantSnap p : s.plants) {
+			int left = p.max - stageNow(s, p, now);
+			Double water = p.water == null || p.placed || left <= 0 || PlantEvents.growsOnlyWhenTended(p.crop) ? null : waterNow(s, p, now);
+			if (water != null) drinkers.add(new WaterPlan.Drinker(s.number, water, p.loss, p.soggy, left));
+		}
+		WaterPlan.Plan plan = WaterPlan.of(drinkers);
+		if (plan == null) return null;
+		StringBuilder where = new StringBuilder(plan.plots().size() == 1 ? "Plot " : "Plots ");
+		for (int i = 0; i < plan.plots().size(); i++) where.append(i == 0 ? "" : ", ").append(plan.plots().get(i));
+		return new WaterTrip(plan.tick() == 0 ? now : next + (plan.tick() - 1) * cycle, plan.plants(), where.toString(),
+				plan.next() < 0 ? -1 : next + (plan.next() - 1) * cycle);
+	}
+
 	/**
 	 * Once a second: a chat line and a sound for each event that just came due. Once per event: it's remembered until
 	 * the event is gone (plant harvested, watered, fed …), so it can tell you again next time. Old ones (over 10 minutes

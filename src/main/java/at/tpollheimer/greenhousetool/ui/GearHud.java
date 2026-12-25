@@ -30,7 +30,8 @@ public final class GearHud {
 	public static void render(Gfx g) {
 		if (!visible()) return;
 		ModConfig cfg = ModConfig.get();
-		draw(g, cfg.gearX, cfg.gearY);
+		int[] place = HudPlaces.of(g, "gear", cfg.gearX, cfg.gearY);
+		draw(g, place[0], place[1]);
 	}
 
 	private record Row(String text, String detail, GearCheck.State state, boolean heading) {

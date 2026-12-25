@@ -45,7 +45,8 @@ public final class HologramHud {
 			my = (int) m[1];
 		}
 		ModConfig cfg = ModConfig.get();
-		draw(g, HITS, cfg.holoX, cfg.holoY, mx, my, chat);
+		int[] place = HudPlaces.of(g, "hologram", cfg.holoX, cfg.holoY);
+		draw(g, HITS, place[0], place[1], mx, my, chat);
 	}
 
 	/** A left click with chat open; true if it hit one of the panel's buttons. */
