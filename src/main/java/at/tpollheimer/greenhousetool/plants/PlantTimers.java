@@ -444,11 +444,8 @@ public final class PlantTimers {
 			if (w != null && !w.enough()) {
 				int rgb = WaterModel.colour(w.level());
 				if (cfg.waterLabels) {
-					String text = "Water " + (w.guess() ? "~" : "") + Math.round(w.level()) + "%";
-					if (w.dryAt() > 0) text += " · needs water in " + at.tpollheimer.greenhousetool.util.Fmt.duration(Math.max(0, w.dryAt() - now));
-					// Black text on black doesn't read: at −100 % the words are dark red, the box stays black
-					int textRgb = w.level() <= WaterModel.HALT ? 0xAA2222 : rgb;
-					out.add(new Label(p.top().add(0, -0.25, 0), Component.literal(text).withColor(textRgb)));
+					String text = WaterModel.text(w.level(), w.guess(), w.dryAt() > 0 ? Math.max(0, w.dryAt() - now) : -1);
+					out.add(new Label(p.top().add(0, -0.25, 0), Component.literal(text).withColor(WaterModel.TEXT_RGB)));
 				}
 				if (cfg.waterHighlight) {
 					double x0 = cornerX + p.x(), z0 = cornerZ + p.z();
@@ -456,6 +453,9 @@ public final class PlantTimers {
 							new float[] {((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f}, true));
 				}
 			}
+			// Drinks, but its water was never read: say so instead of showing nothing (holding a can near it reads it)
+			if (w == null && cfg.waterLabels && settled() && PlotInfo.waterUnread(p))
+				out.add(new Label(p.top().add(0, -0.25, 0), Component.literal("Water ?").withColor(WaterModel.TEXT_RGB)));
 			// Chorus break order: "harvest 1" / "break 2" over the chorus to take
 			int order = cfg.chorusWarning ? PlotInfo.orderOf(p) : 0;
 			if (order > 0) {

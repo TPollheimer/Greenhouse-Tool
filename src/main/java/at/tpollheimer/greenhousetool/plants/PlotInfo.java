@@ -113,6 +113,11 @@ public final class PlotInfo {
 		return p.crop().needsWater() && !p.placed() && !p.crop().drainsNeighbours() && PlantTimers.stageNow(p) < p.crop().maxStage();
 	}
 
+	/** It drinks, but we've never seen how much water it has (and can: Fleshtrap and the like show another bar). */
+	static boolean waterUnread(StageMatcher.Found p) {
+		return usesWater(p) && !OTHER_BARS.contains(p.crop().name()) && water(PlantTimers.key(p)) == null;
+	}
+
 	static void reading(String key, String crop, double level, int stage) {
 		readings.put(key, new Reading(crop, Math.max(WaterModel.HALT, Math.min(WaterModel.FULL, level)), System.currentTimeMillis(), stage));
 		dirty = true;

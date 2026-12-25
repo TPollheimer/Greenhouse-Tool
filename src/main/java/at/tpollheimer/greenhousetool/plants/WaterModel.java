@@ -188,6 +188,16 @@ public final class WaterModel {
 		return halt < 0 || halt > left ? -1 : halt;
 	}
 
+	/** The words over a plant always have this colour (bright on any background); the soil shows the level. */
+	public static final int TEXT_RGB = 0x7FD4FF;
+
+	/** "Water 45% · needs water in 3h 2m"; {@code dryIn}: ms until it stops, below 0 if that's not known. */
+	public static String text(double level, boolean guess, long dryIn) {
+		String text = "Water " + (guess ? "~" : "") + Math.round(level) + "%";
+		if (dryIn == 0) return text + " · needs water now";
+		return dryIn < 0 ? text : text + " · needs water in " + at.tpollheimer.greenhousetool.util.Fmt.duration(dryIn);
+	}
+
 	/**
 	 * Colour for a water level: −100 black, then red getting lighter up to yellow at 0, green above, and dark green
 	 * at 100.
