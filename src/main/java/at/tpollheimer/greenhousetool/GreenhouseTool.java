@@ -214,7 +214,6 @@ public class GreenhouseTool implements ClientModInitializer {
 				.then(ClientCommands.literal("settings").executes(ctx -> open(new SettingsScreen(null))))
 				.then(ClientCommands.literal("plots").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.PlotsScreen(null))))
 				.then(ClientCommands.literal("whatsnew").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.WhatsNewScreen(null))))
-				.then(ClientCommands.literal("mouse").executes(ctx -> movedToUniversalTool(ctx.getSource(), "mouse")))
 				.then(ClientCommands.literal("tour").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.TourScreen(null))))
 				.then(ClientCommands.literal("copylayout").executes(ctx -> {
 					var plot = at.tpollheimer.greenhousetool.plants.PlantTimers.currentPlot();
@@ -294,7 +293,6 @@ public class GreenhouseTool implements ClientModInitializer {
 					}
 					return Command.SINGLE_SUCCESS;
 				}))
-				.then(ClientCommands.literal("accounts").executes(ctx -> movedToUniversalTool(ctx.getSource(), "accounts")))
 				.then(ClientCommands.literal("theme")
 						.executes(ctx -> {
 							StringBuilder sb = new StringBuilder("Themes: ");
@@ -378,22 +376,6 @@ public class GreenhouseTool implements ClientModInitializer {
 
 	private static void feedback(FabricClientCommandSource source, String text) {
 		source.sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN).append(Component.literal(text).withStyle(ChatFormatting.GRAY)));
-	}
-
-	/** Mouse settings, accounts, the etherwarp zoom… moved to Universal Tool (1.20.0): say where, with a link. */
-	public static final String UNIVERSAL_TOOL_URL = "https://github.com/TPollheimer/Universal-Tool";
-
-	private static int movedToUniversalTool(FabricClientCommandSource source, String what) {
-		if (FabricLoader.getInstance().isModLoaded("universal-tool")) {
-			source.sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
-					.append(Component.literal("That's in Universal Tool now: /ut " + what).withStyle(ChatFormatting.GRAY)));
-		} else {
-			source.sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
-					.append(Component.literal("Mouse settings, accounts, the etherwarp zoom and the other non-greenhouse tools moved to Universal Tool. ").withStyle(ChatFormatting.GRAY))
-					.append(Component.literal("[Get Universal Tool]").withStyle(st -> st.withColor(ChatFormatting.AQUA)
-							.withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create(UNIVERSAL_TOOL_URL))))));
-		}
-		return Command.SINGLE_SUCCESS;
 	}
 
 	private static int flowMove(FabricClientCommandSource source, int direction) {

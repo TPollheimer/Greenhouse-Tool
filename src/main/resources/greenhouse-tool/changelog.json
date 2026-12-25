@@ -1,6 +1,7 @@
 {
   "versions": [
     {"version": "1.21.1", "date": "2026-12-25", "items": [
+      "Removed /ght mouse and /ght accounts, which only said that they moved: use /ut mouse and /ut accounts from Universal Tool.",
       "The mod has its own icon now (mod list in Prism and Mod Menu).",
       "Fresh mutations get their water level and colour right away, before you watered them once: they start at 0% and each stage costs water, so the mod shows the worst case (marked ~). The first watering or Diagnostics reading replaces it.",
       "\"Needs water\" is now the time a plant reaches -100% and stops growing, not when it drops below 0%. Plants that are fully grown before that show no water text, colour or warning.",
@@ -19,7 +20,7 @@
     ]},
     {"version": "1.20.0", "date": "2026-12-24", "items": [
       "Greenhouse Tool is only about the greenhouse again. Mouse settings, the account switcher, the etherwarp zoom, menus opening with the cursor in the middle and the server textures that stay loaded are now their own mod: Universal Tool (github.com/TPollheimer/Universal-Tool).",
-      "Install Universal Tool to keep them: its first start takes your saved accounts, mouse backups and settings over. /ght mouse and /ght accounts tell you where they went."
+      "Install Universal Tool to keep them: its first start takes your saved accounts, mouse backups and settings over."
     ]},
     {"version": "1.19.0", "date": "2026-12-24", "items": [
       "New: /ght mouse changes the ROCCAT Kone Aimo (Remastered / 16K) like ROCCAT Swarm, in game, on Linux: profiles, DPI stages, polling rate, lighting and all 12 buttons plus Easy-Shift. Saved on the mouse.",
