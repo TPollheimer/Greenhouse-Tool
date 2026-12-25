@@ -382,6 +382,13 @@ public class GreenhouseTool implements ClientModInitializer {
 		source.sendFeedback(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN).append(Component.literal(text).withStyle(ChatFormatting.GRAY)));
 	}
 
+	/** Everything that isn't about the greenhouse lives there since 1.20.0. */
+	public static final String UNIVERSAL_TOOL_URL = "https://github.com/TPollheimer/Universal-Tool/releases/latest";
+
+	public static boolean hasUniversalTool() {
+		return FabricLoader.getInstance().isModLoaded("universal-tool");
+	}
+
 	private static int flowMove(FabricClientCommandSource source, int direction) {
 		if (!at.tpollheimer.greenhousetool.flow.FlowFollow.move(direction))
 			feedback(source, "This plot isn't following a flow: track one in /ght, stand on the plot, and give it a moment.");

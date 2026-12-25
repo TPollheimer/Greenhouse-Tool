@@ -81,7 +81,9 @@ public class WhatsNewScreen extends BaseScreen {
 			all = !all;
 			scroll = 0;
 		}, null) + 6;
-		p.button(bx, y1 - 22, 0, "Take the tour", t.accentBoard, false, true, () -> Platform.setScreen(new TourScreen(this)), null);
+		bx += p.button(bx, y1 - 22, 0, "Take the tour", t.accentBoard, false, true, () -> Platform.setScreen(new TourScreen(this)), null) + 6;
+		// Where the mouse settings, accounts, zoom … went
+		if (!GreenhouseTool.hasUniversalTool()) p.button(bx, y1 - 22, 0, "Get Universal Tool", t.accentPlots, false, true, () -> Platform.openUri(GreenhouseTool.UNIVERSAL_TOOL_URL), null);
 		int doneW = Math.max(50, g.width(t.chipLabel("Done")) + 12);
 		p.button(x1 - 10 - doneW, y1 - 22, doneW, "Done", t.accentPrimary, true, true, this::onClose, null);
 	}

@@ -1,6 +1,7 @@
 {
   "versions": [
     {"version": "1.21.1", "date": "2026-12-25", "items": [
+      "Looking for the mouse settings, accounts or etherwarp zoom? Settings, General and this screen link to Universal Tool, where they live now.",
       "Removed /ght mouse and /ght accounts, which only said that they moved: use /ut mouse and /ut accounts from Universal Tool.",
       "The mod has its own icon now (mod list in Prism and Mod Menu).",
       "Fresh mutations get their water level and colour right away, before you watered them once: they start at 0% and each stage costs water, so the mod shows the worst case (marked ~). The first watering or Diagnostics reading replaces it.",
