@@ -1,6 +1,7 @@
 {
   "versions": [
     {"version": "1.21.1", "date": "2026-12-25", "items": [
+      "The mod has its own icon now (mod list in Prism and Mod Menu).",
       "Fresh mutations get their water level and colour right away, before you watered them once: they start at 0% and each stage costs water, so the mod shows the worst case (marked ~). The first watering or Diagnostics reading replaces it.",
       "\"Needs water\" is now the time a plant reaches -100% and stops growing, not when it drops below 0%. Plants that are fully grown before that show no water text, colour or warning.",
       "Blue in /ght plots: the plant has stopped growing, or will within 6 hours.",

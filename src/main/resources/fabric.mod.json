@@ -11,6 +11,7 @@
     "sources": "https://github.com/TPollheimer/Greenhouse-Tool",
     "issues": "https://github.com/TPollheimer/Greenhouse-Tool/issues"
   },
+  "icon": "assets/greenhouse-tool/icon.png",
   "license": "GPL-3.0",
   "environment": "client",
   "entrypoints": {

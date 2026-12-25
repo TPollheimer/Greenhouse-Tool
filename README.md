@@ -1,3 +1,5 @@
+<img src="src/main/resources/assets/greenhouse-tool/icon.png" width="128" alt="Greenhouse Tool icon">
+
 # Greenhouse Tool
 
 A Fabric mod for **Minecraft 26.2 and 26.3** that brings the [SkyShards Greenhouse](https://greenhouse.skyshards.com/) flow rankings into Hypixel SkyBlock, previews layouts on your plot through Skyblocker, and tracks what your greenhouse actually earns.
@@ -176,6 +178,7 @@ To add a version: copy the newest `versions/<mc>` folder, update its `gradle.pro
 
 ## Credits
 
+- Icon lettering: [Lilita One](https://fonts.google.com/specimen/Lilita+One) by Juan Montoreano (SIL Open Font License).
 - Layout rankings, guides, game data and NPC price table: [SkyShards Greenhouse](https://github.com/Campionnn/SkyShards-Greenhouse) by Campion, MIT License, Copyright (c) 2026 Campion. This mod only reads the public API the site itself uses.
 - Plot preview and crop textures: [Skyblocker](https://github.com/SkyblockerMod/Skyblocker).
 - Growth timer approach: inspired by SkyHanni's greenhouse growth cycle display.
