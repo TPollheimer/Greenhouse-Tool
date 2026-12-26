@@ -37,7 +37,7 @@ public class TourScreen extends BaseScreen {
 		this.parent = parent;
 		this.pages = List.of(
 				new Page("Welcome to Greenhouse Tool",
-						"It helps you run SkyBlock's Greenhouse: which layout to grow, what stage every plant is at, when plants need water, are fully grown or may decay, and what your harvests earn.",
+						"It helps you run SkyBlock's Greenhouse: which layout to grow, what stage every plant is at, when plants need water, are fully grown or will decay, and what your harvests earn.",
 						"Press J (or /ght) to open it. It only reads and shows things: it never clicks, breaks or plants for you. Skyblocker is needed for most of it.",
 						TourScreen::drawGreenhouse, null, null),
 				new Page("Flows and guides",
@@ -57,7 +57,7 @@ public class TourScreen extends BaseScreen {
 						"Just harvest: items from the crops you broke are counted (sacks too) and valued at Bazaar or NPC prices. /ght tracker for the chart and every item.",
 						TourScreen::drawTracker, "Open tracker", () -> new GreenhouseScreen(GreenhouseScreen.Tab.TRACKER)),
 				new Page("Coming up",
-						"A small list of what's next over all your greenhouses: fully grown (green), needs water (blue), may decay (red).",
+						"A small list of what's next over all your greenhouses: fully grown (green), needs water (blue), decay (red).",
 						"It sits beside the scoreboard. When something comes due you get one chat line. When you join SkyBlock, one message sums up every greenhouse.",
 						TourScreen::drawComingUp, null, null),
 				new Page("All greenhouses",
@@ -289,7 +289,7 @@ public class TourScreen extends BaseScreen {
 
 	private static void drawComingUp(Gfx g, Theme t, int x, int y, int w, int h) {
 		hud(g, t, x + 10, y + 12, w - 20, "Coming up", new String[][] {{"now", "12× Lonelily fully grown", "FF4CD964"}, {"3h 12m", "2× Jellybean needs water", "FF5AB4FF"},
-				{"1d 4h", "Chloronite may decay", "FFFF5C5C"}});
+				{"1d 4h", "Chloronite will decay", "FFFF5C5C"}});
 		int my = y + 70;
 		g.text("[Greenhouse Tool] Your greenhouses:", x + 10, my, 0xFF3BA55C, false);
 		g.text(" Plot 4: 12 ready to harvest · 3 need water", x + 10, my + 10, 0xFF55FFFF, false);
@@ -304,7 +304,7 @@ public class TourScreen extends BaseScreen {
 			grid(g, x + 12, cy, cell, i == 0 ? PATTERN : PATTERN.substring(17) + PATTERN.substring(0, 17));
 			g.text(i == 0 ? "Plot 4" : "Plot 12", x + 80, cy + 2, t.heading, false);
 			g.text(i == 0 ? "38 growing · 31 ready" : "12 growing · 55 ready", x + 80, cy + 14, t.textSecondary, false);
-			g.text(i == 0 ? "Chorus 0.0% · 19 growing" : "2d 12h  Sunflower may decay", x + 80, cy + 26, i == 0 ? GROWN : t.text, false);
+			g.text(i == 0 ? "Chorus 0.0% · 19 growing" : "2d 12h  Sunflower will decay", x + 80, cy + 26, i == 0 ? GROWN : t.text, false);
 		}
 	}
 

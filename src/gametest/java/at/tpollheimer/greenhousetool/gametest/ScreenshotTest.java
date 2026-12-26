@@ -235,7 +235,7 @@ public class ScreenshotTest implements FabricClientGameTest {
 					if (p.water != null && p.from < p.max) s.events.add(new at.tpollheimer.greenhousetool.plants.PlantEvents.Event(now + 2 * 3_600_000L,
 							at.tpollheimer.greenhousetool.plants.PlantEvents.Kind.DRY, p.crop + " needs water", "Plot " + s.number, p.key));
 					if (p.decayAt > 0 && p.canDecay) s.events.add(new at.tpollheimer.greenhousetool.plants.PlantEvents.Event(now + 60 * 3_600_000L,
-							at.tpollheimer.greenhousetool.plants.PlantEvents.Kind.DECAY, p.crop + " may decay", "Plot " + s.number, p.key));
+							at.tpollheimer.greenhousetool.plants.PlantEvents.Kind.DECAY, p.crop + " will decay", "Plot " + s.number, p.key));
 				}
 			}
 			s.chorusYoung = n == 0 ? 14 : 0;

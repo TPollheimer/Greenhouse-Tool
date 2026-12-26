@@ -57,12 +57,18 @@ public final class PlantEvents {
 	 */
 	public static List<Event> of(StageTable.Crop crop, int stage, boolean placed, long now, long nextTick, long cycle, int hunger, long decayAt,
 			long dryAt, String plot, String key) {
+		return of(crop, stage, placed, now, nextTick, cycle, hunger, decayAt, false, dryAt, plot, key);
+	}
+
+	/** {@code sure}: it has no mutations left to help, so that decay attempt works: "will decay", not "may decay". */
+	public static List<Event> of(StageTable.Crop crop, int stage, boolean placed, long now, long nextTick, long cycle, int hunger, long decayAt,
+			boolean sure, long dryAt, String plot, String key) {
 		List<Event> out = new ArrayList<>();
 		String name = crop.name();
 		int max = crop.maxStage();
 		boolean growing = !placed && stage < max;
 		// Some never decay (Magic Jellybean, Fleshtrap, Aloe …), whatever the Diagnostics Tool shows
-		if (decayAt > 0 && crop.decayMs() >= 0) out.add(new Event(decayAt, Kind.DECAY, name + " may decay", plot, key));
+		if (decayAt > 0 && crop.decayMs() >= 0) out.add(new Event(decayAt, Kind.DECAY, name + (sure ? WILL_DECAY : MAY_DECAY), plot, key));
 		if (nextTick <= 0) return out; // no growth timer yet: nothing to count ticks with
 		if (placed || stage >= max) return out; // fully grown counts as placed: only decay matters now
 		if (growsOnlyWhenTended(name)) return out; // Noctilume: when it grows is up to you
@@ -113,7 +119,10 @@ public final class PlantEvents {
 		return k == Kind.DECAY || k == Kind.GROWN || k == Kind.DRY;
 	}
 
-	private static final String[] ACTIONS = {" may decay", " fully grown", " needs water", " grown", " water", " decays", " harvestable", " resets", " can reset", " is asleep",
+	/** For sure (no mutations left to help), or by the forecast. */
+	static final String WILL_DECAY = " will decay", MAY_DECAY = " may decay";
+
+	private static final String[] ACTIONS = {WILL_DECAY, MAY_DECAY, " fully grown", " needs water", " grown", " water", " decays", " harvestable", " resets", " can reset", " is asleep",
 			" falls asleep", " needs 10 Move Jerry", " needs Move Jerry", " has a rat (vacuum it)", " gets a rat", " fully charged", " needs meat"};
 
 	/**
@@ -168,9 +177,9 @@ public final class PlantEvents {
 		return new String[] {text.substring(0, text.length() - a.length()), a};
 	}
 
-	/** Shorter for the HUD list, where the colour says the rest: "2× Chorus Fruit grown", "… water", "… decays". */
+	/** Shorter for the HUD list, where the colour says the rest: "2× Chorus Fruit grown", "… water"; decay stays as it is. */
 	public static String brief(String text) {
-		return text.replaceFirst(" fully grown$", " grown").replaceFirst(" needs water$", " water").replaceFirst(" may decay$", " decays");
+		return text.replaceFirst(" fully grown$", " grown").replaceFirst(" needs water$", " water");
 	}
 
 	/** " needs water" etc. at the end of an event's text (or "" if none known: then only identical texts group). */

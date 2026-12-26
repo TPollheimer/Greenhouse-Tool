@@ -27,11 +27,11 @@ public final class KeepList {
 			return Math.max(0, need() - have);
 		}
 
-		/** "Chloronite: keep 4 (3 for your flow, 1 to replace one that may decay), you have 1" */
+		/** "Chloronite: keep 4 (3 for your flow, 1 to replace one that decays soon), you have 1" */
 		public String why() {
 			List<String> parts = new ArrayList<>();
 			if (flow > 0) parts.add(flow + " for your flow");
-			if (decay > 0) parts.add(decay + " to replace " + (decay == 1 ? "one" : "ones") + " that may decay");
+			if (decay > 0) parts.add(decay + " to replace " + (decay == 1 ? "one that decays soon" : "ones that decay soon"));
 			return name + ": keep " + need() + " (" + String.join(", ", parts) + "), you have " + have;
 		}
 	}

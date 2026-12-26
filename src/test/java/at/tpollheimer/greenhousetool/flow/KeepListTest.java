@@ -75,8 +75,8 @@ class KeepListTest {
 		var items = KeepList.of(Map.of("Chloronite", 3, "Duskbloom", 2), Map.of("Chloronite", 1, "Coalroot", 9), Map.of("Chloronite", 1, "Duskbloom", 5), Map.of("Chloronite", 12));
 		assertEquals("9× Coalroot, 3× Chloronite", KeepList.text(items));
 		assertEquals("3× Chloronite", KeepList.text(KeepList.harvestable(items)));
-		assertEquals("Chloronite: keep 4 (3 for your flow, 1 to replace one that may decay), you have 1", items.get(1).why());
-		assertEquals("Coalroot: keep 9 (9 to replace ones that may decay), you have 0", items.get(0).why());
+		assertEquals("Chloronite: keep 4 (3 for your flow, 1 to replace one that decays soon), you have 1", items.get(1).why());
+		assertEquals("Coalroot: keep 9 (9 to replace ones that decay soon), you have 0", items.get(0).why());
 		assertTrue(KeepList.of(Map.of(), Map.of(), Map.of("Coalroot", 4), Map.of()).isEmpty());
 	}
 }

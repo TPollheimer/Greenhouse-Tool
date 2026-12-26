@@ -128,7 +128,7 @@ class ComingUpTest {
 	void longLinesKeepWhatHappens() {
 		assertArrayEquals(new String[] {"2× Chorus Fruit, 1× Lonelily", " may decay"}, PlantEvents.split("2× Chorus Fruit, 1× Lonelily may decay"));
 		assertArrayEquals(new String[] {"Chloronite", " needs water"}, PlantEvents.split("Chloronite needs water"));
-		assertArrayEquals(new String[] {"2× Chorus Fruit, 1× Lonelily", " decays"}, PlantEvents.split(PlantEvents.brief("2× Chorus Fruit, 1× Lonelily may decay")));
+		assertArrayEquals(new String[] {"2× Chorus Fruit, 1× Lonelily", " will decay"}, PlantEvents.split(PlantEvents.brief("2× Chorus Fruit, 1× Lonelily will decay")));
 		assertArrayEquals(new String[] {"Chloronite", " water"}, PlantEvents.split(PlantEvents.brief("Chloronite needs water")));
 		assertArrayEquals(new String[] {"Chloronite", " fully grown"}, PlantEvents.split("Chloronite fully grown"));
 		assertArrayEquals(new String[] {"something else", ""}, PlantEvents.split("something else"));
@@ -161,12 +161,32 @@ class ComingUpTest {
 		s.plants.add(grown);
 		s.plants.add(thirsty);
 		s.events.add(new PlantEvents.Event(NOW + 2 * H, PlantEvents.Kind.DRY, "Magic Jellybean needs water", "Plot 4", "b"));
-		s.events.add(new PlantEvents.Event(NOW + 5 * H, PlantEvents.Kind.DECAY, "Lonelily may decay", "Plot 4", "a"));
+		s.events.add(new PlantEvents.Event(NOW + 5 * H, PlantEvents.Kind.DECAY, "Lonelily will decay", "Plot 4", "a"));
 		s.events.add(new PlantEvents.Event(NOW + 60 * H, PlantEvents.Kind.DECAY, "Lonelily may decay", "Plot 4", "c"));
 		var m = Class.forName("at.tpollheimer.greenhousetool.plants.LoginSummary").getDeclaredMethod("lines", List.class, long.class);
 		m.setAccessible(true);
 		List<?> lines = (List<?>) m.invoke(null, List.of(s), NOW);
-		assertEquals("PlotLine[plot=4, grown=1, water=1, decay=1, decayIn=" + 5 * H + "]", lines.getFirst().toString());
+		assertEquals("PlotLine[plot=4, grown=1, water=1, decay=1, sure=1, decayIn=" + 5 * H + "]", lines.getFirst().toString());
+	}
+
+	@Test
+	void willDecayOnlyWhenItsCertain() {
+		for (String name : List.of("Coalroot", "Chorus Fruit")) {
+			StageTable.Crop c = crop(name, 10, false, false, List.of(), Map.of(), 0, 0);
+			assertEquals(name + " will decay", PlantEvents.of(c, 10, true, NOW, NEXT, CYCLE, -1, NOW + H, true, -1, "Plot 12", "k").getFirst().text());
+			assertEquals(name + " may decay", PlantEvents.of(c, 10, true, NOW, NEXT, CYCLE, -1, NOW + H, false, -1, "Plot 12", "k").getFirst().text());
+		}
+		var p = new at.tpollheimer.greenhousetool.plants.Greenhouses.PlantSnap();
+		p.decayAt = NOW + H;
+		p.canDecay = true;
+		assertFalse(at.tpollheimer.greenhousetool.plants.Greenhouses.willDecay(p), "count never read");
+		p.mutatesKnown = true;
+		assertTrue(at.tpollheimer.greenhousetool.plants.Greenhouses.willDecay(p));
+		p.mutates = 5;
+		assertFalse(at.tpollheimer.greenhousetool.plants.Greenhouses.willDecay(p), "a forecast isn't certain");
+		assertEquals("31 will decay", at.tpollheimer.greenhousetool.plants.LoginSummary.decayText(31, 31));
+		assertEquals("6 may decay", at.tpollheimer.greenhousetool.plants.LoginSummary.decayText(6, 0));
+		assertEquals("31 will decay, 6 may", at.tpollheimer.greenhousetool.plants.LoginSummary.decayText(37, 31));
 	}
 
 	@Test

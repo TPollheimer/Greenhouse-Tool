@@ -69,7 +69,7 @@ public class PlotDetailScreen extends BaseScreen {
 
 		// Right side: summary, chorus, what's coming up, legend
 		int rx = gx + 10 * cell + 14, rw = x1 - 10 - rx, ry = gy;
-		int growing = 0, ready = 0, water = 0, ingredients = 0, decaying = 0;
+		int growing = 0, ready = 0, water = 0, ingredients = 0, decaying = 0, sure = 0;
 		for (Greenhouses.PlantSnap pl : s.plants) {
 			switch (PlotLook.state(s, pl, now)) {
 				case GROWING, CHORUS -> growing++;
@@ -79,7 +79,10 @@ public class PlotDetailScreen extends BaseScreen {
 				}
 				case READY -> ready++;
 				case INGREDIENT -> ingredients++;
-				case DECAYING -> decaying++;
+				case DECAYING -> {
+					decaying++;
+					if (Greenhouses.willDecay(pl)) sure++;
+				}
 				default -> {
 				}
 			}
@@ -89,7 +92,7 @@ public class PlotDetailScreen extends BaseScreen {
 		ry = line(g, t, rx, ry, rw, growing + " growing · " + ingredients + (ingredients == 1 ? " ingredient" : " ingredients"), t.textSecondary);
 		if (ready > 0) ry = line(g, t, rx, ry, rw, ready + " ready to harvest", t.eventGrown);
 		if (water > 0) ry = line(g, t, rx, ry, rw, water + " need water", t.eventWater);
-		if (decaying > 0) ry = line(g, t, rx, ry, rw, decaying + " may decay within a day", t.eventDecay);
+		if (decaying > 0) ry = line(g, t, rx, ry, rw, at.tpollheimer.greenhousetool.plants.LoginSummary.decayText(decaying, sure) + " within a day", t.eventDecay);
 		String chorus = PlotLook.chorus(s);
 		ry = line(g, t, rx, ry, rw, chorus == null ? "No chorus growing" : chorus, chorus == null ? t.textFaint : PlotLook.chorusColour(t, s));
 		String flowStep = at.tpollheimer.greenhousetool.flow.FlowFollow.stepFor(s.cornerX, s.cornerZ);
@@ -238,7 +241,7 @@ public class PlotDetailScreen extends BaseScreen {
 		} else if (pl.mutatesUnread && !growing) {
 			out.add(Component.literal("Decay: use the Diagnostics Tool on one " + pl.crop + " to read how many mutations are left").withStyle(ChatFormatting.GRAY));
 		} else if (pl.decayAt > 0) {
-			out.add(Component.literal((pl.mutatesKnown ? "No mutations left: " : "") + "may decay " + (pl.decayAt <= now ? "now" : "in " + Fmt.duration(pl.decayAt - now)))
+			out.add(Component.literal((Greenhouses.willDecay(pl) ? "No mutations left: will decay " : "may decay ") + (pl.decayAt <= now ? "now" : "in " + Fmt.duration(pl.decayAt - now)))
 					.withStyle(ChatFormatting.RED));
 		} else if (!growing && stays && !pl.mutatesKnown) {
 			var crop = at.tpollheimer.greenhousetool.plants.StageTable.named(pl.crop);

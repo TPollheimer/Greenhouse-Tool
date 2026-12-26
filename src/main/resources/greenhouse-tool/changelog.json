@@ -3,6 +3,7 @@
     {"version": "1.22.0", "date": "2026-12-25", "items": [
       "Red for \"decays soon\" was wrong when several mutations of a kind stand on a plot: the mod missed the \"Combined Mutates Remaining\" line. It reads it now. Until you've used the Diagnostics Tool once on one of each kind per plot, those say \"check\" in /ght plots.",
       "Decay forecast: with mutations left, the mod works out when they're used up, from how long the mutations beside them take to grow, be harvested and spawn again. Red, Coming up and the join message go by the first decay attempt after that. After two days of watching it uses the real pace of your plot.",
+      "\"Will decay\" instead of \"may decay\" when it's certain: no mutations left, so the next attempt works. \"May decay\" is only left for forecasts. For every crop and mutation, Chorus Fruit too.",
       "Mutations that spawned while you were on another greenhouse or offline are counted too.",
       "Much less text on the plot: one label per kind of plant (\"14× Sunflower 7–8/15\") and everything about the plant you look at. Settings, Plant timers, One label per kind brings the old text back.",
       "Coming up plans your watering: one line with when to be there, how many plants on which plots, and how long you're free after that. It takes plants along that would only need water a bit later, so you don't have to come twice.",

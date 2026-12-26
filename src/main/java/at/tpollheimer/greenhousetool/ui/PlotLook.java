@@ -78,6 +78,7 @@ final class PlotLook {
 	static String chorus(Greenhouses.Snapshot s) {
 		if (s.chorusYoung <= 0) return null;
 		String pct = String.format(Locale.ROOT, "%.1f%%", s.chorusChance * 100);
+		if (s.chorusChance >= 0.99995) return "Chorus will land on a plant next tick";
 		return s.chorusChance > 0 ? "Chorus " + pct + " chance to land on a plant next tick" : "Chorus " + pct + " · " + s.chorusYoung + " growing, " + s.chorusFree + " free cells";
 	}
 

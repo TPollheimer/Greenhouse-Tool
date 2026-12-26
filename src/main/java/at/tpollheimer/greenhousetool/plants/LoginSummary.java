@@ -52,8 +52,8 @@ public final class LoginSummary {
 		if (msg != null) mc.player.sendSystemMessage(msg);
 	}
 
-	/** One plot's line: {plot number, grown, need water, decay soon, soonest decay ms from now or -1}. */
-	record PlotLine(int plot, int grown, int water, int decay, long decayIn) {
+	/** One plot's line: {plot number, grown, need water, decay soon, how many of those for sure, soonest decay ms from now or -1}. */
+	record PlotLine(int plot, int grown, int water, int decay, int sure, long decayIn) {
 		boolean empty() {
 			return grown == 0 && water == 0 && decay == 0;
 		}
@@ -62,13 +62,14 @@ public final class LoginSummary {
 	static List<PlotLine> lines(List<Greenhouses.Snapshot> plots, long now) {
 		List<PlotLine> out = new ArrayList<>();
 		for (Greenhouses.Snapshot s : plots) {
-			int grown = 0, water = 0, decay = 0;
+			int grown = 0, water = 0, decay = 0, sure = 0;
 			long decayIn = -1;
 			java.util.Set<String> dry = new java.util.HashSet<>();
 			for (PlantEvents.Event e : s.events) {
 				if (e.kind() == PlantEvents.Kind.DRY && e.at() - now <= WATER_SOON) dry.add(e.key());
 				if (e.kind() == PlantEvents.Kind.DECAY && e.at() - now <= DECAY_SOON) {
 					decay++;
+					if (e.text().endsWith(PlantEvents.WILL_DECAY)) sure++;
 					long in = Math.max(0, e.at() - now);
 					if (decayIn < 0 || in < decayIn) decayIn = in;
 				}
@@ -83,9 +84,15 @@ public final class LoginSummary {
 				Double w = Greenhouses.waterNow(s, p, now);
 				if ((w != null && w <= WaterModel.HALT) || dry.contains(p.key)) water++;
 			}
-			out.add(new PlotLine(s.number, grown, water, decay, decayIn));
+			out.add(new PlotLine(s.number, grown, water, decay, sure, decayIn));
 		}
 		return out;
+	}
+
+	/** "31 will decay", "6 may decay" or "31 will decay, 6 may". */
+	public static String decayText(int decay, int sure) {
+		if (sure <= 0) return decay + " may decay";
+		return sure + " will decay" + (decay > sure ? ", " + (decay - sure) + " may" : "");
 	}
 
 	static Component message(long now) {
@@ -109,7 +116,7 @@ public final class LoginSummary {
 			if (l.decay() > 0) {
 				if (!first) line.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY));
 				String when = l.decayIn() <= 0 ? "now" : "in " + Fmt.duration(l.decayIn());
-				line.append(Component.literal(l.decay() + " may decay (" + when + ")").withStyle(ChatFormatting.RED));
+				line.append(Component.literal(decayText(l.decay(), l.sure()) + " (" + when + ")").withStyle(ChatFormatting.RED));
 			}
 			msg.append(line);
 		}

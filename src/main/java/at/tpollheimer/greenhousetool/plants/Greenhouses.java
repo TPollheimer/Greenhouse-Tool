@@ -156,7 +156,7 @@ public final class Greenhouses {
 				p.decayExpected = DecayForecast.decayAt(p.decayAt, p.usedUpAt, now, p.crop);
 			}
 			long decayAt = decayTime(p);
-			s.events.addAll(PlantEvents.of(f.crop(), p.from, p.placed, now, nextTick, cycle, PlotInfo.hunger(key, now), decayAt,
+			s.events.addAll(PlantEvents.of(f.crop(), p.from, p.placed, now, nextTick, cycle, PlotInfo.hunger(key, now), decayAt, willDecay(p),
 					w == null ? -1 : w.dryAt(), plot, key));
 		}
 		// (Jellybean 108, harvest and chorus risk aren't listed: the tracker HUD shows those, and /ght plots.)
@@ -227,6 +227,11 @@ public final class Greenhouses {
 	/** When it may decay: the next attempt, or with mutations still to go the one after they're used up; -1 if not in sight. */
 	public static long decayTime(PlantSnap p) {
 		return p.canDecay ? p.decayAt : p.decayExpected;
+	}
+
+	/** No mutations left to help: the next attempt works, so it decays then for sure (unless you take it first). */
+	public static boolean willDecay(PlantSnap p) {
+		return p.mutatesKnown && p.mutates <= 0 && p.decayAt > 0;
 	}
 
 	/** Fully grown and may decay within a day (its kind has no mutations left to help by then). */
@@ -334,7 +339,7 @@ public final class Greenhouses {
 			if (notified.put(id, now) != null) continue;
 			if (!alerts || now - e.at() > 10 * 60_000L) continue;
 			mc.player.sendSystemMessage(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
-					.append(Component.literal(e.text()).withStyle(chatColour(e.kind())))
+					.append(Component.literal(e.text().replace(PlantEvents.WILL_DECAY, " decays now")).withStyle(chatColour(e.kind())))
 					.append(Component.literal(e.plot().isEmpty() ? "" : " (" + e.plot() + ")").withStyle(ChatFormatting.GRAY)));
 			Platform.pling();
 		}
@@ -353,7 +358,7 @@ public final class Greenhouses {
 
 	/** Same event across updates (its time can move a little as timers are corrected). */
 	static String idOf(PlantEvents.Event e) {
-		return e.kind() + "|" + e.plot() + "|" + e.key() + "|" + e.text();
+		return e.kind() + "|" + e.plot() + "|" + e.key() + "|" + e.text().replace(PlantEvents.WILL_DECAY, PlantEvents.MAY_DECAY); // the same event, told once
 	}
 
 	// ---- Saving ------------------------------------------------------------------------------------------------------

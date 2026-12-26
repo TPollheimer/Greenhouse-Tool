@@ -76,7 +76,7 @@ class DecayForecastTest {
 	}
 
 	@Test
-	void theUsersPlotIsNotRedYetButWillBe() {
+	void fewSpotsMeanALaterAttempt() {
 		// 34 left over 5 Chloronite spots at different stages, next attempt in 23 h
 		List<Spot> spots = new ArrayList<>();
 		for (int stage : new int[] {5, 7, 5, 7, 5}) spots.addAll(chloronite(stage));
@@ -98,6 +98,18 @@ class DecayForecastTest {
 		// Nothing uses them: no decay in sight
 		p.decayExpected = DecayForecast.decayAt(attempt, DecayForecast.usedUpAt(34, "Coalroot", List.of(), null, 0, NOW, NOW + H, CYCLE), NOW, "Coalroot");
 		assertFalse(Greenhouses.decaysSoon(p, NOW + 1_000 * H));
+	}
+
+	@Test
+	void theUsersPlotIn21Hours() {
+		// Plot 12 on 2026-12-25: 34 left, 7 Chloronite growing at 5 or 7 of 10 and one free spot, attempt in 23 h. 20.6 h later it was at 0.
+		List<Spot> spots = new ArrayList<>();
+		for (int stage : new int[] {5, 7, 5, 7, 5, 7, 5, 0}) spots.addAll(chloronite(stage));
+		assertEquals(8, spots.size());
+		long attempt = NOW + 23 * H;
+		long used = DecayForecast.usedUpAt(34, "Coalroot", spots, null, 0, NOW, NOW + H, CYCLE);
+		assertTrue(used <= NOW + 21 * H, "used up in " + (used - NOW) / H + " h");
+		assertEquals(attempt, DecayForecast.decayAt(attempt, used, NOW, "Coalroot"));
 	}
 
 	@Test
