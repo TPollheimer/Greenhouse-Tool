@@ -75,12 +75,10 @@ public final class LoginSummary {
 				}
 			}
 			for (Greenhouses.PlantSnap p : s.plants) {
+				if (Greenhouses.ready(s, p, now)) grown++;
 				if (p.placed) continue;
 				int stage = Greenhouses.stageNow(s, p, now);
-				if (stage >= p.max) {
-					if (p.mutation && !p.ingredient && !Usage.notHarvested(p.crop)) grown++;
-					continue;
-				}
+				if (stage >= p.max) continue;
 				Double w = Greenhouses.waterNow(s, p, now);
 				if ((w != null && w <= WaterModel.HALT) || dry.contains(p.key)) water++;
 			}
@@ -120,6 +118,8 @@ public final class LoginSummary {
 			}
 			msg.append(line);
 		}
+		String total = Greenhouses.readyTotal(Greenhouses.all(), now);
+		if (total != null) msg.append(Component.literal("\n " + total).withStyle(ChatFormatting.GREEN));
 		msg.append(Component.literal("\n Estimated from your last visit · click for /ght plots").withStyle(ChatFormatting.DARK_GRAY));
 		return msg.withStyle(style -> style.withClickEvent(new ClickEvent.RunCommand("/ght plots"))
 				.withHoverEvent(new HoverEvent.ShowText(Component.literal("Open all greenhouses"))));

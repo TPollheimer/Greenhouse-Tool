@@ -224,6 +224,31 @@ public final class Greenhouses {
 		return !p.placed && !p.ingredient && harvestable(p.crop, stageNow(s, p, now), p.max);
 	}
 
+	/** Everything ready to harvest on these plots, by kind, most first. */
+	static Map<String, Integer> readyByKind(List<Snapshot> plots, long now) {
+		Map<String, Integer> n = new java.util.TreeMap<>();
+		for (Snapshot s : plots) for (PlantSnap p : s.plants) if (ready(s, p, now)) n.merge(p.crop, 1, Integer::sum);
+		Map<String, Integer> out = new java.util.LinkedHashMap<>();
+		n.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> out.put(e.getKey(), e.getValue()));
+		return out;
+	}
+
+	private static final int TOTAL_KINDS = 5;
+
+	/** "Total ready to harvest: 24 (10× Chorus Fruit, 8× Duskbloom, 6× Cactus)", at most 5 kinds by name; null if nothing is. */
+	static String readyTotal(List<Snapshot> plots, long now) {
+		Map<String, Integer> kinds = readyByKind(plots, now);
+		if (kinds.isEmpty()) return null;
+		StringBuilder b = new StringBuilder();
+		int total = 0, named = 0, others = 0;
+		for (var e : kinds.entrySet()) {
+			total += e.getValue();
+			if (named++ < TOTAL_KINDS) b.append(b.isEmpty() ? "" : ", ").append(e.getValue()).append("× ").append(e.getKey());
+			else others += e.getValue();
+		}
+		return "Total ready to harvest: " + total + " (" + b + (others > 0 ? ", " + others + " more" : "") + ")";
+	}
+
 	/** When it may decay: the next attempt, or with mutations still to go the one after they're used up; -1 if not in sight. */
 	public static long decayTime(PlantSnap p) {
 		return p.canDecay ? p.decayAt : p.decayExpected;
@@ -330,7 +355,7 @@ public final class Greenhouses {
 				&& at.tpollheimer.greenhousetool.integration.SkyblockerBridge.isInGarden()) Platform.pling();
 		chimeFor = next;
 		Set<String> due = new HashSet<>();
-		boolean alerts = ModConfig.get().comingUpAlerts;
+		boolean alerts = ModConfig.get().comingUpAlerts, totalSaid = false;
 		for (PlantEvents.Event e : upcoming(now)) {
 			if (e.at() > now) break;
 			if (!e.kind().notifies) continue;
@@ -338,9 +363,16 @@ public final class Greenhouses {
 			due.add(id);
 			if (notified.put(id, now) != null) continue;
 			if (!alerts || now - e.at() > 10 * 60_000L) continue;
-			mc.player.sendSystemMessage(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
+			var line = Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
 					.append(Component.literal(e.text().replace(PlantEvents.WILL_DECAY, " decays now")).withStyle(chatColour(e.kind())))
-					.append(Component.literal(e.plot().isEmpty() ? "" : " (" + e.plot() + ")").withStyle(ChatFormatting.GRAY)));
+					.append(Component.literal(e.plot().isEmpty() ? "" : " (" + e.plot() + ")").withStyle(ChatFormatting.GRAY));
+			// Something new is grown: how much there is to harvest now, all in all (once, in the same message)
+			String total = totalSaid || (e.kind() != PlantEvents.Kind.GROWN && e.kind() != PlantEvents.Kind.GLASSCORN) ? null : readyTotal(all(), now);
+			if (total != null) {
+				totalSaid = true;
+				line.append(Component.literal("\n " + total).withStyle(ChatFormatting.GREEN));
+			}
+			mc.player.sendSystemMessage(line);
 			Platform.pling();
 		}
 		notified.entrySet().removeIf(en -> !due.contains(en.getKey()) && now - en.getValue() > 30 * 60_000L);

@@ -1,6 +1,8 @@
 {
   "versions": [
-    {"version": "1.22.0", "date": "2026-12-25", "items": [
+    {"version": "1.22.0", "date": "2026-12-27", "items": [
+      "The total ready to harvest over all your greenhouses, by kind: in the message when you join, and under the chat line when new plants are fully grown.",
+      "The message when you join counts normal crops that are ready too, like /ght plots does.",
       "Red for \"decays soon\" was wrong when several mutations of a kind stand on a plot: the mod missed the \"Combined Mutates Remaining\" line. It reads it now. Until you've used the Diagnostics Tool once on one of each kind per plot, those say \"check\" in /ght plots.",
       "Decay forecast: with mutations left, the mod works out when they're used up, from how long the mutations beside them take to grow, be harvested and spawn again. Red, Coming up and the join message go by the first decay attempt after that. After two days of watching it uses the real pace of your plot.",
       "\"Will decay\" instead of \"may decay\" when it's certain: no mutations left, so the next attempt works. \"May decay\" is only left for forecasts. For every crop and mutation, Chorus Fruit too.",
