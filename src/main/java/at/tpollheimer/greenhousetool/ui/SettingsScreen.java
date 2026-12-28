@@ -129,7 +129,7 @@ public class SettingsScreen extends BaseScreen {
 		section("Layout switch");
 		rows.add(new Row("Step by step", "Checklist in the hologram panel (take out, soil, plant) and \"next\" over the cell to do next",
 				toggle(() -> cfg.layoutSteps, v -> cfg.layoutSteps = v)));
-		rows.add(new Row("Turn to fit", "Show on plot turns and mirrors the layout so it fits what's already planted",
+		rows.add(new Row("Turn to fit", "Show on plot turns and mirrors the layout the way the plot is set up: plants and ground, compared with every step of the flow",
 				toggle(() -> cfg.layoutAutoTurn, v -> cfg.layoutAutoTurn = v)));
 
 		section("Follow the flow");

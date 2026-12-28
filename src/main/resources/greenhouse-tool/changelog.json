@@ -1,6 +1,8 @@
 {
   "versions": [
-    {"version": "1.22.0", "date": "2026-12-27", "items": [
+    {"version": "1.22.0", "date": "2026-12-29", "items": [
+      "Fixed: layouts often went on the plot turned or mirrored the wrong way. The mod now lays every step of the flow over the plot, plants and ground, and takes the way that fits. If the plot is still loading, it checks again once everything is there.",
+      "Each greenhouse has its own turn. If you turn a layout by hand, it stays that way on that plot until you restart the game.",
       "The total ready to harvest over all your greenhouses, by kind: in the message when you join, and under the chat line when new plants are fully grown.",
       "The message when you join counts normal crops that are ready too, like /ght plots does.",
       "Red for \"decays soon\" was wrong when several mutations of a kind stand on a plot: the mod missed the \"Combined Mutates Remaining\" line. It reads it now. Until you've used the Diagnostics Tool once on one of each kind per plot, those say \"check\" in /ght plots.",

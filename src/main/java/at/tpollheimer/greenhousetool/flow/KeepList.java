@@ -94,7 +94,7 @@ public final class KeepList {
 	static Map<String, Integer> toPlace(FlowDetail.PlotFlow plot, int step, List<PlotMatch.Plant> plants) {
 		Map<String, Integer> out = new HashMap<>();
 		var here = plot.steps.get(step).layout;
-		int turn = here == null ? -1 : PlotMatch.best(here, plants).transform();
+		int turn = here == null ? -1 : PlotMatch.turnFor(plot.steps.stream().map(s -> s.layout).toList(), here, plants, null);
 		int next = FlowConditions.next(plot, step);
 		for (int i : new int[] {step, next}) {
 			if (i < 0 || plot.steps.get(i).layout == null) continue;

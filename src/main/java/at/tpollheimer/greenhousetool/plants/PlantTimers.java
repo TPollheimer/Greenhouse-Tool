@@ -96,6 +96,17 @@ public final class PlantTimers {
 		return cornerX == Integer.MIN_VALUE ? List.of() : at.tpollheimer.greenhousetool.flow.FlowFollow.plants(plants);
 	}
 
+	/** The greenhouse you're on ("x,z" of its corner), or null. */
+	public static String plotKey() {
+		return cornerX == Integer.MIN_VALUE ? null : Greenhouses.keyOf(cornerX, cornerZ);
+	}
+
+	/** The ground of the plot you're on, [x][z], or null. */
+	public static String[][] soilOnPlot() {
+		Minecraft mc = Minecraft.getInstance();
+		return cornerX == Integer.MIN_VALUE || mc.level == null ? null : StageMatcher.soils(mc.level, cornerX, cornerZ);
+	}
+
 	public static void onAction() {
 		if (!SkyblockerBridge.isInGarden()) return;
 		long now = System.currentTimeMillis();
@@ -223,6 +234,7 @@ public final class PlantTimers {
 			PlotInfo.onScan(plants, cornerX, cornerZ, settled);
 			at.tpollheimer.greenhousetool.flow.FlowFollow.onScan(cornerX, cornerZ, plants, settled, now);
 			PlantUses.onScan(plants, cornerX, cornerZ, StageMatcher.soils(mc.level, cornerX, cornerZ), settled, now);
+			if (settled) at.tpollheimer.greenhousetool.integration.Hologram.onSettled();
 			if (dirty) save();
 			labels = buildLabels(now);
 		}
@@ -425,7 +437,7 @@ public final class PlantTimers {
 	}
 
 	/** Whether the plot you're on has fully loaded. */
-	static boolean settled() {
+	public static boolean settled() {
 		return SETTLE.done();
 	}
 

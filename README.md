@@ -26,7 +26,7 @@ Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`. The 
 
 - Filters: Ironman / Normal, sort by Coins / Uptime / Effort / Likes, plot count, *I have the starting items*, search, and **Every N** (how many growth cycles between your logins; coins/day are SkyShards' simulation at that frequency).
 - Click a flow to see its guide: coins/day at every login frequency, what it grows and uses, starting items, the author's description, and every plot's steps with the conditions to move on, a 10×10 picture of the layout, and the author's script notes.
-- **Show on plot**: stand on your greenhouse and press it. The mod hands the step's layout to Skyblocker (`/skyblocker garden greenhouse paste`), which draws it as ghost crops. If something's already planted, the layout is turned and mirrored to fit it. ⟲ ⟳ rotate, ⇋ mirrors, ✕ removes the preview.
+- **Show on plot**: stand on your greenhouse and press it. The mod hands the step's layout to Skyblocker (`/skyblocker garden greenhouse paste`), which draws it as ghost crops. The layout is turned and mirrored the way the plot is set up: every step of the flow is laid over the plot, plants and ground, and the way that fits counts (if the plot is still loading, it's checked again once everything is there). ⟲ ⟳ rotate, ⇋ mirrors, ✕ removes the preview.
 - **Track this flow** puts the flow on the HUD and compares your real profit with what SkyShards expects.
 
 **Themes**: click the theme button in the top bar (or `/ght theme <name>`) to switch between **Greenhouse Glass**, **Botanist's Ledger** and **Night Lab**. Themes are plain JSON: drop your own into `config/greenhouse-tool/themes/` (start with `"extends": "glass"` and change only the colors you want; see `src/main/resources/assets/greenhouse-tool/themes/` for every key).
@@ -78,7 +78,7 @@ The pet and equipment come from Skyblocker, which only knows them after you've o
 
 ### Hologram panel
 
-After **Show on plot** (or for the flow you're tracking), a small panel on screen shows which layout is on the plot and has buttons to rotate, mirror, go to the previous/next layout of the flow, and show/hide it. While playing, the mouse belongs to the game: **open chat (T) and click the buttons**. Switching layouts keeps your rotation and mirroring.
+After **Show on plot** (or for the flow you're tracking), a small panel on screen shows which layout is on the plot and has buttons to rotate, mirror, go to the previous/next layout of the flow, and show/hide it. While playing, the mouse belongs to the game: **open chat (T) and click the buttons**. If you turn a layout by hand, it stays that way on that greenhouse until you restart the game (`/ght flow detect` forgets it).
 
 You can also bind keys for all of these under *Greenhouse Tool* in Controls (unbound by default).
 

@@ -142,7 +142,7 @@ public final class FlowFollow {
 	private static void evaluate(FlowDetail flow, State s, List<PlotMatch.Plant> plants, boolean settled, long now) {
 		FlowDetail.PlotFlow plot = flow.plots.get(s.plot);
 		FlowDetail.Step step = plot.steps.get(s.step);
-		PlotMatch.Result match = step.layout == null ? null : PlotMatch.best(step.layout, plants);
+		PlotMatch.Result match = step.layout == null ? null : wayOf(flow, s, plants);
 		if (settled) count(s, plants, match);
 		List<FlowConditions.Exit> exits = FlowConditions.exits(plot, s.step, view(s, plants, match, now));
 		FlowConditions.Exit met = FlowConditions.firstMet(exits);
@@ -157,6 +157,12 @@ public final class FlowFollow {
 		}
 		status = new Status(flow.title, plot.id, flow.plots.size(), s.step, plot.steps.size(), step.title(s.step), step.note, match, exits, null);
 		if (dirty && now - lastSave > 30_000) save();
+	}
+
+	/** How the plot fits its step, laid on it the way the plot is turned (the same way as the layout shown on it). */
+	private static PlotMatch.Result wayOf(FlowDetail flow, State s, List<PlotMatch.Plant> plants) {
+		Layout l = flow.plots.get(s.plot).steps.get(s.step).layout;
+		return ModConfig.get().layoutAutoTurn ? PlotMatch.match(l, plants, Hologram.wayFor(flow, s.plot, s.step, plants)) : PlotMatch.best(l, plants);
 	}
 
 	/** The step whose layout fits the plot best (an empty plot fits none). */
@@ -425,6 +431,7 @@ public final class FlowFollow {
 	public static String redetect() {
 		if (corner == null) return "Stand on a greenhouse plot first.";
 		states.remove(corner);
+		Hologram.forgetTurn();
 		dirty = true;
 		PlantTimers.onAction();
 		return "Looking at this plot again.";

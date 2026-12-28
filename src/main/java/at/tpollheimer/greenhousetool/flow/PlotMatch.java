@@ -54,6 +54,47 @@ public final class PlotMatch {
 		return r.good() + r.filled() == 0 ? 0 : r.transform();
 	}
 
+	/**
+	 * Which way a plot is turned (0..7), from everything its flow has: each way, every step's layout is laid over the
+	 * plot (plants and ground) and the best step counts. One step alone can fit two ways: Buffies has the Jellybeans
+	 * of the Chorus step, but they also fit mirrored; only the Chorus step tells which is right. {@code shown} breaks
+	 * ties. {@code soil[x][z]}: ground block ids, or null.
+	 */
+	public static int turnFor(List<Layout> steps, Layout shown, List<Plant> plants, String[][] soil) {
+		int turn = 0;
+		double best = -1, bestShown = -1;
+		for (int t = 0; t < 8; t++) {
+			double fit = 0;
+			for (Layout l : steps) if (l != null) fit = Math.max(fit, match(l, plants, t).score() + GROUND * groundFit(l, soil, t));
+			double own = shown == null ? 0 : match(shown, plants, t).score() + GROUND * groundFit(shown, soil, t);
+			if (fit > best + 1e-9 || (fit > best - 1e-9 && own > bestShown + 1e-9)) {
+				turn = t;
+				best = fit;
+				bestShown = own;
+			}
+		}
+		return turn;
+	}
+
+	/** How much the ground counts next to the plants: it stays when plants are harvested or chorus jumps. */
+	private static final double GROUND = 0.5;
+
+	/** Share of the layout's cells that already have the ground they need, 0..1. */
+	static double groundFit(Layout layout, String[][] soil, int transform) {
+		if (soil == null) return 0;
+		int cells = 0, right = 0;
+		for (Layout.Placement p : transform(layout.placements(), transform)) {
+			String want = at.tpollheimer.greenhousetool.data.GameData.ground(p.itemId());
+			for (int r = p.row(); r < Math.min(Layout.SIZE, p.row() + p.size()); r++) {
+				for (int c = p.col(); c < Math.min(Layout.SIZE, p.col() + p.size()); c++) {
+					cells++;
+					if (want != null && soil[c][r] != null && want.equals(soil[c][r].replace("minecraft:", ""))) right++;
+				}
+			}
+		}
+		return cells == 0 ? 0 : right / (double) cells;
+	}
+
 	/** The best of the eight ways the layout can lie on the plot (the untransformed one wins ties). */
 	public static Result best(Layout layout, List<Plant> plants) {
 		Result best = null;
