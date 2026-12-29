@@ -37,6 +37,7 @@ public class SettingsScreen extends BaseScreen {
 			{"Harvest tracker", "Logging harvests, prices and the growth cycle"},
 			{"Plant timers", "Growth stage and water over every plant"},
 			{"Chorus & protection", "Chorus collision risk and break protection"},
+			{"Pest traps", "Chat reminder when your traps are full"},
 			{"Gear check", "Pet, armor, equipment and hoe in the Garden"},
 			{"Flow rankings", "How the flow list is sorted and filtered"}};
 
@@ -197,6 +198,12 @@ public class SettingsScreen extends BaseScreen {
 		rows.add(new Row("Break anyway", "Hold Left Alt (rebind in Controls) and the protection lets your click through",
 				new Action(() -> "Controls…", () -> Platform.openKeyBinds(this), false)));
 
+		section("Pest traps");
+		rows.add(new Row("Tell me when they're full", "Chat line wherever you are on SkyBlock. Reads the Pest Traps widget (/tablist) in the Garden and counts on from there",
+				toggle(() -> cfg.trapAlert, v -> cfg.trapAlert = v)));
+		rows.add(new Row("Remind me again", "Until you've emptied them. Off: only once", new Stepper(
+				() -> cfg.trapReminder <= 0 ? "off" : "every " + cfg.trapReminder + " min", () -> stepReminder(-1), () -> stepReminder(1))));
+
 		section("Gear check");
 		rows.add(new Row("Gear check", "Pet, armor, equipment and the right hoe while in the Garden", toggle(() -> cfg.gearCheck, v -> cfg.gearCheck = v)));
 		rows.add(new Row("Show the gear box", "Green = right, red = wrong, grey = not known yet", toggle(() -> cfg.gearHud, v -> cfg.gearHud = v)));
@@ -284,6 +291,14 @@ public class SettingsScreen extends BaseScreen {
 	}
 
 	/** Starts a group of settings: under its topic, with a small heading if the topic has more than one group. */
+	private static void stepReminder(int by) {
+		ModConfig cfg = ModConfig.get();
+		int[] v = ModConfig.TRAP_REMINDERS;
+		int at = 0;
+		for (int i = 0; i < v.length; i++) if (v[i] <= cfg.trapReminder) at = i;
+		cfg.trapReminder = v[Math.max(0, Math.min(v.length - 1, at + by))];
+	}
+
 	private void section(String name) {
 		String pg = PAGE_OF.getOrDefault(name, name);
 		rows = pages.computeIfAbsent(pg, k -> new ArrayList<>());

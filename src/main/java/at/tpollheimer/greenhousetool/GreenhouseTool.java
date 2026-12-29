@@ -108,6 +108,7 @@ public class GreenhouseTool implements ClientModInitializer {
 				at.tpollheimer.greenhousetool.plants.ProfileData.tick();
 				at.tpollheimer.greenhousetool.plants.LoginSummary.tick();
 				if (client.player != null && client.player.tickCount % 20 == 0) at.tpollheimer.greenhousetool.plants.Greenhouses.tick(System.currentTimeMillis());
+				if (client.player != null && client.player.tickCount % 20 == 10) at.tpollheimer.greenhousetool.traps.Traps.tick(System.currentTimeMillis());
 			}
 			if (Prices.mode().usesBazaar() && client.player != null) Prices.refreshBazaarIfStale();
 		});
@@ -210,6 +211,15 @@ public class GreenhouseTool implements ClientModInitializer {
 				.then(ClientCommands.literal("tracker").executes(ctx -> open(new GreenhouseScreen(GreenhouseScreen.Tab.TRACKER))))
 				.then(ClientCommands.literal("settings").executes(ctx -> open(new SettingsScreen(null))))
 				.then(ClientCommands.literal("plots").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.PlotsScreen(null))))
+				.then(ClientCommands.literal("traps")
+						.executes(ctx -> {
+							for (String line : at.tpollheimer.greenhousetool.traps.Traps.status(System.currentTimeMillis())) feedback(ctx.getSource(), line);
+							return Command.SINGLE_SUCCESS;
+						})
+						.then(ClientCommands.literal("stop").executes(ctx -> {
+							feedback(ctx.getSource(), at.tpollheimer.greenhousetool.traps.Traps.stop());
+							return Command.SINGLE_SUCCESS;
+						})))
 				.then(ClientCommands.literal("whatsnew").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.WhatsNewScreen(null))))
 				.then(ClientCommands.literal("tour").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.TourScreen(null))))
 				.then(ClientCommands.literal("copylayout").executes(ctx -> {

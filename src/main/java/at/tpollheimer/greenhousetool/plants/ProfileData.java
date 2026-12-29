@@ -98,6 +98,7 @@ public final class ProfileData {
 		PlantUses.load();
 		Greenhouses.load();
 		at.tpollheimer.greenhousetool.flow.FlowFollow.load();
+		at.tpollheimer.greenhousetool.traps.Traps.load();
 		GreenhouseTool.LOGGER.info("Greenhouse data: profile {}", id);
 	}
 
@@ -107,6 +108,7 @@ public final class ProfileData {
 		PlantUses.save();
 		Greenhouses.save();
 		at.tpollheimer.greenhousetool.flow.FlowFollow.save();
+		at.tpollheimer.greenhousetool.traps.Traps.save();
 	}
 
 	/** Files from before profiles go to the first profile seen (only if it has none yet). */

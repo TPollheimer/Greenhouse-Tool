@@ -127,6 +127,12 @@ Decay comes from the Diagnostics Tool's "Decay Info", and Fleshtrap's food from 
 
 When you join SkyBlock you get one short chat message per greenhouse with something to do: how many plants are ready to harvest, how many need water (now, or within 6 hours), and how many will (or by the forecast may) decay within a day. Below that is the total ready to harvest over all greenhouses, by kind; the chat line when new plants are fully grown shows it too. It's counted forward from your last visit; click it for `/ght plots`. Nothing is sent if everything's fine. Settings → HUDs → "Summary when you join".
 
+### Pest traps
+
+A chat line when your Pest, Mouse or Vermin Traps are full, wherever you are on SkyBlock, then a reminder every 5 minutes until you've emptied them. **[Garden]** warps you there when you click it, **[Stop]** ends the reminders until the traps fill up again. Settings → Pest traps: turn it off, or change the minutes (off to 60).
+
+In the Garden the mod reads which traps are full from the tab list (the Pest Traps widget has to be on, `/tablist`). Outside, Hypixel doesn't show that, so it's worked out: from when you emptied a trap and how long yours take. That starts at 40 minutes (players report about 10 minutes per pest; a Vermin Trap holds 4) and is corrected by what the tab list shows when you come back. If the bait runs out while you're away, the mod can't know. `/ght traps` shows each trap.
+
 ### Switching to a new layout, step by step
 
 With a layout pasted through Skyblocker, the hologram panel lists what's left: what to take out, which ground blocks to fix (the existing "Place:" line), what to plant. A small white "next" sits over the one cell to do next. It reads the same grids as Skyblocker's red frames and crop previews, so the two always agree, and it draws no boxes of its own on top of them. A 2×2 or 3×3 crop counts once, not once per cell.

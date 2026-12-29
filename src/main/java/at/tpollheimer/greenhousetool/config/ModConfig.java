@@ -80,6 +80,10 @@ public final class ModConfig {
 	public boolean comingUpExtras = false;
 	/** One chat message on joining SkyBlock: fully grown, needs water, about to decay, per plot. */
 	public boolean loginSummary = true;
+	/** Chat line when the pest traps are full, and every how many minutes again until they're emptied (0: once). */
+	public boolean trapAlert = true;
+	public int trapReminder = 5;
+	public static final int[] TRAP_REMINDERS = {0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60};
 	/** A green outline around fully grown mutations (ready to harvest). */
 	public boolean highlightGrown = true;
 	/** "Show on plot" turns the layout to fit what's already planted. */
