@@ -184,6 +184,10 @@ public class ScreenshotTest implements FabricClientGameTest {
 	/** Two made-up greenhouses: Jellybean + Chorus, and a mixed one. */
 	private static void seedPlots() {
 		long now = System.currentTimeMillis();
+		var contests = new java.util.ArrayList<at.tpollheimer.greenhousetool.plants.JellyContest.Contest>();
+		for (int h = 1; h < 400; h++) contests.add(new at.tpollheimer.greenhousetool.plants.JellyContest.Contest(now + h * 3_600_000L, now + h * 3_600_000L + 1_199_000L,
+				h % 4 == 0 ? List.of("Cocoa Beans", "Melon Slice", "Sugar Cane") : List.of("Carrot", "Wild Rose", "Pumpkin")));
+		at.tpollheimer.greenhousetool.integration.SkyblockerBridge.setContestsForTest(contests);
 		String[][] crops = {{"Magic Jellybean", "120", "1", "1"}, {"Chorus Fruit", "12", "1", "1"}, {"Lonelily", "10", "1", "1"}, {"Fleshtrap", "14", "2", "2"},
 				{"Sunflower", "1", "1", "1"}};
 		for (int n = 0; n < 2; n++) {

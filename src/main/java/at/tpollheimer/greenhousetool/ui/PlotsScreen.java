@@ -9,10 +9,14 @@ import net.minecraft.network.chat.Component;
 import at.tpollheimer.greenhousetool.compat.BaseScreen;
 import at.tpollheimer.greenhousetool.compat.Gfx;
 import at.tpollheimer.greenhousetool.compat.Platform;
+import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.flow.KeepList;
+import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
 import at.tpollheimer.greenhousetool.plants.Greenhouses;
+import at.tpollheimer.greenhousetool.plants.JellyContest;
 import at.tpollheimer.greenhousetool.plants.PlantEvents;
 import at.tpollheimer.greenhousetool.theme.Theme;
+import at.tpollheimer.greenhousetool.tracker.HarvestTracker;
 import at.tpollheimer.greenhousetool.util.Fmt;
 
 /**
@@ -60,6 +64,20 @@ public class PlotsScreen extends BaseScreen {
 			for (KeepList.Item k : keep) why.add(Component.literal(k.why()));
 			hits.add(x0 + 8, top, x1 - x0 - 16, 12, () -> { }, why);
 			top += 14;
+		}
+		// All Magic Jellybeans done, and the Sugar Cane contest after that; hover it for each plot and more contests
+		var jelly = JellyContest.jelly(plots, now, HarvestTracker.nextStageAt(now), ModConfig.get().cycleMillis());
+		if (jelly != null) {
+			var contests = SkyblockerBridge.contests();
+			var zone = java.time.ZoneId.systemDefault();
+			String contest = JellyContest.contestText(jelly, contests, now, zone);
+			int tw = x1 - x0 - 24, h = contest == null ? 12 : 22;
+			g.text(g.clip(JellyContest.jellyText(jelly, now), tw), x0 + 12, top + 2, jelly.done() == jelly.total() ? t.eventGrown : t.textSecondary, false);
+			if (contest != null) g.text(g.clip(contest, tw), x0 + 12, top + 12, contest.contains("NOW") ? t.eventGrown : t.textSecondary, false);
+			List<Component> more = new java.util.ArrayList<>();
+			for (String line : JellyContest.details(jelly, contests, now, zone)) more.add(Component.literal(line));
+			hits.add(x0 + 8, top, x1 - x0 - 16, h, () -> { }, more);
+			top += h + 2;
 		}
 		double max = Math.max(0, plots.size() * (CARD_H + 4) - (bottom - top - 4));
 		scroll = Math.max(0, Math.min(scroll, max));

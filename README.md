@@ -54,6 +54,7 @@ Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`. The 
 | `/ght tour` | A short walk through what the mod does, with examples (offered once to new players) |
 | `/ght whatsnew` | What changed since the version you had before (a chat line offers it after an update) |
 | `/ght plots` | All your greenhouses: a coloured map of each (ready to harvest, growing, needs water, chorus, ingredient, decays soon), chorus chance, what's next. Click one to see it from above: every plant as its icon with stage and water, details on hover |
+| `/ght traps` / `traps stop` | When your pest traps are full / no more reminders until they fill up again |
 | `/ght copylayout` | Copy the plot you're on as a SkyShards Designer link (also a button in the `/ght plots` top-down view) |
 | `/ght flow next` / `back` | Move the plot you're on to the next / previous step of the tracked flow (same as ▶ ◀ in the hologram panel) |
 | `/ght flow show` / `detect` | Show this plot's step layout / work out the step again from what's planted |
@@ -126,6 +127,10 @@ The text over your plants is grouped: one label per kind ("14× Sunflower 7–8/
 Decay comes from the Diagnostics Tool's "Decay Info", and Fleshtrap's food from its bar, so a plant shows those after you've looked at it once. A crop only decays when it has no "(Combined) Mutates Remaining" left *and* its decay timer has run out. While it still has mutations to go, the mod forecasts when they're used up: for each spot where a mutation using that crop grows, the time until it's grown, the average wait until a new one spawns, and what each spawn uses, assuming you harvest right away. After two days of watching a plot it uses the real pace instead. Only a decay attempt expected within a day turns the plant red; otherwise the top-down view says how many are left ("34 to go"), and hovering says about when they run out. With none left the next attempt works, so it says "will decay"; a forecast says "may decay". "check" means the count was never read: use the Diagnostics Tool on one of them. The mod counts them down itself: when a new mutation spawns on its own, the neighbours its recipe used have helped once more. All mutations of one kind on a plot share one count and one decay timer, and a timer that runs out too early is pushed back 24 h (rules and recipes from SkyShards' simulator and data, MIT). Spawns are only counted once the plot has fully loaded (a few seconds after you arrive), also those from while you were away, so a plant that just loads late isn't mistaken for one. Crops that never decay (Magic Jellybean and others) never get one. Greenhouses you aren't on are counted forward from when you last saw them; `/ght plots` says how long ago that was.
 
 When you join SkyBlock you get one short chat message per greenhouse with something to do: how many plants are ready to harvest, how many need water (now, or within 6 hours), and how many will (or by the forecast may) decay within a day. Below that is the total ready to harvest over all greenhouses, by kind; the chat line when new plants are fully grown shows it too. It's counted forward from your last visit; click it for `/ght plots`. Nothing is sent if everything's fine. Settings → HUDs → "Summary when you join".
+
+### Magic Jellybean and the Sugar Cane contest
+
+The top of `/ght plots` says how many of your Magic Jellybeans are fully grown over all greenhouses, when the last one is, and when the next Sugar Cane contest from then on starts (your local time). Hover it for each plot and the contests after that. The contest times come from Skyblocker's event calendar. They're known for the running SkyBlock year only (about 5 days): Hypixel draws the next year's crops when it starts.
 
 ### Pest traps
 

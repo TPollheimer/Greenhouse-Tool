@@ -2,6 +2,7 @@
   "versions": [
     {"version": "1.22.0", "date": "2026-12-29", "items": [
       "New: a chat line when your Pest, Mouse or Vermin Traps are full, wherever you are on SkyBlock, and again every 5 minutes until you've emptied them. Change the minutes or turn it off in Settings → Pest traps; /ght traps shows how long they still need.",
+      "/ght plots says when all your Magic Jellybeans are done, over all greenhouses, and when the next Sugar Cane contest after that is. Hover it for each plot and the contests after.",
       "Fixed: layouts often went on the plot turned or mirrored the wrong way. The mod now lays every step of the flow over the plot, plants and ground, and takes the way that fits. If the plot is still loading, it checks again once everything is there.",
       "Each greenhouse has its own turn. If you turn a layout by hand, it stays that way on that plot until you restart the game.",
       "The total ready to harvest over all your greenhouses, by kind: in the message when you join, and under the chat line when new plants are fully grown.",

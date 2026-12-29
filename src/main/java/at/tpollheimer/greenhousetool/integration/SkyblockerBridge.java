@@ -1,6 +1,7 @@
 package at.tpollheimer.greenhousetool.integration;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import net.minecraft.ChatFormatting;
@@ -103,6 +104,27 @@ public final class SkyblockerBridge {
 		} catch (Throwable t) {
 			return "";
 		}
+	}
+
+	private static List<at.tpollheimer.greenhousetool.plants.JellyContest.Contest> testContests;
+
+	/** For the in-game test. */
+	public static void setContestsForTest(List<at.tpollheimer.greenhousetool.plants.JellyContest.Contest> list) {
+		testContests = list;
+	}
+
+	/** This SkyBlock year's farming contests from Skyblocker's event calendar (it loads that itself); empty if not there. */
+	public static List<at.tpollheimer.greenhousetool.plants.JellyContest.Contest> contests() {
+		if (testContests != null) return testContests;
+		List<at.tpollheimer.greenhousetool.plants.JellyContest.Contest> out = new java.util.ArrayList<>();
+		try {
+			var events = de.hysky.skyblocker.skyblock.events.EventNotifications.getEvents().get(de.hysky.skyblocker.skyblock.events.EventNotifications.JACOBS);
+			if (events != null) for (var e : events) e.extras().left().ifPresent(crops -> out.add(
+					new at.tpollheimer.greenhousetool.plants.JellyContest.Contest(e.start() * 1000, (e.start() + e.duration()) * 1000, crops)));
+		} catch (Throwable t) {
+			return List.of(); // another Skyblocker version
+		}
+		return out;
 	}
 
 	public static boolean isInGarden() {
