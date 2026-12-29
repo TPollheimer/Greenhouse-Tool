@@ -1,10 +1,6 @@
 package at.tpollheimer.greenhousetool.plants;
 
-import java.util.HashSet;
-import java.util.Set;
-
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 import at.tpollheimer.greenhousetool.compat.Gfx;
@@ -20,7 +16,7 @@ public final class JellyAlert {
 	public static final int STAGE = 108;
 	private static final long TITLE_MS = 3500;
 
-	private static final Set<String> alerted = new HashSet<>();
+	private static JellyProgress progress = new JellyProgress(null);
 	private static long titleUntil;
 	private static String titleSub = "";
 	/** Earliest time a growing jellybean on this plot reaches 108 (0 = one has, -1 = none growing). */
@@ -42,24 +38,29 @@ public final class JellyAlert {
 		eta = earliest;
 	}
 
-	/** A jellybean at {@code key} is at 108 or more (for sure). */
-	static void reachedAt(String key, int x, int z) {
-		if (!ModConfig.get().jellyAlert || !alerted.add(key)) return;
-		Minecraft mc = Minecraft.getInstance();
-		titleUntil = System.currentTimeMillis() + TITLE_MS;
-		titleSub = "Switch to the Jellybean + Chorus plot";
-		Platform.pling();
-		if (mc.player != null) {
-			mc.player.sendSystemMessage(Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
-					.append(Component.literal("Magic Jellybean reached " + STAGE + "/120").withStyle(ChatFormatting.LIGHT_PURPLE))
-					.append(Component.literal(" (row " + (z + 1) + ", column " + (x + 1) + "): time for the Jellybean + Chorus plot.")
-							.withStyle(ChatFormatting.GRAY)));
+	/** The jellybeans on the plot you're on (fully loaded): one chat line for all of them when more got there. */
+	static void onPlot(String key, int plot, int total, int reached, int done, long now) {
+		if (!ModConfig.get().jellyAlert) return;
+		JellyProgress.Say say = progress.on(key, plot, total, reached, done, now);
+		if (say == null) return;
+		if (say.allReached()) {
+			titleUntil = now + TITLE_MS;
+			titleSub = "Switch to the Jellybean + Chorus plot";
+			Platform.pling();
 		}
+		var line = Component.literal("[Greenhouse Tool] ").withStyle(ChatFormatting.DARK_GREEN)
+				.append(Component.literal(say.text()).withStyle(ChatFormatting.LIGHT_PURPLE));
+		if (say.allReached()) line.append(Component.literal(": time for the Jellybean + Chorus plot.").withStyle(ChatFormatting.GRAY));
+		Platform.message(line);
 	}
 
-	/** The plant is gone (harvested): it can alert again when a new one gets there. */
-	static void forget(String key) {
-		alerted.remove(key);
+	/** What was said per plot, saved with the plot data. */
+	static java.util.Map<String, JellyProgress.Said> said() {
+		return progress.said();
+	}
+
+	static void load(java.util.Map<String, JellyProgress.Said> said) {
+		progress = new JellyProgress(said);
 	}
 
 	public static void render(Gfx g) {

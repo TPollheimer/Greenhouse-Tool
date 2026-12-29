@@ -670,6 +670,7 @@ public final class PlotInfo {
 		Map<String, Extra> extras;
 		Map<String, KindDecay> kinds;
 		Map<String, Empty> empty;
+		Map<String, JellyProgress.Said> jelly;
 		/** 2: readings made by the "freshly planted" guess before 1.10.2 are dropped (they were often wrong). */
 		int version;
 	}
@@ -685,6 +686,7 @@ public final class PlotInfo {
 		kinds = new HashMap<>();
 		unseen.clear();
 		emptyCells = new HashMap<>();
+		JellyAlert.load(null);
 		Path f = file();
 		if (f == null || !Files.exists(f)) return;
 		try (Reader r = Files.newBufferedReader(f)) {
@@ -693,6 +695,7 @@ public final class PlotInfo {
 			if (saved != null && saved.extras != null) extras = new HashMap<>(saved.extras);
 			if (saved != null && saved.kinds != null) kinds = new HashMap<>(saved.kinds);
 			if (saved != null && saved.empty != null) emptyCells = new HashMap<>(saved.empty);
+			if (saved != null) JellyAlert.load(saved.jelly);
 			if (saved == null || saved.version < 2) {
 				// Before 1.10.2 a plot that loaded late got 0 % for plants that were only not loaded yet
 				readings.values().removeIf(reading -> reading.level == 0);
@@ -712,6 +715,7 @@ public final class PlotInfo {
 			saved.extras = extras;
 			saved.kinds = kinds;
 			saved.empty = emptyCells;
+			saved.jelly = JellyAlert.said();
 			saved.version = 2;
 			at.tpollheimer.greenhousetool.util.SafeFiles.write(file(), GSON.toJson(saved));
 		} catch (Exception e) {

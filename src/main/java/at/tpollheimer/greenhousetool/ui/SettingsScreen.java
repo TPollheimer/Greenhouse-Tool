@@ -173,7 +173,7 @@ public class SettingsScreen extends BaseScreen {
 				toggle(() -> cfg.plotNotice, v -> cfg.plotNotice = v)));
 		rows.add(new Row("Chime on growth tick", "A short sound when the greenhouse grows a stage (in the Garden)",
 				toggle(() -> cfg.growthChime, v -> cfg.growthChime = v)));
-		rows.add(new Row("Jellybean 108/120 alert", "Title, sound and chat line when a growing Magic Jellybean reaches 108; countdown in the tracker HUD",
+		rows.add(new Row("Jellybean 108/120 alert", "One chat line per plot when more Magic Jellybeans reach 108 or are done, title and sound when all have; countdown in the tracker HUD",
 				toggle(() -> cfg.jellyAlert, v -> cfg.jellyAlert = v)));
 
 		section("Chorus collision");

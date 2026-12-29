@@ -93,7 +93,7 @@ For every growing plant that will run dry before it's grown: its water level ove
 
 ### Magic Jellybean at 108/120
 
-When a growing Magic Jellybean reaches 108/120 (the time to switch to the Jellybean + Chorus layout): a title with a sound, a chat line with its row and column, its label turns pink, and the tracker HUD counts down "Jellybean 108" before that. The stage it goes by is the lowest it can be at, so it's never early. Settings → Plant timers.
+When more of a plot's Magic Jellybeans reach 108/120 or are fully grown, one chat line says how many: "Plot 9: 10/12 Magic Jellybeans are at 108/120 or more", later "12/12 … are done". When all of them are at 108 (the time to switch to the Jellybean + Chorus layout) there's also a title with a sound. Their labels turn pink, and the tracker HUD counts down "Jellybean 108" to the first one. The stage it goes by is the lowest it can be at, so it's never early. Settings → Plant timers.
 
 ### Chorus collision
 

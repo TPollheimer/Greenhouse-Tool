@@ -392,7 +392,6 @@ public final class PlantTimers {
 			// show up one by one.
 			if (missing.merge(e.getKey(), 1, Integer::sum) >= 10) {
 				missing.remove(e.getKey());
-				JellyAlert.forget(e.getKey());
 				it.remove();
 				dirty = true;
 			}
@@ -513,7 +512,6 @@ public final class PlantTimers {
 			if (JellyAlert.CROP.equals(crop.name())) {
 				long at = jelly108 ? 0 : nextTick > 0 ? nextTick - now + (long) (JellyAlert.STAGE - from - 1) * cycle : -1;
 				if (at >= 0 && (jellyEta < 0 || at < jellyEta)) jellyEta = at;
-				if (jelly108) JellyAlert.reachedAt(key(p), p.x(), p.z());
 			}
 			if (cfg.groupLabels && !jelly108) {
 				stages.put(key(p), new int[] {from, to, max});
@@ -536,8 +534,22 @@ public final class PlantTimers {
 		all.addAll(grownBoxes);
 		boxes = all;
 		JellyAlert.update(jellyEta);
+		if (settled()) countJellybeans(now);
 		Greenhouses.update(cornerX, cornerZ, plants, now);
 		return out;
+	}
+
+	/** How many Magic Jellybeans on this plot are at 108 or more, and how many are done. */
+	private static void countJellybeans(long now) {
+		int total = 0, reached = 0, done = 0;
+		for (StageMatcher.Found p : plants) {
+			if (!JellyAlert.CROP.equals(p.crop().name()) || p.placed()) continue;
+			int stage = stageNow(p);
+			total++;
+			if (JellyAlert.reached(p.crop(), stage)) reached++;
+			if (stage >= p.crop().maxStage()) done++;
+		}
+		JellyAlert.onPlot(Greenhouses.keyOf(cornerX, cornerZ), Greenhouses.numberOf(cornerX, cornerZ), total, reached, done, now);
 	}
 
 	/** One label per kind of plant: how many, their stages, and what they need. */
