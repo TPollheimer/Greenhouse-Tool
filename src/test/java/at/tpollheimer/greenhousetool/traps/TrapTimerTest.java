@@ -122,11 +122,58 @@ class TrapTimerTest {
 		t = emptied();
 		t.left();
 		t.read(EMPTY, NOW + 50 * M);
-		assertEquals(51 * M, t.fillMs);
+		assertEquals(62 * M + 30_000, t.fillMs);
 		// Watched it fill: exactly that
-		for (long s = 1; s < 55 * 60; s++) t.read(EMPTY, NOW + 50 * M + s * 1_000);
-		t.read(FULL, NOW + 105 * M);
-		assertEquals(105 * M, t.fillMs);
+		for (long s = 1; s < 5 * 60; s++) t.read(EMPTY, NOW + 50 * M + s * 1_000);
+		t.read(FULL, NOW + 55 * M);
+		assertEquals(55 * M, t.fillMs);
+	}
+
+	@Test
+	void emptiedBeforeItWasFull() {
+		// The user, 2026-12-29: trap #3 had pests in it but wasn't full, emptied it, "#3 should be full by now" kept coming
+		TrapTimer t = new TrapTimer();
+		t.read(EMPTY, NOW);
+		t.left();
+		assertNotNull(t.due(NOW + 41 * M, false, FIVE));
+		t.opened(3, NOW + 42 * M);
+		t.opened(1, NOW + 43 * M);
+		t.opened(2, NOW + 44 * M);
+		t.read(EMPTY, NOW + 44 * M + 1_000);
+		t.left();
+		for (long m = 45; m < 82; m++) assertNull(t.due(NOW + m * M, false, FIVE), "minute " + m);
+		assertNotNull(t.due(NOW + 85 * M, false, FIVE));
+		assertEquals(TrapTimer.DEFAULT_FILL, t.fillMs, "nothing learned from that");
+	}
+
+	@Test
+	void theTabListEndsAWrongReminderEvenIfTheMenuWasMissed() {
+		TrapTimer t = new TrapTimer();
+		t.read(EMPTY, NOW);
+		t.left();
+		assertNotNull(t.due(NOW + 41 * M, false, FIVE));
+		t.read(EMPTY, NOW + 45 * M); // in the Garden: not full
+		t.left();
+		for (long m = 45; m < 85; m++) assertNull(t.due(NOW + m * M, false, FIVE), "minute " + m);
+	}
+
+	@Test
+	void lookingIntoAFullTrapKeepsItFull() {
+		TrapTimer t = new TrapTimer();
+		t.read(FULL, NOW);
+		assertFalse(t.opened(0, NOW + 1_000));
+		assertEquals(new Alert(Set.of(1, 2, 3), true), t.due(NOW + 2_000, false, FIVE));
+	}
+
+	@Test
+	void labelsAndOldFiles() {
+		assertEquals(3, TrapTimer.labelNumber("VERMIN TRAP #3"));
+		assertEquals(2, TrapTimer.labelNumber("MOUSE TRAP #2"));
+		assertEquals(0, TrapTimer.labelNumber("Bait: Tasty Cheese"));
+		TrapTimer old = new Gson().fromJson("{\"traps\":{\"3\":{\"since\":1,\"known\":true}},\"fillMs\":9000000,\"learned\":true}", TrapTimer.class);
+		old.afterLoad();
+		assertEquals(TrapTimer.DEFAULT_FILL, old.fillMs);
+		assertFalse(old.traps.get(3).known);
 	}
 
 	@Test

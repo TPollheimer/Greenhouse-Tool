@@ -136,7 +136,7 @@ The top of `/ght plots` says how many of your Magic Jellybeans are fully grown o
 
 A chat line when your Pest, Mouse or Vermin Traps are full, wherever you are on SkyBlock, then a reminder every 5 minutes until you've emptied them. **[Garden]** warps you there when you click it, **[Stop]** ends the reminders until the traps fill up again. Settings → Pest traps: turn it off, or change the minutes (off to 60).
 
-In the Garden the mod reads which traps are full from the tab list (the Pest Traps widget has to be on, `/tablist`). Outside, Hypixel doesn't show that, so it's worked out: from when you emptied a trap and how long yours take. That starts at 40 minutes (players report about 10 minutes per pest; a Vermin Trap holds 4) and is corrected by what the tab list shows when you come back. If the bait runs out while you're away, the mod can't know. `/ght traps` shows each trap.
+In the Garden the mod reads which traps are full from the tab list (the Pest Traps widget has to be on, `/tablist`). Outside, Hypixel doesn't show that, so it's worked out: from when you emptied a trap and how long yours take. That starts at 40 minutes (players report about 10 minutes per pest; a Vermin Trap holds 4) and is corrected by what the tab list shows when you come back. Opening a trap's menu starts its time over (the tab list doesn't show when you empty one that isn't completely full). If the bait runs out while you're away, the mod can't know. `/ght traps` shows each trap.
 
 ### Switching to a new layout, step by step
 

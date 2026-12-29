@@ -1,5 +1,8 @@
 {
   "versions": [
+    {"version": "1.22.1", "date": "2026-12-29", "items": [
+      "Fixed: \"Trap #3 should be full by now\" kept coming after you emptied the trap, if it wasn't completely full yet. Opening a trap now starts its time over, and so does the tab list when it says the trap isn't full."
+    ]},
     {"version": "1.22.0", "date": "2026-12-29", "items": [
       "New: a chat line when your Pest, Mouse or Vermin Traps are full, wherever you are on SkyBlock, and again every 5 minutes until you've emptied them. Change the minutes or turn it off in Settings → Pest traps; /ght traps shows how long they still need.",
       "/ght plots says when all your Magic Jellybeans are done, over all greenhouses, and when the next Sugar Cane contest after that is. Hover it for each plot and the contests after.",

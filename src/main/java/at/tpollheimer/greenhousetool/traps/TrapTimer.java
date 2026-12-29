@@ -65,6 +65,8 @@ public final class TrapTimer {
 	public long fillMs = DEFAULT_FILL;
 	/** The fill time comes from your own traps. */
 	public boolean learned;
+	/** 1: saved by 1.22.1 or newer. */
+	public int rule;
 
 	private transient long lastRead;
 	private transient Set<Integer> said = new HashSet<>();
@@ -107,14 +109,52 @@ public final class TrapTimer {
 				t.since = now;
 				t.known = t.known && now - t.emptiedAt < 5 * MINUTE; // else there may be pests in it already
 				changed = true;
-			} else if (!noBait && t.known && took > fillMs) {
-				learn(took + MINUTE); // still not full: yours take longer
+			} else if (!noBait && took > fillMs) {
+				// Should be full, but isn't. Emptied for sure at that time: yours take longer (one more pest at least).
+				// Else somebody may have emptied it when it wasn't quite full, which the tab list doesn't show: start over
+				if (t.known) learn(took + took / 4);
+				else t.since = now;
 				changed = true;
 			}
 			changed |= t.noBait != noBait;
 			t.noBait = noBait;
 		}
 		return changed;
+	}
+
+	/**
+	 * You opened a trap's menu ({@code trap}: its number, 0 if unknown: any of them). The tab list only shows when a
+	 * full trap is emptied, not one with 3 of 4 pests, so from here it counts as emptied. Full ones stay full until the
+	 * tab list says otherwise.
+	 */
+	public boolean opened(int trap, long now) {
+		boolean changed = false;
+		for (var e : traps.entrySet()) {
+			Trap t = e.getValue();
+			if ((trap != 0 && e.getKey() != trap) || t.full) continue;
+			t.since = t.emptiedAt = now;
+			t.known = false; // maybe you only looked: nothing to learn from
+			changed = true;
+		}
+		return changed;
+	}
+
+	private static final Pattern LABEL = Pattern.compile("(?:PEST|MOUSE|VERMIN) TRAP #(\\d{1,2})");
+
+	/** The number in "VERMIN TRAP #3", the text over a trap; 0 if it's something else. */
+	public static int labelNumber(String text) {
+		Matcher m = LABEL.matcher(text);
+		return m.find() ? Integer.parseInt(m.group(1)) : 0;
+	}
+
+	/** Fill times learned before 1.22.1 can be wrong: they counted from traps emptied unnoticed. */
+	void afterLoad() {
+		if (rule < 1) {
+			fillMs = DEFAULT_FILL;
+			learned = false;
+			traps.values().forEach(t -> t.known = false);
+		}
+		rule = 1;
 	}
 
 	private void learn(long took) {

@@ -108,6 +108,7 @@ public class GreenhouseTool implements ClientModInitializer {
 				at.tpollheimer.greenhousetool.plants.ProfileData.tick();
 				at.tpollheimer.greenhousetool.plants.LoginSummary.tick();
 				if (client.player != null && client.player.tickCount % 20 == 0) at.tpollheimer.greenhousetool.plants.Greenhouses.tick(System.currentTimeMillis());
+				if (client.player != null) at.tpollheimer.greenhousetool.traps.Traps.watchMenu();
 				if (client.player != null && client.player.tickCount % 20 == 10) at.tpollheimer.greenhousetool.traps.Traps.tick(System.currentTimeMillis());
 			}
 			if (Prices.mode().usesBazaar() && client.player != null) Prices.refreshBazaarIfStale();

@@ -11,11 +11,13 @@ import com.google.gson.GsonBuilder;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.entity.decoration.ArmorStand;
 
 import at.tpollheimer.greenhousetool.GreenhouseTool;
 import at.tpollheimer.greenhousetool.compat.Platform;
@@ -36,9 +38,41 @@ public final class Traps {
 
 	private static TrapTimer timer = new TrapTimer();
 	private static TrapTimer.Reading last;
+	private static final java.util.Set<String> MENUS = java.util.Set.of("Pest Trap", "Mouse Trap", "Vermin Trap");
+	private static boolean menuOpen;
+	private static int menuTrap;
 	private static long inGardenSince, onSkyblockSince;
 
 	private Traps() {
+	}
+
+	/** Every tick: did you open a trap? */
+	public static void watchMenu() {
+		boolean open = Platform.screen() instanceof AbstractContainerScreen<?> s
+				&& MENUS.contains(String.valueOf(ChatFormatting.stripFormatting(s.getTitle().getString())).trim());
+		if (open == menuOpen) return;
+		menuOpen = open; // counted when it opens and again when it closes: that's when you've emptied it
+		if (!ModConfig.get().trapAlert || !ProfileData.ready() || !SkyblockerBridge.isInGarden()) return;
+		if (open) menuTrap = nearestTrap();
+		if (timer.opened(menuTrap, System.currentTimeMillis())) save();
+	}
+
+	/** The number over the closest trap, 0 if there's none within reach. */
+	private static int nearestTrap() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null || mc.player == null) return 0;
+		int trap = 0;
+		double best = 8 * 8;
+		for (var e : mc.level.entitiesForRendering()) {
+			if (!(e instanceof ArmorStand) || e.getCustomName() == null) continue;
+			int n = TrapTimer.labelNumber(String.valueOf(ChatFormatting.stripFormatting(e.getCustomName().getString())));
+			double d = e.distanceToSqr(mc.player);
+			if (n > 0 && d < best) {
+				best = d;
+				trap = n;
+			}
+		}
+		return trap;
 	}
 
 	/** Once a second. */
@@ -130,13 +164,17 @@ public final class Traps {
 
 	public static void load() {
 		timer = new TrapTimer();
+		timer.afterLoad();
 		last = null;
 		inGardenSince = 0;
 		Path f = file();
 		if (f == null || !Files.exists(f)) return;
 		try (Reader r = Files.newBufferedReader(f)) {
 			TrapTimer t = GSON.fromJson(r, TrapTimer.class);
-			if (t != null && t.traps != null) timer = t;
+			if (t != null && t.traps != null) {
+				t.afterLoad();
+				timer = t;
+			}
 		} catch (Exception e) {
 			GreenhouseTool.LOGGER.warn("Couldn't read traps.json: {}", e.toString());
 		}
