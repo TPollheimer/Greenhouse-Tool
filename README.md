@@ -73,7 +73,7 @@ The tracker values everything you harvest, enchanted and compacted items include
 
 ### Gear check
 
-In the Garden a small box checks your farming setup: **Rose Dragon** pet, **Helianthus** armor (4/4), **Rooted** equipment (3 of necklace/belt/gloves) and **Zorro's Cape**. While you hold a hoe and look at a mutation, it also says whether that's the best hoe for it and whether the needed Turbo enchants are on it (e.g. Coalroot: Gauss Carrot Hoe with Turbo-Potato and Turbo-Warts). Green is right, red is wrong, grey is not known yet. When you enter the Garden, anything wrong is also listed in chat.
+In the Garden a small box checks your farming setup: **Rose Dragon** pet, **Helianthus** armor (4/4), **Rooted** equipment (3 of necklace/belt/gloves) and **Zorro's Cape**. While you hold a farming tool and look at a mutation or a normal crop, it also says whether that's the best tool for it and whether the needed Turbo enchants are on it (e.g. Coalroot: Gauss Carrot Shovel with Turbo-Potato and Turbo-Warts). Green is right, red is wrong, grey is not known yet. When you enter the Garden, anything wrong is also listed in chat.
 
 The pet and equipment come from Skyblocker, which only knows them after you've opened `/pets` and `/equipment` once. `/ght gear` prints the check in chat. The rules live in `gear.json`: Settings → Gear check → Edit rules puts a copy in the config folder that you can change (Reload applies it).
 

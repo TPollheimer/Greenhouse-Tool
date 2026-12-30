@@ -1,44 +1,44 @@
 {
-  "_comment": "Gear check rules. To change them, put a copy named gear.json into config/greenhouse-tool/ (Settings -> Gear check -> Edit rules) and edit it; that copy is used instead of this one. Rule behind the list: the specialized tool for one crop the mutation drops, Turbo enchants for its other drops (drops from SkyShards' data). Added from drops, not from the original list: Dustgrain, Choconut, Creambloom, Shellfruit, Soggybud, Turtlellini, Veilshroom, Chloronite, Ashwreath, Witherbloom, Duskbloom. Godseed and Jerryflower have no best tool.",
+  "_comment": "Gear check rules. To change them, put a copy named gear.json into config/greenhouse-tool/ (Settings -> Gear check -> Edit rules) and edit it; that copy is used instead of this one. Rule behind the list: the specialized tool for one crop the mutation drops, Turbo enchants for its other drops (drops from SkyShards' data). Added from drops, not from the original list: Dustgrain, Choconut, Creambloom, Shellfruit, Soggybud, Turtlellini, Veilshroom, Chloronite, Ashwreath, Witherbloom, Duskbloom. Godseed and Jerryflower have no best tool. crops: the normal crops the tool is made for.",
   "pet": "Rose Dragon",
   "armor": {"name": "Helianthus", "pieces": 4},
   "equipment": {"reforge": "Rooted", "pieces": 3, "cloak": "Zorro's Cape"},
   "hoes": [
-    { "name": "Euclid's Wheat Hoe", "id": "THEORETICAL_HOE_WHEAT", "match": "Euclid", "best_for": {
+    { "name": "Euclid's Wheat Sickle", "id": "THEORETICAL_HOE_WHEAT", "match": "Euclid", "crops": ["Wheat"], "best_for": {
       "Dustgrain": []
     } },
-    { "name": "Pythagorean Potato Hoe", "id": "THEORETICAL_HOE_POTATO", "match": "Pythagorean", "best_for": {} },
-    { "name": "Gauss Carrot Hoe", "id": "THEORETICAL_HOE_CARROT", "match": "Gauss", "best_for": {
+    { "name": "Pythagorean Potato Shovel", "id": "THEORETICAL_HOE_POTATO", "match": "Pythagorean", "crops": ["Potato"], "best_for": {} },
+    { "name": "Gauss Carrot Shovel", "id": "THEORETICAL_HOE_CARROT", "match": "Gauss", "crops": ["Carrot"], "best_for": {
       "Scourroot": ["turbo_potato"],
       "Coalroot": ["turbo_potato", "turbo_warts"],
       "Phantomleaf": ["turbo_potato"]
     } },
-    { "name": "Melon Dicer", "id": "MELON_DICER", "match": "Melon Dicer", "best_for": {
+    { "name": "Melon Dicer", "id": "MELON_DICER", "match": "Melon Dicer", "crops": ["Melon"], "best_for": {
       "Chocoberry": ["turbo_coco", "turbo_pumpkin"],
       "Soggybud": [],
       "Turtlellini": []
     } },
-    { "name": "Pumpkin Dicer", "id": "PUMPKIN_DICER", "match": "Pumpkin Dicer", "best_for": {
+    { "name": "Pumpkin Dicer", "id": "PUMPKIN_DICER", "match": "Pumpkin Dicer", "crops": ["Pumpkin"], "best_for": {
       "Lonelily": ["turbo_potato", "turbo_carrot"],
       "Fleshtrap": ["turbo_potato", "turbo_carrot"],
       "Gloomgourd": ["turbo_melon"],
       "Zombud": ["turbo_rose"]
     } },
-    { "name": "Cocoa Chopper", "id": "COCO_CHOPPER", "match": "Chopper", "best_for": {
+    { "name": "Cocoa Chopper", "id": "COCO_CHOPPER", "match": "Chopper", "crops": ["Cocoa Beans"], "best_for": {
       "Choconut": [],
       "Creambloom": [],
       "Shellfruit": []
     } },
-    { "name": "Turing Sugar Cane Hoe", "id": "THEORETICAL_HOE_CANE", "match": "Turing", "best_for": {
+    { "name": "Turing Sugar Cane Cutter", "id": "THEORETICAL_HOE_CANE", "match": "Turing", "crops": ["Sugar Cane"], "best_for": {
       "Chorus Fruit": ["turbo_potato", "turbo_carrot"],
       "Shadevine": ["turbo_cactus"],
       "Startlevine": ["turbo_cactus"],
       "Timestalk": ["turbo_cactus"]
     } },
-    { "name": "Cactus Knife", "id": "CACTUS_KNIFE", "match": "Cactus Knife", "best_for": {
+    { "name": "Cactus Knife", "id": "CACTUS_KNIFE", "match": "Cactus Knife", "crops": ["Cactus"], "best_for": {
       "Glasscorn": ["turbo_potato"]
     } },
-    { "name": "Fungi Cutter", "id": "FUNGI_CUTTER", "match": "Fungi Cutter", "best_for": {
+    { "name": "Fungi Cutter", "id": "FUNGI_CUTTER", "match": "Fungi Cutter", "crops": ["Red Mushroom", "Brown Mushroom"], "best_for": {
       "Do-not-eat-shroom": ["turbo_potato", "turbo_carrot"],
       "Devourer": ["turbo_pumpkin"],
       "Cheesebite": ["turbo_cane", "turbo_cactus"],
@@ -47,19 +47,19 @@
       "Veilshroom": [],
       "Chloronite": ["turbo_potato", "turbo_carrot", "turbo_rose"]
     } },
-    { "name": "Newton Nether Wart Hoe", "id": "THEORETICAL_HOE_WARTS", "match": "Newton", "best_for": {
+    { "name": "Newton Nether Wart Cutter", "id": "THEORETICAL_HOE_WARTS", "match": "Newton", "crops": ["Nether Wart"], "best_for": {
       "Blastberry": ["turbo_coco"],
       "Cindershade": ["turbo_rose"],
       "Ashwreath": []
     } },
-    { "name": "Eclipse Hoe", "id": "THEORETICAL_HOE_SUNFLOWER", "match": "Eclipse", "best_for": {
+    { "name": "Eclipse Sickle", "id": "THEORETICAL_HOE_SUNFLOWER", "match": "Eclipse", "crops": ["Sunflower", "Moonflower"], "best_for": {
       "PlantBoy Advance": ["turbo_wheat"],
       "All-in Aloe": ["turbo_wheat"],
       "Snoozling": ["turbo_cane", "turbo_cactus"],
       "Magic Jellybean": ["turbo_cane"],
       "Duskbloom": ["turbo_wheat"]
     } },
-    { "name": "Wild Rose Hoe", "id": "THEORETICAL_HOE_WILD_ROSE", "match": "Wild Rose Hoe", "best_for": {
+    { "name": "Wild Rose Cutter", "id": "THEORETICAL_HOE_WILD_ROSE", "match": "Wild Rose Cutter", "crops": ["Wild Rose"], "best_for": {
       "Thunderling": ["turbo_melon", "turbo_cactus"],
       "Noctilume": ["turbo_cactus"],
       "Stoplight Petal": ["turbo_cactus"],

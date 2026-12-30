@@ -205,13 +205,13 @@ public class SettingsScreen extends BaseScreen {
 				() -> cfg.trapReminder <= 0 ? "off" : "every " + cfg.trapReminder + " min", () -> stepReminder(-1), () -> stepReminder(1))));
 
 		section("Gear check");
-		rows.add(new Row("Gear check", "Pet, armor, equipment and the right hoe while in the Garden", toggle(() -> cfg.gearCheck, v -> cfg.gearCheck = v)));
+		rows.add(new Row("Gear check", "Pet, armor, equipment and the right tool while in the Garden", toggle(() -> cfg.gearCheck, v -> cfg.gearCheck = v)));
 		rows.add(new Row("Show the gear box", "Green = right, red = wrong, grey = not known yet", toggle(() -> cfg.gearHud, v -> cfg.gearHud = v)));
 		rows.add(new Row("Only in the Garden", "Hide the box everywhere else", toggle(() -> cfg.gearOnlyInGarden, v -> cfg.gearOnlyInGarden = v)));
 		rows.add(new Row("One line when all good", "Shrink the box while your gear is right", toggle(() -> cfg.gearCompact, v -> cfg.gearCompact = v)));
-		rows.add(new Row("Hoe check", "With a hoe in hand: is it the best one for the mutation you look at?", toggle(() -> cfg.hoeCheck, v -> cfg.hoeCheck = v)));
+		rows.add(new Row("Tool check", "With a farming tool in hand: is it the best one for the mutation or crop you look at?", toggle(() -> cfg.hoeCheck, v -> cfg.hoeCheck = v)));
 		rows.add(new Row("Chat warning", "Tell me what's wrong when I enter the Garden", toggle(() -> cfg.gearChatWarning, v -> cfg.gearChatWarning = v)));
-		rows.add(new Row("Edit rules", "gear.json: pet, armor, equipment, best hoe per mutation", new Action(() -> "Edit…", () -> {
+		rows.add(new Row("Edit rules", "gear.json: pet, armor, equipment, best tool per mutation and crop", new Action(() -> "Edit…", () -> {
 			try {
 				java.nio.file.Path file = GearCheck.exportDefaults();
 				Platform.openUri(file.getParent().toUri().toString());

@@ -1,3 +1,7 @@
+## Better
+
+- **Tool check:** it now knows the normal crops too. Look at Wheat, Cactus, Sunflower and so on with a farming tool in hand, in a greenhouse or on a normal farm. It also uses Hypixel's new tool names.
+
 ## Fixed
 
 - **Pest traps:** "Trap #3 should be full by now" kept coming after you emptied the trap, if it wasn't completely full yet. Opening a trap now starts its time over.

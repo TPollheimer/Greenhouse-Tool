@@ -63,7 +63,7 @@ public final class GearHud {
 			for (GearCheck.Line l : gear) rows.add(new Row(l.label(), l.detail(), l.state(), false));
 		}
 		GearCheck.Line hoe = GearCheck.hoe();
-		if (hoe != null) rows.add(new Row("Hoe · " + hoe.label(), hoe.detail(), hoe.state(), false));
+		if (hoe != null) rows.add(new Row("Tool · " + hoe.label(), hoe.detail(), hoe.state(), false));
 		return rows;
 	}
 

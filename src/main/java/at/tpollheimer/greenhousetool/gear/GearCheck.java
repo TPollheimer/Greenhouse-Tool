@@ -15,6 +15,7 @@ import com.google.gson.JsonParser;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.Entity;
@@ -23,6 +24,8 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -30,6 +33,7 @@ import at.tpollheimer.greenhousetool.GreenhouseTool;
 import at.tpollheimer.greenhousetool.compat.Platform;
 import at.tpollheimer.greenhousetool.config.ModConfig;
 import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
+import at.tpollheimer.greenhousetool.plants.PlantTimers;
 
 /**
  * Checks the farming setup while you're in the Garden: pet, armor, equipment, and (while holding a farming tool)
@@ -64,6 +68,7 @@ public final class GearCheck {
 			if (Files.exists(user)) {
 				try (Reader r = Files.newBufferedReader(user, StandardCharsets.UTF_8)) {
 					rules = GearRules.parse(JsonParser.parseReader(r).getAsJsonObject());
+					rules.addMissingCrops(bundled());
 					return;
 				}
 			}
@@ -183,10 +188,10 @@ public final class GearCheck {
 		String name = held.getHoverName().getString();
 		GearRules.Hoe tool = rules.hoeFor(id, name);
 		if (tool == null) return null;
-		String mutation = lookedAtMutation(mc);
-		if (mutation == null) return new Line(tool.name(), "look at a mutation", State.UNKNOWN);
+		String mutation = lookedAtPlant(mc);
+		if (mutation == null) return new Line(tool.name(), "look at a plant", State.UNKNOWN);
 		GearRules.Best best = rules.bestFor(mutation);
-		if (best == null) return new Line(mutation, "no best hoe listed", State.UNKNOWN);
+		if (best == null) return new Line(mutation, "no best tool listed", State.UNKNOWN);
 		if (!best.hoe().equals(tool)) return new Line(mutation, "use " + best.hoe().name() + turboText(best.turbo()), State.BAD);
 		Set<String> ench = SkyblockerBridge.enchantments(held);
 		List<String> missing = new ArrayList<>();
@@ -200,6 +205,21 @@ public final class GearCheck {
 		List<String> labels = new ArrayList<>();
 		for (String t : turbo) labels.add(GearRules.turboLabel(t));
 		return " (" + String.join(", ", labels) + ")";
+	}
+
+	/** The mutation or normal crop under the crosshair, or null. */
+	private static String lookedAtPlant(Minecraft mc) {
+		HitResult hit = mc.hitResult;
+		if (hit == null || hit.getType() == HitResult.Type.MISS || mc.level == null) return null;
+		// In a greenhouse: what the mod read in that cell, so a crop next to a mutation isn't taken for it
+		String crop = null;
+		if (hit instanceof BlockHitResult b) crop = PlantTimers.cropAt(b.getBlockPos().getX(), b.getBlockPos().getZ());
+		else if (hit instanceof EntityHitResult e) crop = PlantTimers.cropAt((int) Math.floor(e.getEntity().getX()), (int) Math.floor(e.getEntity().getZ()));
+		if ("DevourerRoots".equals(crop)) return "Devourer";
+		if (crop != null) return crop;
+		// A crop anywhere else (a normal farm)
+		if (hit instanceof BlockHitResult b) crop = GearRules.cropOfBlock(BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(b.getBlockPos()).getBlock()).getPath());
+		return crop != null ? crop : lookedAtMutation(mc);
 	}
 
 	/** The mutation under the crosshair: the closest crop armor stand to where you're looking. */

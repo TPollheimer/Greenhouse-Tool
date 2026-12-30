@@ -36,6 +36,8 @@ public final class GearRules {
 	public final List<Hoe> hoes = new ArrayList<>();
 	/** Keyed by {@link #norm(String)} of the mutation name. */
 	public final Map<String, Best> best = new LinkedHashMap<>();
+	/** The normal crops, keyed the same way: the tool made for it. */
+	public final Map<String, Best> crops = new LinkedHashMap<>();
 
 	public static GearRules parse(JsonObject o) {
 		GearRules r = new GearRules();
@@ -56,6 +58,7 @@ public final class GearRules {
 				JsonObject h = el.getAsJsonObject();
 				Hoe hoe = new Hoe(h.get("name").getAsString(), h.has("id") ? h.get("id").getAsString() : "", h.has("match") ? h.get("match").getAsString() : "");
 				r.hoes.add(hoe);
+				if (h.has("crops")) for (JsonElement c : h.getAsJsonArray("crops")) r.crops.put(norm(c.getAsString()), new Best(c.getAsString(), hoe, List.of()));
 				if (!h.has("best_for")) continue;
 				for (Map.Entry<String, JsonElement> m : h.getAsJsonObject("best_for").entrySet()) {
 					List<String> turbo = new ArrayList<>();
@@ -74,9 +77,41 @@ public final class GearRules {
 		return null;
 	}
 
-	/** The best tool for a mutation (any spelling: "Do Not Eat Shroom" finds "Do-not-eat-shroom"), or null. */
-	public Best bestFor(String mutation) {
-		return mutation == null ? null : best.get(norm(mutation));
+	/** The best tool for a mutation or crop (any spelling: "Do Not Eat Shroom" finds "Do-not-eat-shroom"), or null. */
+	public Best bestFor(String plant) {
+		if (plant == null) return null;
+		Best b = best.get(norm(plant));
+		return b != null ? b : crops.get(norm(plant));
+	}
+
+	/** Your own gear.json from before 1.22.1 has no normal crops: take them from the built-in rules, with your tools. */
+	void addMissingCrops(GearRules bundled) {
+		if (!crops.isEmpty()) return;
+		for (Best b : bundled.crops.values()) {
+			Hoe mine = b.hoe();
+			for (Hoe h : hoes) if (!h.idPrefix().isEmpty() && h.idPrefix().equals(mine.idPrefix())) mine = h;
+			crops.put(norm(b.mutation()), new Best(b.mutation(), mine, b.turbo()));
+		}
+	}
+
+	/** The normal crop a block belongs to ("carrots" is Carrot), or null. For crops outside a greenhouse. */
+	public static String cropOfBlock(String id) {
+		return switch (id) {
+			case "wheat" -> "Wheat";
+			case "carrots" -> "Carrot";
+			case "potatoes" -> "Potato";
+			case "melon" -> "Melon";
+			case "pumpkin", "carved_pumpkin" -> "Pumpkin";
+			case "cocoa" -> "Cocoa Beans";
+			case "sugar_cane" -> "Sugar Cane";
+			case "cactus" -> "Cactus";
+			case "red_mushroom" -> "Red Mushroom";
+			case "brown_mushroom" -> "Brown Mushroom";
+			case "nether_wart" -> "Nether Wart";
+			case "sunflower" -> "Sunflower";
+			case "rose_bush" -> "Wild Rose";
+			default -> null;
+		};
 	}
 
 	public static String norm(String s) {

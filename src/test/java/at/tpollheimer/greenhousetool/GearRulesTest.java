@@ -29,34 +29,64 @@ class GearRulesTest {
 
 	@Test
 	void bestHoePerMutationMatchesTheList() {
-		best("Scourroot", "Gauss Carrot Hoe", "turbo_potato");
-		best("Coalroot", "Gauss Carrot Hoe", "turbo_potato", "turbo_warts");
+		best("Scourroot", "Gauss Carrot Shovel", "turbo_potato");
+		best("Coalroot", "Gauss Carrot Shovel", "turbo_potato", "turbo_warts");
 		best("Chocoberry", "Melon Dicer", "turbo_coco", "turbo_pumpkin");
 		best("Zombud", "Pumpkin Dicer", "turbo_rose");
-		best("Chorus Fruit", "Turing Sugar Cane Hoe", "turbo_potato", "turbo_carrot");
+		best("Chorus Fruit", "Turing Sugar Cane Cutter", "turbo_potato", "turbo_carrot");
 		best("Glasscorn", "Cactus Knife", "turbo_potato");
 		best("Cheesebite", "Fungi Cutter", "turbo_cane", "turbo_cactus");
-		best("Blastberry", "Newton Nether Wart Hoe", "turbo_coco");
-		best("Snoozling", "Eclipse Hoe", "turbo_cane", "turbo_cactus");
-		best("Thunderling", "Wild Rose Hoe", "turbo_melon", "turbo_cactus");
+		best("Blastberry", "Newton Nether Wart Cutter", "turbo_coco");
+		best("Snoozling", "Eclipse Sickle", "turbo_cane", "turbo_cactus");
+		best("Thunderling", "Wild Rose Cutter", "turbo_melon", "turbo_cactus");
 		assertEquals(38, RULES.best.size());
+	}
+
+	@Test
+	void normalCropsHaveTheirTool() {
+		best("Wheat", "Euclid's Wheat Sickle");
+		best("Carrot", "Gauss Carrot Shovel");
+		best("Potato", "Pythagorean Potato Shovel");
+		best("Melon", "Melon Dicer");
+		best("Pumpkin", "Pumpkin Dicer");
+		best("Cocoa Beans", "Cocoa Chopper");
+		best("Sugar Cane", "Turing Sugar Cane Cutter");
+		best("Cactus", "Cactus Knife");
+		best("Red Mushroom", "Fungi Cutter");
+		best("Brown Mushroom", "Fungi Cutter");
+		best("Nether Wart", "Newton Nether Wart Cutter");
+		best("Sunflower", "Eclipse Sickle");
+		best("Moonflower", "Eclipse Sickle");
+		best("Wild Rose", "Wild Rose Cutter");
+		assertEquals(14, RULES.crops.size());
+		// Every crop a block stands for has one
+		for (String block : List.of("wheat", "carrots", "potatoes", "melon", "pumpkin", "carved_pumpkin", "cocoa", "sugar_cane", "cactus", "red_mushroom", "brown_mushroom",
+				"nether_wart", "sunflower", "rose_bush")) assertNotNull(RULES.bestFor(GearRules.cropOfBlock(block)), block);
+		assertNull(GearRules.cropOfBlock("farmland"));
+	}
+
+	@Test
+	void theCropNamesAreTheOnesThePlotReaderUses() {
+		Set<String> names = new HashSet<>();
+		for (JsonElement e : TestFiles.json("greenhouse-tool/stages.json").getAsJsonArray("crops")) names.add(e.getAsJsonObject().get("name").getAsString());
+		for (GearRules.Best b : RULES.crops.values()) assertTrue(names.contains(b.mutation()), b.mutation());
 	}
 
 	@Test
 	void mutationNamesMatchHowSkyblockerSpellsThem() {
 		best("Do Not Eat Shroom", "Fungi Cutter", "turbo_potato", "turbo_carrot");
-		best("All In Aloe", "Eclipse Hoe", "turbo_wheat");
-		best("Plantboy Advance", "Eclipse Hoe", "turbo_wheat");
+		best("All In Aloe", "Eclipse Sickle", "turbo_wheat");
+		best("Plantboy Advance", "Eclipse Sickle", "turbo_wheat");
 	}
 
 	@Test
 	void mutationsAddedFromTheirDrops() {
 		best("Creambloom", "Cocoa Chopper");
-		best("Dustgrain", "Euclid's Wheat Hoe");
+		best("Dustgrain", "Euclid's Wheat Sickle");
 		best("Veilshroom", "Fungi Cutter");
 		best("Chloronite", "Fungi Cutter", "turbo_potato", "turbo_carrot", "turbo_rose");
-		best("Duskbloom", "Eclipse Hoe", "turbo_wheat");
-		best("Ashwreath", "Newton Nether Wart Hoe");
+		best("Duskbloom", "Eclipse Sickle", "turbo_wheat");
+		best("Ashwreath", "Newton Nether Wart Cutter");
 	}
 
 	@Test
@@ -68,11 +98,11 @@ class GearRulesTest {
 
 	@Test
 	void heldToolsAreRecognised() {
-		assertEquals("Gauss Carrot Hoe", RULES.hoeFor("THEORETICAL_HOE_CARROT_3", "Bountiful Gauss Carrot Hoe").name());
-		assertEquals("Gauss Carrot Hoe", RULES.hoeFor("", "Blessed Gauss Carrot Hoe").name());
+		assertEquals("Gauss Carrot Shovel", RULES.hoeFor("THEORETICAL_HOE_CARROT_3", "Bountiful Gauss Carrot Shovel").name());
+		assertEquals("Gauss Carrot Shovel", RULES.hoeFor("", "Blessed Gauss Carrot Shovel").name());
 		assertEquals("Melon Dicer", RULES.hoeFor("MELON_DICER_3", "Melon Dicer 3.0").name());
-		assertEquals("Wild Rose Hoe", RULES.hoeFor("THEORETICAL_HOE_WILD_ROSE_2", "").name());
-		assertEquals("Eclipse Hoe", RULES.hoeFor("THEORETICAL_HOE_SUNFLOWER_1", "").name());
+		assertEquals("Wild Rose Cutter", RULES.hoeFor("THEORETICAL_HOE_WILD_ROSE_2", "").name());
+		assertEquals("Eclipse Sickle", RULES.hoeFor("THEORETICAL_HOE_SUNFLOWER_1", "").name());
 		assertNull(RULES.hoeFor("ASPECT_OF_THE_END", "Aspect of the End"));
 	}
 
