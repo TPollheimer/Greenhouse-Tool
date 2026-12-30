@@ -212,6 +212,14 @@ public class GreenhouseTool implements ClientModInitializer {
 				.then(ClientCommands.literal("tracker").executes(ctx -> open(new GreenhouseScreen(GreenhouseScreen.Tab.TRACKER))))
 				.then(ClientCommands.literal("settings").executes(ctx -> open(new SettingsScreen(null))))
 				.then(ClientCommands.literal("plots").executes(ctx -> open(new at.tpollheimer.greenhousetool.ui.PlotsScreen(null))))
+				.then(ClientCommands.literal("export").executes(ctx -> {
+					feedback(ctx.getSource(), at.tpollheimer.greenhousetool.tracker.TrackerData.exportHarvests(net.minecraft.client.Minecraft.getInstance().getUser().getName()));
+					return Command.SINGLE_SUCCESS;
+				}))
+				.then(ClientCommands.literal("import").executes(ctx -> {
+					feedback(ctx.getSource(), at.tpollheimer.greenhousetool.tracker.TrackerData.importHarvests());
+					return Command.SINGLE_SUCCESS;
+				}))
 				.then(ClientCommands.literal("traps")
 						.executes(ctx -> {
 							for (String line : at.tpollheimer.greenhousetool.traps.Traps.status(System.currentTimeMillis())) feedback(ctx.getSource(), line);

@@ -72,6 +72,40 @@ public final class TrackerData {
 		}
 	}
 
+	/** Only your exported harvests and the ones you were given: safe to share, unlike the config folder itself. */
+	public static Path shareFolder() {
+		return GreenhouseTool.configDir().resolve("share");
+	}
+
+	/** Writes your harvests into the share folder; what to tell the player. */
+	public static String exportHarvests(String player) {
+		if (instance.sessions.isEmpty()) return "No harvests to export yet";
+		try {
+			Path f = HarvestShare.export(instance, shareFolder(), player);
+			return instance.sessions.size() + " harvests saved as " + f.getFileName();
+		} catch (Exception e) {
+			GreenhouseTool.LOGGER.warn("Could not export the harvests", e);
+			return "Couldn't save the file: " + e.getMessage();
+		}
+	}
+
+	/** Adds the harvests of the files in the share folder; the old history is kept as tracker-before-import.json. */
+	public static String importHarvests() {
+		try {
+			java.nio.file.Files.createDirectories(shareFolder());
+			save();
+			String before = GSON.toJson(instance);
+			HarvestShare.Result r = HarvestShare.importAll(instance, shareFolder(), System.currentTimeMillis());
+			if (r.added() == 0) return r.files() == 0 ? "No harvest files in the folder yet" : "Nothing new: all " + r.known() + " harvests are already there";
+			at.tpollheimer.greenhousetool.util.SafeFiles.write(GreenhouseTool.configDir().resolve("tracker-before-import.json"), before);
+			save();
+			return r.added() + " harvests added (" + at.tpollheimer.greenhousetool.util.Fmt.coins(r.value()) + " coins)" + (r.known() > 0 ? ", " + r.known() + " were already there" : "");
+		} catch (Exception e) {
+			GreenhouseTool.LOGGER.warn("Could not import harvests", e);
+			return "Couldn't import: " + e.getMessage();
+		}
+	}
+
 	public static void reset() {
 		long anchor = instance.stageAnchor;
 		instance = new TrackerData();

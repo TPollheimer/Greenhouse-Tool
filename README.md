@@ -54,6 +54,7 @@ Press **J** (rebindable under *Greenhouse Tool* in Controls) or run `/ght`. The 
 | `/ght tour` | A short walk through what the mod does, with examples (offered once to new players) |
 | `/ght whatsnew` | What changed since the version you had before (a chat line offers it after an update) |
 | `/ght plots` | All your greenhouses: a coloured map of each (ready to harvest, growing, needs water, chorus, ingredient, decays soon), chorus chance, what's next. Click one to see it from above: every plant as its icon with stage and water, details on hover |
+| `/ght export` / `/ght import` | Save your harvests as a file / add the ones from a co-op member |
 | `/ght traps` / `traps stop` | When your pest traps are full / no more reminders until they fill up again |
 | `/ght copylayout` | Copy the plot you're on as a SkyShards Designer link (also a button in the `/ght plots` top-down view) |
 | `/ght flow next` / `back` | Move the plot you're on to the next / previous step of the tracked flow (same as ▶ ◀ in the hologram panel) |
@@ -70,6 +71,15 @@ Skyblocker's paste preview shows the crops but not what they're planted on. Whil
 ### What harvests are worth
 
 The tracker values everything you harvest, enchanted and compacted items included, at NPC prices from Hypixel's item list, or at Bazaar prices. Switch with the button above the item list or in Settings (NPC, Bazaar instant-sell, Bazaar sell offer, best of both). Only crop items count from your inventory, and nothing is counted while a menu is open.
+
+### Harvests of two players in one history
+
+If a co-op member harvests your greenhouses with the mod on their PC, their harvests are only in their history. To add them to yours:
+
+1. They press Settings → Harvest tracker → **Export** (or `/ght export`) and send you the file `harvests-<name>.json` from the folder that opens (`config/greenhouse-tool/share`). It only holds harvests: when, what and how much. Never share the rest of the config folder.
+2. You put it into the same folder on your PC (Export opens it) and press **Import** (or `/ght import`).
+
+A harvest that's already there isn't added again, so you can do this as often as you like. Your growth timer and settings stay yours, and the history from before is kept as `tracker-before-import.json`. The file doesn't say which SkyBlock profile a harvest was on: everything in it is added.
 
 ### Gear check
 

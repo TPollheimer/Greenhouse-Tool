@@ -249,6 +249,12 @@ public class SettingsScreen extends BaseScreen {
 			showToast("Fetching prices from Hypixel");
 		}, false)));
 		rows.add(new Row("Ready alert", "Sound and message when the next harvest is due", toggle(() -> cfg.alertWhenReady, v -> cfg.alertWhenReady = v)));
+		rows.add(new Row("Export harvests", "Saves your harvests as one file and opens its folder. Send that file to your co-op member", new Action(() -> "Export", () -> {
+			showToast(TrackerData.exportHarvests(net.minecraft.client.Minecraft.getInstance().getUser().getName()));
+			if (java.nio.file.Files.isDirectory(TrackerData.shareFolder())) Platform.openUri(TrackerData.shareFolder().toUri().toString());
+		}, false)));
+		rows.add(new Row("Import harvests", "Put the file you got into that folder, then press Import. No harvest is counted twice", new Action(() -> "Import",
+				() -> showToast(TrackerData.importHarvests()), false)));
 		rows.add(new Row("Delete harvest history", "Removes every logged harvest", new Action(
 				() -> System.currentTimeMillis() < resetArmedUntil ? "Click again" : "Delete", () -> {
 					if (System.currentTimeMillis() < resetArmedUntil) {

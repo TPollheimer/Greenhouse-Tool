@@ -73,7 +73,7 @@ public class TourScreen extends BaseScreen {
 						"A small \"next\" floats over the one cell to do next. With a flow tracked, the panel also shows the plot's step and what it takes to finish it.",
 						TourScreen::drawSwitch, null, null),
 				new Page("Gear check",
-						"A small box checks your pet, armor and equipment, and names the best hoe for what you're looking at.",
+						"A small box checks your pet, armor and equipment, and names the best tool for what you're looking at.",
 						"It shows in the Garden. Turn it on or off under Settings, Gear check.",
 						TourScreen::drawGear, null, null),
 				new Page("Make it yours",
