@@ -157,7 +157,7 @@ public class GreenhouseTool implements ClientModInitializer {
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
 			// Mutations shown as armor stands are broken by hitting the stand
 			if (level.isClientSide() && isSkyblockerLoaded() && entity instanceof net.minecraft.world.entity.decoration.ArmorStand
-					&& at.tpollheimer.greenhousetool.plants.BreakProtection.refuses(entity.blockPosition())) return InteractionResult.FAIL;
+					&& at.tpollheimer.greenhousetool.plants.BreakProtection.refusesStand(entity.blockPosition())) return InteractionResult.FAIL;
 			if (level.isClientSide()) {
 				HarvestTracker.onEntityAction(entity);
 				if (isSkyblockerLoaded() && entity instanceof net.minecraft.world.entity.decoration.ArmorStand) {

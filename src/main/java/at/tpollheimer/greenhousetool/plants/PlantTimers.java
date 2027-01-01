@@ -403,8 +403,12 @@ public final class PlantTimers {
 	/** The plant whose footprint covers this block (soil level up to 16 above), on the plot you're on; or null. */
 	/** The crop growing in a cell of the plot you're on (as last read), or null. */
 	public static String cropAt(int x, int z) {
-		StageMatcher.Found p = plantAt(x, StageMatcher.SOIL_Y + 1, z);
+		StageMatcher.Found p = plantInCell(x, z);
 		return p == null ? null : p.crop().name();
+	}
+
+	static StageMatcher.Found plantInCell(int x, int z) {
+		return plantAt(x, StageMatcher.SOIL_Y + 1, z);
 	}
 
 	static StageMatcher.Found plantAt(int x, int y, int z) {

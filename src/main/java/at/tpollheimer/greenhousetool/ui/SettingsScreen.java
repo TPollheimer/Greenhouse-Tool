@@ -188,6 +188,8 @@ public class SettingsScreen extends BaseScreen {
 				toggle(() -> cfg.protectPests, v -> cfg.protectPests = v)));
 		rows.add(new Row("Chorus break order", "No breaking young chorus that isn't in the suggested break order",
 				toggle(() -> cfg.protectChorusOrder, v -> cfg.protectChorusOrder = v)));
+		rows.add(new Row("With the wrong tool", "No breaking grown crops and mutations in a greenhouse with another tool, if you have the right one with you",
+				toggle(() -> cfg.protectTool, v -> cfg.protectTool = v)));
 		rows.add(new Row("Before harvestable", "No breaking mutations that aren't harvestable yet",
 				toggle(() -> cfg.protectUnripe, v -> cfg.protectUnripe = v)));
 		rows.add(new Row("Under Farming Fortune", "No breaking mutations under the fortune below (needs the tab list's Stats widget)",

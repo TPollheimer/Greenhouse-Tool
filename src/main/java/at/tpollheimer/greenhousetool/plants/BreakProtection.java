@@ -21,6 +21,7 @@ import at.tpollheimer.greenhousetool.integration.SkyblockerBridge;
  * <ul>
  * <li>young chorus that isn't in the suggested break order (on by default);</li>
  * <li>mutations while the pest debuff is active (on by default);</li>
+ * <li>grown plants with the wrong tool, if you have the right one with you (on by default);</li>
  * <li>mutations before they're harvestable (off by default);</li>
  * <li>mutations while your Farming Fortune is under a threshold (off by default).</li>
  * </ul>
@@ -38,10 +39,18 @@ public final class BreakProtection {
 
 	/** True if breaking the block at {@code pos} should be held back (and says why, at most once a second). */
 	public static boolean refuses(BlockPos pos) {
+		return refuses(PlantTimers.plantAt(pos.getX(), pos.getY(), pos.getZ()));
+	}
+
+	/** The same for hitting a mutation's armor stand. Its feet are mostly in the ground, so only the cell counts. */
+	public static boolean refusesStand(BlockPos feet) {
+		return refuses(PlantTimers.plantInCell(feet.getX(), feet.getZ()));
+	}
+
+	private static boolean refuses(StageMatcher.Found plant) {
+		if (plant == null) return false;
 		if (bypassKey != null && bypassKey.getAsBoolean()) return false; // held: break anyway
 		if (!SkyblockerBridge.isInGarden()) return false;
-		StageMatcher.Found plant = PlantTimers.plantAt(pos.getX(), pos.getY(), pos.getZ());
-		if (plant == null) return false;
 		String why = reason(plant);
 		if (why == null) return false;
 		say(PlantTimers.key(plant), why);
@@ -60,7 +69,12 @@ public final class BreakProtection {
 		if (cfg.protectUnripe && (crop.mutation()) && !plant.placed() && stage < harvestStage(crop)) {
 			return "Prevented breaking " + name + ", it isn't harvestable yet (" + stage + "/" + crop.maxStage() + ")";
 		}
-		if (!crop.mutation() || plant.placed()) return null;
+		if (plant.placed() && crop.mutation()) return null;
+		if (cfg.protectTool && stage >= harvestStage(crop)) {
+			String tool = at.tpollheimer.greenhousetool.gear.GearCheck.rightToolYouHave(name);
+			if (tool != null) return "Prevented breaking " + name + ", wrong tool: use your " + tool;
+		}
+		if (!crop.mutation()) return null;
 		if (cfg.protectPests && pestDebuff()) return "Prevented breaking " + name + ", the pest debuff is active";
 		if (cfg.protectFortune) {
 			Integer fortune = farmingFortune();
@@ -79,18 +93,19 @@ public final class BreakProtection {
 		};
 	}
 
-	/** The scoreboard's "Pests" line has red in it while pests lower your fortune. */
+	/** Pests lower your fortune: the scoreboard's "The Garden" is red. */
 	public static boolean pestDebuff() {
+		TextColor redColour = TextColor.fromLegacyFormat(ChatFormatting.RED);
 		for (Component line : SkyblockerBridge.scoreboardLines()) {
-			if (!line.getString().toLowerCase(java.util.Locale.ROOT).contains("pests")) continue;
-			boolean[] red = {false};
+			String whole = ChatFormatting.stripFormatting(line.getString());
+			if (whole == null || PestLine.pests(whole) == 0) continue;
+			boolean[] red = {line.getString().contains("§cThe Garden")};
 			line.visit((Style style, String text) -> {
 				TextColor c = style.getColor();
-				TextColor redColour = TextColor.fromLegacyFormat(ChatFormatting.RED);
-				if (c != null && redColour != null && c.getValue() == redColour.getValue()) red[0] = true;
+				if (text.contains("Garden") && c != null && redColour != null && c.getValue() == redColour.getValue()) red[0] = true;
 				return Optional.empty();
 			}, Style.EMPTY);
-			if (red[0]) return true;
+			return PestLine.debuff(whole, red[0]);
 		}
 		return false;
 	}

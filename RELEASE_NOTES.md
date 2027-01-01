@@ -1,16 +1,12 @@
-## New
-
-- **Harvests of two players in one history:** Settings → Harvest tracker → Export saves yours as one file, Import adds the ones from your co-op member. No harvest is counted twice. Both of you need the mod.
-
-## Better
-
-- **Tool check:** it now knows the normal crops too. Look at Wheat, Cactus, Sunflower and so on with a farming tool in hand, in a greenhouse or on a normal farm. It also uses Hypixel's new tool names.
-
 ## Fixed
 
-- **Pest traps:** "Trap #3 should be full by now" kept coming after you emptied the trap, if it wasn't completely full yet. Opening a trap now starts its time over.
+- **Break protection:** it never noticed pests, and it let hits on most mutations through (the ones shown as armor stands). Both are held back now.
 
-New to 1.22? See [what's new in 1.22.0](https://github.com/TPollheimer/Greenhouse-Tool/releases/tag/v1.22.0).
+## New
+
+- **Wrong tool:** the protection also stops you from breaking grown crops and mutations in a greenhouse with the wrong tool, if the right one is in your inventory. Hold Left Alt to break anyway, or turn it off in Settings → Chorus & protection.
+
+See also [what's new in 1.22.1](https://github.com/TPollheimer/Greenhouse-Tool/releases/tag/v1.22.1).
 
 ## Install
 

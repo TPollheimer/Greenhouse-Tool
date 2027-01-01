@@ -64,7 +64,7 @@ public final class ModConfig {
 	public boolean chorusWarning = true;
 	public double chorusTolerance = 0.2;
 	/** Break protection. */
-	public boolean protectPests = true, protectChorusOrder = true, protectUnripe = false, protectFortune = false;
+	public boolean protectPests = true, protectChorusOrder = true, protectUnripe = false, protectFortune = false, protectTool = true;
 	public int fortuneThreshold = 2000;
 	/** Title, sound, chat and HUD countdown for a Magic Jellybean at 108/120. */
 	public boolean jellyAlert = true;

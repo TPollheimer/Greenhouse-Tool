@@ -66,6 +66,16 @@ class GearRulesTest {
 	}
 
 	@Test
+	void wrongToolOnlyIfYouHaveTheRightOne() {
+		GearRules.Hoe carrot = RULES.bestFor("Coalroot").hoe(), wheat = RULES.bestFor("Wheat").hoe();
+		assertEquals(carrot, RULES.shouldHold("Coalroot", wheat, Set.of(carrot, wheat)));
+		assertEquals(carrot, RULES.shouldHold("Carrot", null, Set.of(carrot)), "a sword or an empty hand");
+		assertNull(RULES.shouldHold("Coalroot", carrot, Set.of(carrot, wheat)));
+		assertNull(RULES.shouldHold("Coalroot", wheat, Set.of(wheat)), "you don't have it");
+		assertNull(RULES.shouldHold("Dead Plant", wheat, Set.of(carrot, wheat)), "no tool is better");
+	}
+
+	@Test
 	void theCropNamesAreTheOnesThePlotReaderUses() {
 		Set<String> names = new HashSet<>();
 		for (JsonElement e : TestFiles.json("greenhouse-tool/stages.json").getAsJsonArray("crops")) names.add(e.getAsJsonObject().get("name").getAsString());

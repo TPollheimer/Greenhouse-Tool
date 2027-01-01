@@ -84,6 +84,15 @@ public final class GearRules {
 		return b != null ? b : crops.get(norm(plant));
 	}
 
+	/**
+	 * The tool you should be holding for this plant, or null if yours is fine: you hold another one (or none) and the
+	 * right one is with you. Without it, nobody is kept from harvesting.
+	 */
+	public Hoe shouldHold(String plant, Hoe held, java.util.Collection<Hoe> withYou) {
+		Best b = bestFor(plant);
+		return b == null || b.hoe().equals(held) || !withYou.contains(b.hoe()) ? null : b.hoe();
+	}
+
 	/** Your own gear.json from before 1.22.1 has no normal crops: take them from the built-in rules, with your tools. */
 	void addMissingCrops(GearRules bundled) {
 		if (!crops.isEmpty()) return;

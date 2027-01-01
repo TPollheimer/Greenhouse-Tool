@@ -200,6 +200,25 @@ public final class GearCheck {
 		return new Line(mutation, tool.name(), State.OK);
 	}
 
+	/** For the break protection: the right tool for this plant if it's in your inventory but not in your hand, else null. */
+	public static String rightToolYouHave(String plant) {
+		Player player = Minecraft.getInstance().player;
+		if (player == null || rules.bestFor(plant) == null) return null;
+		GearRules.Hoe held = toolOf(player.getMainHandItem());
+		if (rules.bestFor(plant).hoe().equals(held)) return null;
+		Set<GearRules.Hoe> withYou = new java.util.HashSet<>();
+		for (int i = 0; i < 36; i++) {
+			GearRules.Hoe h = toolOf(player.getInventory().getItem(i));
+			if (h != null) withYou.add(h);
+		}
+		GearRules.Hoe right = rules.shouldHold(plant, held, withYou);
+		return right == null ? null : right.name();
+	}
+
+	private static GearRules.Hoe toolOf(ItemStack stack) {
+		return stack.isEmpty() ? null : rules.hoeFor(SkyblockerBridge.itemId(stack), stack.getHoverName().getString());
+	}
+
 	private static String turboText(List<String> turbo) {
 		if (turbo.isEmpty()) return "";
 		List<String> labels = new ArrayList<>();

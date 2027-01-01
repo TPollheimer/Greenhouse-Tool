@@ -111,7 +111,7 @@ Each tick every growing Chorus Fruit jumps to a random free tile; when there are
 
 ### Break protection
 
-Holds back your own click (nothing is sent) when you'd break: a young chorus that isn't in the break order, or a mutation while the pest debuff is active (both on by default); a mutation that isn't harvestable yet, or any mutation while your Farming Fortune is under a threshold (both off). Settings → Chorus & protection.
+Holds back your own click (nothing is sent) when you'd break: a young chorus that isn't in the break order, a mutation while pests lower your Farming Fortune ("The Garden" on the scoreboard is red), or a grown crop or mutation with the wrong tool while the right one is in your inventory (all on by default); a mutation that isn't harvestable yet, or any mutation while your Farming Fortune is under a threshold (both off). Settings → Chorus & protection.
 
 ### Harvest or ingredient
 
